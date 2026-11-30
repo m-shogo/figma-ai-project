@@ -480,6 +480,18 @@
     row-gap: clamp(calc(8 * var(--to-rem-func)), calc(2.667vw - 20.8 * var(--to-rem-func)), calc(16 * var(--to-rem-func)));
     justify-items: end;
     margin-top: auto;
+    /* An unregistered/empty secondary menu must not reserve a desktop row.
+     * Keep the two-row layout for all existing rendered CMS menu content. */
+    &:not(:has(> .gn_subMenu > *)) {
+      grid-template-areas: 'gn_menu gn_cta';
+      grid-template-rows: 1fr;
+      align-items: center;
+      justify-items: center;
+      margin-top: 0;
+      > .gn_subMenu {
+        display: none;
+      }
+    }
 
     .gn_links-01 {
       display: flex;

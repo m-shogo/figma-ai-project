@@ -1,4 +1,10 @@
 @charset "utf-8";
+/* Figma PC603:2939: the single-row header is 90px. Keep the existing
+ * secondary-menu height when WordPress actually renders its contents.
+ * Scope the effective token to the frontend DOM so all offset consumers agree. */
+:root:has(#global_header .gn_subMenu):not(:has(#global_header .gn_subMenu > *)) {
+  --header-height-PC: calc(90 * var(--to-rem-func));
+}
 .global_header {
   position: fixed;
   left: 0;
