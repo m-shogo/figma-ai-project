@@ -610,6 +610,22 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         const triggers = page.locator('.block-editor_wrap .wp-block-gallery.has-nested-images').first().locator('button.lightbox-trigger');
         assert.equal(await triggers.count(), 2);
         const overlay = page.locator('.wp-lightbox-overlay.active');
+        // WP 7.0.2 image.php binds both overlay image classes to the selected
+        // attachment metadata. Identify the actual images, not only the dialog.
+        const imageClasses = await triggers.evaluateAll(buttons => buttons.map(button =>
+          [...button.closest('figure').querySelector('img').classList].find(name => /^wp-image-\d+$/.test(name))));
+        assert.ok(imageClasses.every(Boolean) && new Set(imageClasses).size === 2, JSON.stringify(imageClasses));
+        const waitImage = async index => {
+          await page.waitForFunction(name => {
+            const dialog = document.querySelector('.wp-lightbox-overlay.active');
+            const imgs = [...(dialog?.querySelectorAll('.lightbox-image-container img') ?? [])];
+            return imgs.length === 2 && imgs.every(img => img.classList.contains(name) &&
+              img.complete && img.naturalWidth > 0);
+          }, imageClasses[index], { timeout: 10000 });
+          return overlay.locator('.lightbox-image-container img').evaluateAll(imgs => imgs.map(img => ({
+            className: img.className, currentSrc: img.currentSrc, natural: img.naturalWidth
+          })));
+        };
         const cases = [];
         for (const [index, trigger] of (await triggers.all()).entries()) {
           await trigger.scrollIntoViewIfNeeded();
@@ -648,6 +664,41 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           });
           assert.ok(expanded.width > 0 && expanded.height > 0 && expanded.hit && expanded.label, JSON.stringify(expanded));
           if (width === 375) await page.screenshot({ path: 'form-qa-results/gallery-touch-open-' + engineName + '-' + index + '.png' });
+          const initial = await waitImage(index);
+          // Exercise next/previous once per touch environment. The Figma
+          // specifies zoom controls; navigation itself is native WP behavior.
+          if (index === 0) {
+            const nav = async (direction, expected) => {
+              const control = overlay.locator('button.wp-lightbox-navigation-button-' + direction).and(overlay.getByRole('button'));
+              assert.equal(await control.count(), 1);
+              await control.waitFor({ state: 'visible' });
+              const target = await control.evaluate(el => {
+                const r = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                delete el.dataset.qaTrustedTouch;
+                el.addEventListener('touchstart', event => {
+                  el.dataset.qaTrustedTouch = String(event.isTrusted);
+                }, { once: true });
+                return { width: r.width, height: r.height, hit: el.contains(hit),
+                  label: el.getAttribute('aria-label') || el.textContent.trim() };
+              });
+              assert.ok(target.width > 0 && target.height > 0 && target.hit && target.label, JSON.stringify(target));
+              const handle = await control.elementHandle();
+              await control.tap();
+              assert.equal(await handle.getAttribute('data-qa-trusted-touch'), 'true');
+              await handle.dispose();
+              const images = await waitImage(expected);
+              assert.equal(await overlay.count(), 1);
+              return { direction, target, images };
+            };
+            const next = await nav('next', 1);
+            assert.notDeepEqual(next.images.map(img => img.currentSrc), initial.map(img => img.currentSrc));
+            if (width === 375) await page.screenshot({ path: 'form-qa-results/gallery-touch-next-' + engineName + '.png' });
+            const previous = await nav('prev', 0);
+            assert.deepEqual(previous.images.map(img => img.className), initial.map(img => img.className));
+            if (width === 375) await page.screenshot({ path: 'form-qa-results/gallery-touch-previous-' + engineName + '.png' });
+            console.log(JSON.stringify({ galleryTouchNavigation: 'PASS', engine: engineName, width, initial, next, previous }));
+          }
           await close.evaluate(el => {
             delete el.dataset.qaTrustedTouch;
             el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
