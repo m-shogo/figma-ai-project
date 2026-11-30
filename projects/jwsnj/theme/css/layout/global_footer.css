@@ -247,7 +247,7 @@
   }
   .gf_contact-phone {
     &::before {
-      content: '\\f095';
+      content: '\f095';
       font-family: var(--font-awesome);
       font-weight: 900;
     }
@@ -308,7 +308,7 @@
   }
   .gf_sns-icon {
     &::before {
-      content: '\\f16d';
+      content: '\f16d';
       font-family: var(--font-awesomeBrands);
       font-size: calc(12 * var(--to-rem-func));
       font-weight: 400;
