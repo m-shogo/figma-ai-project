@@ -516,6 +516,27 @@ window.addEventListener('resize', setVw);
       }
       wrapper.inert = collapsed;
     };
+    // The Figma compact panel is a flat child list. Keep the existing mega-menu
+    // presentation for deeper WordPress hierarchies and the unenhanced fallback.
+    const positionCompactFlyout = item => {
+      if (!headerDesktop.matches || !item.classList.contains('gnl_item-02') || !item.closest('.gn_menu-pc')) return;
+      const wrapper = item.querySelector(':scope > .gnl_wrapper-02');
+      const trigger = item.querySelector(':scope > .gnl_title-02 > .gnl_link-02');
+      const header = document.getElementById('global_header');
+      if (!wrapper || !trigger || !header) return;
+      if (!wrapper.querySelector('.gnl_item-03') || wrapper.querySelector('.gnl_item-04')) {
+        wrapper.removeAttribute('data-compact-flyout');
+        wrapper.style.removeProperty('--gnl-flyout-center');
+        return;
+      }
+      wrapper.setAttribute('data-compact-flyout', '');
+      const panelWidth = wrapper.getBoundingClientRect().width;
+      const bounds = header.getBoundingClientRect();
+      const anchor = trigger.getBoundingClientRect();
+      const half = panelWidth / 2 + panelWidth * 3 / 216;
+      const center = Math.max(bounds.left + half, Math.min(bounds.right - half, anchor.left + anchor.width / 2));
+      wrapper.style.setProperty('--gnl-flyout-center', center + 'px');
+    };
     const globalNavItems = document.querySelectorAll('[class*="gnl_item"]._hasChild');
     globalNavItems.forEach(item => {
         const itemButton = item.querySelector('[class*="gnl_button"]');
@@ -532,6 +553,7 @@ window.addEventListener('resize', setVw);
         if (item.classList.contains('gnl_item-02')) {
           const syncDesktopHoverState = () => {
             if (!headerDesktop.matches) return;
+            positionCompactFlyout(item);
             const isOpen = item.matches(':hover') || item.matches(':focus-within') ||
               item.getAttribute('data-open') === 'true' || item.classList.contains('_touchOpen');
             itemButton.setAttribute('aria-expanded', String(isOpen));
@@ -615,6 +637,7 @@ window.addEventListener('resize', setVw);
 
             // 1回目タップ：遷移を防ぎ、メニューを開く（オーバーレイも表示）
             e.preventDefault();
+            positionCompactFlyout(li);
             li.classList.add(touchOpenClass);
             const disclosure = li.querySelector('[class*="gnl_button"]');
             if (disclosure) disclosure.setAttribute('aria-expanded', 'true');
@@ -662,6 +685,7 @@ window.addEventListener('resize', setVw);
       }
       // Reconcile closed accordion focusability even on resizes within a layout.
       globalNavItems.forEach(item => syncSubmenuFocusability(item, 'gnl', headerDesktop));
+      globalNavItems.forEach(positionCompactFlyout);
       footerNavItems.forEach(item => syncSubmenuFocusability(item, 'gfl', footerDesktop));
       lastHeaderDesktop = isPcOrOver;
     };
