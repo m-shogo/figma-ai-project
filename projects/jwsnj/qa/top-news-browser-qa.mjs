@@ -260,6 +260,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               assets:assets(catchphrase), fits:fits(catchphrase)&&fits(copy) },
             applicants:{ rect:rect(section), inner:rect(inner), content:rect(content), photo:rect(photo), image:rect(img),
               photoPath:new URL(img.currentSrc).pathname, shadow:[parseFloat(shadow.width),parseFloat(shadow.height)],
+              photoNatural:[img.naturalWidth,img.naturalHeight],
+              photoFit:getComputedStyle(img).objectFit, photoPosition:getComputedStyle(img).objectPosition,
               titleFont:getComputedStyle(section.querySelector('.jwsnj_topApplicants_en')).fontSize,
               padding:[parseFloat(getComputedStyle(section).paddingTop),parseFloat(getComputedStyle(section).paddingBottom)],
               gap:parseFloat(getComputedStyle(inner).gap), rows:[...section.querySelectorAll('.jwsnj_topApplicants_link')].map(row=>{
@@ -286,6 +288,19 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.ok(near(f.image.width,f.photo.width*0.9302,2)&&near(f.image.height,f.image.width*1.25,2)&&
           near(f.photo.bottom-f.image.bottom,f.photo.width*0.0698,2)&&near(f.shadow[0],f.image.width,2)&&
           near(f.shadow[1],f.image.height,2),JSON.stringify(f));
+        // Validate the effective source crop, not merely the outer image box.
+        // Both approved Figma nodes use source transform [[0.6,0,0.048874],[0,1,0]].
+        assert.deepEqual(f.photoNatural,[1448,1086]);
+        assert.equal(f.photoFit,'cover');
+        const [positionX,positionY] = f.photoPosition.split(' ').map(parseFloat);
+        const coverScale = Math.max(f.image.width/f.photoNatural[0],f.image.height/f.photoNatural[1]);
+        const renderedWidth = f.photoNatural[0]*coverScale;
+        const renderedHeight = f.photoNatural[1]*coverScale;
+        const crop = [f.image.width/renderedWidth,f.image.height/renderedHeight,
+          (renderedWidth-f.image.width)*positionX/100/renderedWidth,
+          (renderedHeight-f.image.height)*positionY/100/renderedHeight];
+        assert.ok(crop.every((value,index)=>near(value,[0.6,1,0.048874,0][index],0.001)),JSON.stringify({crop,f}));
+        console.log(JSON.stringify({applicantsCrop:'PASS',engine:engineName,width,crop}));
         assert.ok(f.rows.every(row=>row.fits&&near(row.icon.width,fixed.desktop?56:36)&&near(row.arrow.width,24)&&
           near(row.arrow.height,24)&&row.font===(fixed.desktop?'18px':'16px')),JSON.stringify(f.rows));
         assert.ok(f.newsTop>=f.rect.bottom-1,JSON.stringify(f));
