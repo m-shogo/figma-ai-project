@@ -274,6 +274,65 @@
     font-size: calc(14 * var(--to-rem-func));
     line-height: 1.8;
   }
+  .jwsnj_topInstagram_visual {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+  }
+  .jwsnj_topInstagram_follow {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--to-rem-func));
+    width: min(100%, calc(200 * var(--to-rem-func)));
+    min-height: calc(40 * var(--to-rem-func));
+    padding: calc(8 * var(--to-rem-func)) calc(15 * var(--to-rem-func)) calc(8 * var(--to-rem-func)) calc(19 * var(--to-rem-func));
+    border: 1px solid var(--color-primary);
+    border-radius: 999px;
+    background-color: var(--color-primary);
+    color: var(--color-secondary);
+    font: 400 calc(16 * var(--to-rem-func))/1.375 var(--font-jwsnj-en-condensed);
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: default;
+    transition: color var(--transition-duration), background-color var(--transition-duration);
+    > span:first-child {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+    &[href] {
+      cursor: pointer;
+      &:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+        background-color: var(--color-secondary);
+        color: var(--color-primary);
+      }
+      @media (any-hover: hover) {
+        &:hover {
+          background-color: var(--color-secondary);
+          color: var(--color-primary);
+        }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  .jwsnj_topInstagram_arrow {
+    flex: none;
+    &::before {
+      content: '\\f061';
+      font: 400 calc(12 * var(--to-rem-func))/1 var(--font-awesome);
+      letter-spacing: 0;
+      @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+        font-size: calc(14 * var(--to-rem-func));
+      }
+    }
+  }
   .jwsnj_topInstagram_art {
     display: block;
     width: calc(42 * var(--to-rem-func));
