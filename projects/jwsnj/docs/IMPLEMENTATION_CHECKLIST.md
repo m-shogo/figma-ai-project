@@ -52,3 +52,105 @@ Human 指示（2026-11-20）に基づく案件固有のチェックシート。�
 - 通常の本文・見出し・ナビ・ボタン：`line-height: 1` と指定されていたら原則 `line-height: 1.3` にする
 - アイコンフォントや装飾のみ：必要なら `1` を維持可能。ただし文章テキストへの流用はしない
 - Figmaとの差異：単一行の高さだけで合わせず、複数行やレスポンシブでの自然な伸びを優先し、実測して説明する
+
+## 2026-11-30 — 細部品質チェック（共通・パーツ・Header・Footer・TOP）
+
+Human「aiでよく注意、修正してる細かい部分しっかりやっていって リスト作ってパーツ、ヘッダー、フッター、top」。
+ChatGPT/Cursor共用の着手・受入チェック。既存の共通 W1–W10、frontend-quick-contract、DESIGN_FOUNDATION、P2/P2-TOP、CUR-01〜09 を置換しない。数値はJWSNJの既存Figma/承認済み差分を優先。今回の一覧は確認項目であり、全項目の合格や新規仕様承認ではない。
+
+### 共通（C）
+| ID | 確認する細部 |
+|---|---|
+| C01 | Optical Alignment: CSS box中心だけでなくglyph/図形の視覚重心を原寸確認。 |
+| C02 | 日本語・英語・数字・アイコンのbaseline、字面、左右の見た目の余白。 |
+| C03 | family/weight/size/tracking/line-height、実フォントロードとfallbackを区別。 |
+| C04 | margin/padding/gap、先頭末尾、二重余白、隣接セクションの境界。 |
+| C05 | 2〜3行、長い英単語、日本語混在、文字量増加時の自然な高さ・折返し。 |
+| C06 | CMS文字箱の固定高なし。素材寸法・意図的装飾・承認済みHeader等とは区別。 |
+| C07 | 通常文字のnowrap禁止、min-width/overflow/クリップによる文字欠落なし。 |
+| C08 | SVGの公式バイト・viewBox・比率・stroke、FA family/style/glyph、向きと重心。 |
+| C09 | 正式画像の選択、aspect-ratio、crop/焦点、radius、解像度、読込失敗。 |
+| C10 | hoverの枠厚・外形・当たりをrestから確保し、レイアウトを動かさない。 |
+| C11 | hover/状態変化は原則既存tokenまたは0.3s。対象propertyのみ、reduced-motion。 |
+| C12 | 開く/閉じる両方向、途中連打、開いた形を維持したclose、同期。 |
+| C13 | 実際のpointer/tap対象と見た目の一致、無効要素は操作対象にしない。 |
+| C14 | Tab/Shift+Tab/Enter/Space/Escapeの該当経路、focus-visibleと復帰、ARIA同期。 |
+| C15 | Figma基準1380/375、狭幅320、該当768/1080境界前後と中間幅、往復resize。 |
+| C16 | Chromium/Firefox/WebKit差、scrollbar gutter、フォント読込後の同時点計測。 |
+| C17 | 0/1/見本/見本超過、画像・リンク・項目なし、余計な空白やダミーなし。 |
+| C18 | CMS追加・編集・削除・並替え・保存再編集、実編集値とQA fixtureを区別。 |
+| C19 | class owner内にmedia/state/hover、同じ部品の重複定義・不要overrideなし。 |
+| C20 | specificity/cascade/inheritance、CSS/JS breakpoint整合、隣のownerへの漏れ。 |
+| C21 | 自作2スペース、既存Theme/責務/escape、公式素材・共通変数再利用。 |
+| C22 | CODIA残骸・仮URL・不要なサンプル素材を消す。正当な既存機能/vendorは保護。 |
+| C23 | 全可視layer、装飾/背景/影/透明余白、重なり順、full-bleed/inner幅、hidden区別。 |
+| C24 | 実画像＋操作＋測定、font/画像条件・SHA・viewport・engine・状態を記録。静的合格と視覚合格を分ける。 |
+
+### パーツ集（P）— PC339:23 / SP433:2015
+| ID | 確認する細部 |
+|---|---|
+| P01 | H1〜H4の上下余白、二色下線、花・マーカーの位置、複数行の下線幅。 |
+| P02 | 本文・太字・黄色marker・リンク下線・日本語組版、段落間の余白。 |
+| P03 | Box/Group/Columns: 枠・背景・内側余白、横/縦並び、最後の子の余白。 |
+| P04 | Media/Text: 410:510比率/40gap、SP順序、画像とcaption20、14/12px、可変CMS画像・左右指定。 |
+| P05 | リスト/注釈: bullet/数字と2行目の字下げ、入れ子、隣接注釈20、長文。 |
+| P06 | ボタン各種: 文字幅/余白/高さ、矢印と外部/PDF/添付glyph、hover反転、hrefなし、keyboard。 |
+| P07 | 表: 見出し/罫線/セル余白、長文、SP横スクロールとヒント、ページ全体は横overflowさせない。 |
+| P08 | Accordion/Details: plus/minus、行高、開閉motion、長文、他行への自然な押出し、focus復帰。 |
+| P09 | 区切り線・ページ内リンク: 長さ/花/余白、anchorとHeader offset、リンク当たり。 |
+| P10 | Gallery: 2/3列のSP配置・間隔、3:2 crop、caption、zoomの位置/hover/keyboard/close。 |
+| P11 | Large Navigation: 画像と矢印・タイトル/本文、カード間隔、0/1/複数/長文/画像なし/リンクなし、既存表示PHP共有。 |
+| P12 | Small Navigation: 既存CMSの動作/長文/空状態。専用Figma未確定をデザイン合格としない。 |
+| P13 | 共通slider: Figma画像幅/ratio/radius/captionは確認対象。操作/CMS未承認を勝手に作らない、確定後は既存Swiper。 |
+| P14 | Gutenberg editor canvasとfrontの差、既存native/ACFブロック保存再編集。core/tabs版gate、無断更新なし。 |
+
+### Header（H）— PC603:2939、開状態599:2726 / SP480:3954
+| ID | 確認する細部 |
+|---|---|
+| H01 | 正式ロゴSVGの寸法/余白、日本語・英語校名のweight/字間/baseline・改行。 |
+| H02 | 90px単列（補助なし）/120px既存補助あり/60px SPの現行実装契約、wrapper/anchor/flyout offset連動。 |
+| H03 | PCナビ文字/矢印の間隔、active/hoverの下線と色、長い親子メニュー・中間幅の衝突。 |
+| H04 | メガメニューの幅/開始位置、下層の線/写真/矢印、shadow/union等の正式素材と重なり。 |
+| H05 | hover移動経路、隙間で意図しない閉鎖なし、複数menu切替、keyboard/タッチ代替。 |
+| H06 | SP hamburger/closeの線・中心・白いfocus、固定Headerとスクロール領域の境界。 |
+| H07 | SP子階層の＋/−、余白・罫線・タップ領域、開閉motionとARIA。 |
+| H08 | overlay全幅・穴/ちらつきなし、z-index、scroll lock/復帰、外側/Escape/resize閉鎖。 |
+| H09 | CTA3種の公式SVG・文字・PC/SPの方向/寸法、境界に隙間なし。未確定hrefは空のまま非操作。 |
+| H10 | WP global-nav/sp-nav/sub-navの割当と空状態、二重出力なし。実CMSはCursor、#849実WP検証と区別。 |
+| H11 | 320/375/1079/1080/1081/1380、ブラウザ差、safe-area・物理端末、長文・フォントfallback。 |
+
+### Footer（F）— PC221:335 / SP506:1632
+| ID | 確認する細部 |
+|---|---|
+| F01 | 公式左右イラスト・生徒・パズル・線のPC/SP切替、寸法、位置、重なり、欠落なし。 |
+| F02 | 広幅でもイラストを拡大/移動せず線だけ延長、端点・継ぎ目。 |
+| F03 | 英文の正式fontで2行、46/28等の既存設計値、和文/英文位置、lang属性。fallbackは自然wrap。#847の500/32調整を維持。 |
+| F04 | 日英ロゴ、連絡先との20px、SNSとの24px等の既存実測契約、電話glyph/ブランドglyphの中心。 |
+| F05 | footer-navだけを1回、親子孫/長文/空メニュー、SP並びと罫線。 |
+| F06 | Instagram/外部リンク/電話のhrefと操作状態、正式情報のみ、未確定先を作らない。 |
+| F07 | 下帯・copyright・プライバシー・ページトップの位置/hover/focus、リンク未設定時の非操作。 |
+| F08 | ページ末尾/直前sectionの余白、背景全幅、横overflow、実スクロール。 |
+
+### TOP（T）— PC114:28 / SP279:2136（共通パーツ受入後、既承認範囲のみ）
+| ID | 確認する細部 |
+|---|---|
+| T01 | MV: PC/SPキャッチコピーの公式SVG、写真の順序・crop・段差・gap、余白・相対位置。 |
+| T02 | MV Swiper: 右→左連続、継ぎ目/速度、停止再開/resize/画像不足/reduced-motion、semantic clone。 |
+| T03 | 重要なお知らせ: ベルの重心、日付と本文、背景・余白、長文/0/1/複数、前後sectionと重ならない。 |
+| T04 | About紹介: 地図/pin/花/ドット、公式素材と相対位置、本文と装飾の衝突。 |
+| T05 | Aboutカード: 写真crop、回転・重なり・前面切替、hover/focus/keyboard、SP順序、長文と空状態。 |
+| T06 | About〜Courseの共有背景: 正式画像出所・fill/blur/overlay・端/接続、近似素材を作らない。 |
+| T07 | Course: Large Navigation共有、PC3列/SP既存Swiper、カード画像・タイトル/説明/矢印、花/背景、件数変化とdots。 |
+| T08 | 入学検討者向け: 3アイコン、写真/影/花/バッジ、左右余白、hover、リンク未設定。 |
+| T09 | News: 実投稿5件/0件、カテゴリ・日付・タイトルの列とbaseline、marker/矢印、長文、一覧共有row。 |
+| T10 | カテゴリ選択等overlay: 背後コンテンツ高さ不変、開閉両方向、外クリック/keyboard。既存Figma該当箇所のみ。 |
+| T11 | Instagram: 正式素材/Brands glyph、Newsとの左右比率・gap、SP順、アカウント未確定なら誤リンクなし。 |
+| T12 | 下部バナー: 正式原本/権利・crop/余白・hover。透かし除去/本番仮画像は禁止。 |
+| T13 | TOP全体: section欠落/意図した余白/背景と境界、Header/Footer・SP固定導線の重なり、全幅横overflow。 |
+| T14 | CMS接続: 表示owner共用、実データ0/1/複数、ACFはCursor、QAダミーを本番に登録しない。 |
+
+### 運用
+- 実装前は対象IDと同family/隣接箇所を選び、Figma高精細context/画像・現行コードを照合。操作状態まで確認し、必要なら該当子nodeを取得。デザインが未承認/素材不明なら当該だけ保留。
+- 実装後は既存テスト・fixtureを優先し、対象IDを PASS / FAIL / NOT_VERIFIED / N/A（理由付き）で記録。証拠は対象SHA・Figma node・幅/状態・engine・font/data・ログ/画像・PR。既存合格を変更で壊す場合のみ必要な回帰を追加。細部を直すだけの無限QAを避け、実証された差分から修正する。必要に応じて150/200%文字拡大をrisk-basedで確認し、通常の専用テスト一律追加を要求しない。
+- ChatGPTは表示/操作・共通部品・CI、Cursorは既存CUR台帳に沿って実CMS/ローカル/公式素材/端末で同じIDを確認。未完了差分は既存LEARNINGS/DEFERRED_RUNTIME_QAに証拠とownerを残す。新規workflowやowner変更を伴わない。
+- 既存の#523/#524、#664のACF承認、#785のWP版、534:1706禁止、Small Navigation/共通slider未確定、正式URL/素材権利の条件を維持。色はFigma正本を尊重。合格件数を推測しない。
