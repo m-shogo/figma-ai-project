@@ -325,7 +325,7 @@
   .jwsnj_topInstagram_arrow {
     flex: none;
     &::before {
-      content: '\\f061';
+      content: '\f061';
       font: 400 calc(12 * var(--to-rem-func))/1 var(--font-awesome);
       letter-spacing: 0;
       @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
