@@ -12,6 +12,47 @@ mkdirSync('form-qa-results', { recursive: true });
 const near = (a, b, tolerance = 1) => Math.abs(a - b) <= tolerance;
 const failures = [];
 
+// Full-page screenshots do not reliably trigger offscreen native lazy images.
+// Prepare only the rendered TOP content in this disposable capture document;
+// keep the theme's normal loading strategy and all interaction checks intact.
+async function prepareTopCapture(page, engine, width, variant) {
+  const evidence = await page.evaluate(async () => {
+    const images = [...document.querySelectorAll('.top_mainVisual img, main.global_contents img')]
+      .filter(img => {
+        const rect = img.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && getComputedStyle(img).visibility !== 'hidden';
+      });
+    const before = images.map(img => ({loading: img.loading, complete: img.complete, naturalWidth: img.naturalWidth}));
+    for (const img of images) img.loading = 'eager';
+    return Promise.all(images.map(async (img, index) => {
+      let timer;
+      let error = null;
+      try {
+        await Promise.race([img.decode(), new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('capture decode timeout')), 10000);
+        })]);
+      } catch (cause) {
+        error = String(cause);
+      } finally {
+        clearTimeout(timer);
+      }
+      return {source: img.currentSrc || img.getAttribute('src'), before: before[index],
+        complete: img.complete, natural: [img.naturalWidth, img.naturalHeight], error};
+    }));
+  });
+  console.log(JSON.stringify({topCaptureAssets:'MEASURED',engine,width,variant,evidence}));
+  assert.ok(evidence.length > 0 && evidence.every(img => img.complete && img.error === null &&
+    img.natural.every(value => value > 0) && img.source), JSON.stringify(evidence));
+  for (const file of ['img_applicants.webp', 'img_instagram.svg']) {
+    assert.equal(evidence.filter(img => new URL(img.source, base).pathname.endsWith('/images/top/'+file)).length,
+      1, JSON.stringify(evidence));
+  }
+  if (variant === 'about') {
+    assert.ok(evidence.some(img => new URL(img.source, base).pathname.endsWith('/images/top/img_about-overview.webp')));
+  }
+  console.log(JSON.stringify({topCaptureAssets:'PASS',engine,width,variant,count:evidence.length}));
+}
+
 for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })) {
   const browser = await engine.launch();
   try {
@@ -313,6 +354,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           }
           // Capture the actual composed TOP; missing CMS sections remain missing
           // rather than being faked by this fixed-content test.
+          await prepareTopCapture(page, engineName, width, 'normal');
           await page.screenshot({path:'form-qa-results/top-fixed-wp-page-'+engineName+'-'+width+'.png',fullPage:true,
             style:'#global_header { visibility: hidden !important; }'});
         }
@@ -386,6 +428,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         if(width===375||width===1380) {
           await about.screenshot({path:'form-qa-results/top-about-wp-'+engineName+'-'+width+'.png',
             style:'#global_header { visibility: hidden !important; }'});
+          await prepareTopCapture(page, engineName, width, 'about');
           await page.screenshot({path:'form-qa-results/top-about-wp-page-'+engineName+'-'+width+'.png',fullPage:true,
             style:'#global_header { visibility: hidden !important; }'});
         }
