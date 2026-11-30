@@ -20,8 +20,11 @@
     align-items: center;
     text-align: center;
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      grid-template-columns: minmax(0, 1fr) minmax(0, calc(484 * var(--to-rem-func))) minmax(0, 1fr);
-      gap: calc(40 * var(--to-rem-func));
+      /* Figma copy is 484px. The approved webfont wraps at that width.
+       * Reserve 16px of the two gutters for the live text, keeping the
+       * complete 1380px artwork span and wide-screen endpoints unchanged. */
+      grid-template-columns: minmax(0, 1fr) minmax(0, calc(500 * var(--to-rem-func))) minmax(0, 1fr);
+      gap: calc(32 * var(--to-rem-func));
     }
     /* Figma 114:422: extend the outer lines, not the artwork. */
     @media (calc(1380 * (1 / 16 * 1rem)) < width) {

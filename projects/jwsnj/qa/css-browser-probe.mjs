@@ -1377,6 +1377,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       assert.equal(brand.text[1].size,desktop?15:13);
       assert.ok(brand.text.every(t=>t.fits),JSON.stringify(brand));
       assert.ok(brand.text[0].size >= 22 && brand.text[0].size <= (desktop?46:28),JSON.stringify(brand));
+      if (desktop) {
+        assert.ok(Math.abs(brand.copy.width-500)<=1 && Math.abs(brand.copy.x-brand.left.right-32)<=1 &&
+          Math.abs(brand.right.x-brand.copy.right-32)<=1,JSON.stringify(brand));
+      }
       if (width === 1600) {
         assert.ok(Math.abs(brand.left.width-408)<=1 && Math.abs(brand.right.width-408)<=1,JSON.stringify(brand));
         assert.ok(brand.extensions.every(e=>e.content!=='none' && parseFloat(e.width)>0 && parseFloat(e.height)===1),JSON.stringify(brand));
@@ -1435,10 +1439,18 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
           range.selectNodeContents(el);
           const box=el.getBoundingClientRect();
           const lines=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
-          return {lines:lines.length, fits:lines.every(r=>r.left>=box.left-1&&r.right<=box.right+1),size:getComputedStyle(el).fontSize};
+          const s=getComputedStyle(el);
+          const canvas=document.createElement('canvas');
+          const ctx=canvas.getContext('2d');
+          ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
+          const text=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent.trim());
+          const widths=text.map(t=>ctx.measureText(t).width+parseFloat(s.letterSpacing)*t.length);
+          return {lines:lines.length, fits:lines.every(r=>r.left>=box.left-1&&r.right<=box.right+1),size:s.fontSize,
+            family:s.fontFamily, copyWidth:box.width, intrinsicWidths:widths, tracking:s.letterSpacing};
         });
         await fontPage.locator('#footer-font-qa .gf_brandStatement').screenshot({path:out+'/footer-official-font-'+name+'-'+width+'.png'});
         assert.ok(metric.lines===2&&metric.fits,JSON.stringify({name,width,metric}));
+        assert.ok(Math.abs(parseFloat(metric.size)-(width===1380?46:28))<=0.1,JSON.stringify(metric));
         report.push({name,width,footerOfficialFontGeometry:metric});
         console.log(JSON.stringify({name,width,footerOfficialFontGeometry:'PASS',metric}));
       }

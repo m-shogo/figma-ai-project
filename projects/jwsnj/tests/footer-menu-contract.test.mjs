@@ -174,8 +174,9 @@ test('Footer brand places copy first on SP and keeps fixed-distance artwork on w
   assert.match(brand, /\.gf_brandStatement-copy\s*\{\s*grid-column:\s*1 \/ -1;\s*grid-row:\s*1;/);
   assert.match(brand, /\.gf_brandStatement-left\.is-sp\s*\{\s*grid-column:\s*1;\s*grid-row:\s*2;\s*justify-self:\s*start;/);
   assert.match(brand, /\.gf_brandStatement-right\.is-sp\s*\{\s*grid-column:\s*2;\s*grid-row:\s*2;\s*justify-self:\s*end;/);
-  assert.match(brand, /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, calc\(484 \* var\(--to-rem-func\)\)\) minmax\(0, 1fr\)/);
-  assert.match(brand, /gap:\s*calc\(40 \* var\(--to-rem-func\)\)/);
+  assert.match(brand, /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, calc\(500 \* var\(--to-rem-func\)\)\) minmax\(0, 1fr\)/);
+  assert.match(brand, /gap:\s*calc\(32 \* var\(--to-rem-func\)\)/);
+  assert.equal(408 * 2 + 500 + 32 * 2, 1380, 'artwork span remains the Figma reference width');
   assert.match(brand, /\.gf_brandStatement-left\.is-pc\s*\{\s*display:\s*none;\s*@media \(calc\(1080[^{}]+\{\s*display:\s*block;\s*grid-column:\s*1;\s*grid-row:\s*1;\s*justify-self:\s*end;/);
   assert.match(brand, /\.gf_brandStatement-right\.is-pc\s*\{\s*display:\s*none;\s*@media \(calc\(1080[^{}]+\{\s*display:\s*block;\s*grid-column:\s*3;\s*grid-row:\s*1;\s*justify-self:\s*start;/);
   assert.equal((brand.match(/width: min\(calc\(408 \* var\(--to-rem-func\)\), 100%\)/g) || []).length, 2);
