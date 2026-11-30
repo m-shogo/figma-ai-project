@@ -292,3 +292,12 @@ test('Footer approved Figma contact and bilingual identity preserve CMS name and
   assert.match(css, /\.gf_contact-phone\s*\{[\s\S]*?content: '\\f095';/);
   assert.match(css, /\.gf_sns-icon\s*\{[\s\S]*?content: '\\f16d';/);
 });
+
+
+test('footer hover color ownership excludes colored-strip and unresolved links', () => {
+  const hover = css.slice(css.indexOf('/* MARK: hover */'));
+  assert.match(hover, /\.gf_menu a\[href\]\s*\{[\s\S]*?color:\s*var\(--color-primary\)/);
+  const privacy = css.slice(css.indexOf('.gf_privacy {'), css.indexOf('.gf_pageTop {'));
+  assert.match(privacy, /color:\s*var\(--color-secondary\)/);
+  assert.match(privacy, /\&\[href\]\s*\{[\s\S]*?\&:hover\s*\{\s*opacity:\s*var\(--opacity-hover\)/);
+});
