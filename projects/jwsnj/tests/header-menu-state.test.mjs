@@ -485,3 +485,20 @@ test('Desktop flyout content stays scrollable below the shared header in short v
   assert.match(inner, /overscroll-behavior-y: contain;/);
   assert.doesNotMatch(inner, /(?:^|\s)height:/);
 });
+
+
+test('Header CTA uses fixed approved labels and official local SVGs without invented destinations', () => {
+  const header = readFileSync(new URL('../theme/template-parts/_header.php', import.meta.url), 'utf8');
+  const cta = readFileSync(new URL('../theme/template-parts/_header-cta.php', import.meta.url), 'utf8');
+  assert.match(header, /get_template_part\('template-parts\/_header-cta'\)/);
+  assert.match(cta, /\['admission', '入学案内', 26\]/);
+  assert.match(cta, /\['parents', '保護者専用', 26\]/);
+  assert.match(cta, /\['recruit', '採用情報', 27\]/);
+  assert.doesNotMatch(cta, /\b(?:href|tabindex|onclick)\s*=/);
+  assert.match(cta, /\/images\/common\/ico_/);
+  for (const type of ['admission','parents','recruit']) {
+    const asset = readFileSync(new URL('../theme/images/common/ico_'+type+'.svg', import.meta.url));
+    assert.ok(asset.length > 0);
+    assert.deepEqual(asset, readFileSync(new URL('../src/images/common/ico_'+type+'.svg', import.meta.url)));
+  }
+});

@@ -122,6 +122,57 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     }
     await waitState(false);
     assert.equal(await wrapper.evaluate(el => el.inert), true);
+    // Real registered-menu output: CTA is a distinct fixed presentation, not a new CMS owner.
+    const cta = nav.locator('.gn_cta');
+    for (const width of [320, 375, 768, 1080, 1380]) {
+      await page.setViewportSize({ width, height: 900 });
+      const desktop = width >= 1080;
+      await waitState(false, desktop);
+      if (!desktop) {
+        await hamburger.click();
+        await waitState(true);
+      }
+      const metrics = await cta.evaluate(async el => {
+        const box = n => { const r = n.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom }; };
+        const outer = box(el);
+        const nav = el.closest('nav');
+        const header = box(el.closest('header'));
+        const menu = box(nav.querySelector('.gn_menu'));
+        const items = [];
+        for (const a of el.querySelectorAll('a')) {
+          const img = a.querySelector('img');
+          const icon = a.querySelector('.gn_cta-icon');
+          const label = a.querySelector('.gn_cta-label');
+          await img.decode();
+          a.focus();
+          const s = getComputedStyle(a);
+          items.push({ label:label.textContent, href:a.getAttribute('href'), focused:document.activeElement === a,
+            rect:box(a), icon:box(icon), img:box(img), natural:[img.naturalWidth,img.naturalHeight],
+            source:img.getAttribute('src'), background:s.backgroundColor, color:s.color, size:s.fontSize,
+            direction:s.flexDirection, gap:s.gap, fits:label.scrollWidth <= label.clientWidth + 1 });
+        }
+        return {outer, header, menu, items};
+      });
+      const near = (a,b) => Math.abs(a-b) <= 1;
+      assert.deepEqual(metrics.items.map(x=>x.label), ['入学案内','保護者専用','採用情報']);
+      assert.deepEqual(metrics.items.map(x=>x.background), ['rgb(236, 107, 97)','rgb(40, 172, 95)','rgb(107, 210, 206)']);
+      assert.deepEqual(metrics.items.map(x=>x.natural), [[26,26],[26,26],[27,27]]);
+      assert.ok(metrics.items.every((x,i)=>x.source.endsWith('/ico_'+['admission','parents','recruit'][i]+'.svg') &&
+        x.href === null && !x.focused && x.fits && x.color === 'rgb(255, 255, 255)' && x.size === '13px' &&
+        x.direction === (desktop ? 'column' : 'row') && x.gap === '8px' &&
+        near(x.icon.width,desktop?26:20) && near(x.img.width, (desktop?26:20)+(i===2?1:0)) &&
+        near(x.rect.width,desktop?90:metrics.outer.width/3) && x.rect.height >= (desktop?89:59)), JSON.stringify(metrics));
+      assert.ok(desktop ? metrics.outer.x >= metrics.menu.right - 1 && metrics.outer.right <= metrics.header.right + 1 :
+        near(metrics.outer.y,metrics.header.bottom) && metrics.outer.bottom <= metrics.menu.y + 1, JSON.stringify(metrics));
+      if (width===375 || width===1380) await cta.screenshot({ path:'form-qa-results/header-cta-'+engineName+'-'+width+'.png' });
+      if (!desktop) {
+        await page.keyboard.press('Escape');
+        await waitState(false);
+      }
+      console.log(JSON.stringify({engine:engineName,width,headerCTA:'PASS',metrics}));
+    }
+    await page.setViewportSize({width:375,height:900});
+    await waitState(false);
     // Real scroll, keyboard open, nested disclosure, Escape restores focus and scroll.
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForFunction(() => window.scrollY > 100);

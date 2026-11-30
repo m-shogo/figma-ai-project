@@ -16,7 +16,7 @@
     height: inherit;
     gap: calc(40 * var(--to-rem-func));
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      padding-inline: calc(40 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+      padding-inline: calc(40 * var(--to-rem-func)) 0;
     }
   }
   .gh_logo {
