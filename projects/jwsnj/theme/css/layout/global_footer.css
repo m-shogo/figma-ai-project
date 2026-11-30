@@ -584,7 +584,7 @@
     align-items: center;
     min-width: 0;
     margin: 0;
-    padding: calc(12 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+    padding: calc(12 * var(--to-rem-func)) 0 calc(12 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
     font-family: var(--font-jwsnj-en-condensed);
     font-size: calc(12 * var(--to-rem-func));
     font-weight: 400;
@@ -594,7 +594,7 @@
     overflow-wrap: anywhere;
     text-align: left;
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      padding-inline-start: calc(80 * var(--to-rem-func));
+      padding-inline: calc(80 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
     }
   }
   .gf_privacy {

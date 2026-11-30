@@ -1229,11 +1229,17 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       const c = rect(copy);
       const p = rect(privacy);
       const t = rect(top);
+      const range = document.createRange();
+      range.selectNodeContents(copy);
+      const lines = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
       link.focus();
       const desktop = matchMedia('(min-width:67.5rem)').matches;
       return {
         copy: copy.textContent, copySize: getComputedStyle(copy).fontSize,
         padding: [getComputedStyle(copy).paddingLeft, getComputedStyle(privacy).paddingRight],
+        copyEndPadding: getComputedStyle(copy).paddingRight,
+        copyLines: lines.length,
+        textFits: lines.every(r => r.left >= c.x - 1 && r.right <= c.right + 1 && r.top >= c.y - 1 && r.bottom <= c.bottom + 1),
         privacy: { text: link.textContent, size: getComputedStyle(privacy).fontSize, display: getComputedStyle(privacy).display,
           href: link.getAttribute('href'), focused: document.activeElement === link },
         top: { width:t.width, height:t.height, right:t.right, glyph:getComputedStyle(top,'::before').content },
@@ -1248,6 +1254,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     assert.equal(bottom.privacy.focused, false);
     assert.equal(bottom.privacy.display, width >= 1080 ? 'flex' : 'none');
     assert.equal(bottom.padding[0], width >= 1080 ? '80px' : '20px');
+    assert.equal(bottom.copyEndPadding, width >= 1080 ? '20px' : '0px');
+    assert.ok(bottom.textFits, JSON.stringify(bottom));
+    if (width >= 375) assert.equal(bottom.copyLines, 1, JSON.stringify(bottom));
     if (width >= 1080) {
       assert.equal(bottom.padding[1], '40px');
       assert.equal(bottom.privacy.size, '13px');
