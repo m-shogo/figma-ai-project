@@ -82,6 +82,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             });
             const desktopLinks = [...nav.querySelectorAll('.gn_menu-pc .gnl_link-02, .gn_subMenu a')].filter(node => node.getClientRects().length > 0);
             const navFits = !desktop || (link.right <= navRect.left + 1 && navRect.right <= outer.right + 1 &&
+              navRect.top >= outer.top - 1 && navRect.bottom <= outer.bottom + 1 &&
               desktopLinks.every(node => {
                 const r = node.getBoundingClientRect();
                 return r.left >= navRect.left - 1 && r.right <= outer.right + 1 && r.top >= outer.top - 1 && r.bottom <= outer.bottom + 1;
@@ -122,11 +123,72 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     }
     await waitState(false);
     assert.equal(await wrapper.evaluate(el => el.inert), true);
+    // Real registered-menu output: CTA is a distinct fixed presentation, not a new CMS owner.
+    const cta = nav.locator('.gn_cta');
+    for (const width of [320, 375, 768, 1080, 1380]) {
+      await page.setViewportSize({ width, height: 900 });
+      const desktop = width >= 1080;
+      await waitState(false, desktop);
+      if (!desktop) {
+        await hamburger.click();
+        await waitState(true);
+      }
+      const metrics = await cta.evaluate(async el => {
+        const box = n => { const r = n.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom }; };
+        const outer = box(el);
+        const nav = el.closest('nav');
+        const header = box(el.closest('header'));
+        const menu = box(nav.querySelector('.gn_menu'));
+        const items = [];
+        for (const a of el.querySelectorAll('a')) {
+          const img = a.querySelector('img');
+          const icon = a.querySelector('.gn_cta-icon');
+          const label = a.querySelector('.gn_cta-label');
+          await img.decode();
+          a.focus();
+          const s = getComputedStyle(a);
+          items.push({ label:label.textContent, href:a.getAttribute('href'), focused:document.activeElement === a,
+            rect:box(a), icon:box(icon), img:box(img), natural:[img.naturalWidth,img.naturalHeight],
+            source:img.getAttribute('src'), background:s.backgroundColor, color:s.color, size:s.fontSize,
+            direction:s.flexDirection, gap:s.gap, fits:label.scrollWidth <= label.clientWidth + 1 });
+        }
+        return {outer, header, menu, items};
+      });
+      const near = (a,b) => Math.abs(a-b) <= 1;
+      assert.deepEqual(metrics.items.map(x=>x.label), ['入学案内','保護者専用','採用情報']);
+      assert.deepEqual(metrics.items.map(x=>x.background), ['rgb(236, 107, 97)','rgb(40, 172, 95)','rgb(107, 210, 206)']);
+      assert.deepEqual(metrics.items.map(x=>x.natural), [[26,26],[26,26],[27,27]]);
+      assert.ok(metrics.items.every((x,i)=>x.source.endsWith('/ico_'+['admission','parents','recruit'][i]+'.svg') &&
+        x.href === null && !x.focused && x.fits && x.color === 'rgb(255, 255, 255)' && x.size === '13px' &&
+        x.direction === (desktop ? 'column' : 'row') && x.gap === '8px' &&
+        near(x.icon.width,desktop?26:20) && near(x.img.width, (desktop?26:20)+(i===2?1:0)) &&
+        near(x.rect.width,desktop?90:metrics.outer.width/3) && x.rect.height >= (desktop?89:59)), JSON.stringify(metrics));
+      assert.ok(desktop ? metrics.outer.x >= metrics.menu.right - 1 && metrics.outer.right <= metrics.header.right + 1 &&
+        metrics.outer.y >= metrics.header.y - 1 && metrics.outer.bottom <= metrics.header.bottom + 1 :
+        near(metrics.outer.y,metrics.header.bottom) && metrics.outer.bottom <= metrics.menu.y + 1, JSON.stringify(metrics));
+      if (width===375 || width===1380) await cta.screenshot({ path:'form-qa-results/header-cta-'+engineName+'-'+width+'.png' });
+      if (!desktop) {
+        await page.keyboard.press('Escape');
+        await waitState(false);
+      }
+      console.log(JSON.stringify({engine:engineName,width,headerCTA:'PASS',metrics}));
+    }
+    await page.setViewportSize({width:375,height:900});
+    await waitState(false);
     // Real scroll, keyboard open, nested disclosure, Escape restores focus and scroll.
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForFunction(() => window.scrollY > 100);
     const scroll = await page.evaluate(() => window.scrollY);
-    await hamburger.focus();
+    // Establish keyboard modality using a real Tab from the preceding logo link.
+    // CTA coverage above uses pointer input; programmatic focus alone can retain it.
+    await logo.locator('a').focus();
+    await page.keyboard.press('Tab');
+    const keyboardFocus = await hamburger.evaluate(el => ({
+      focused: document.activeElement === el,
+      focusVisible: el.matches(':focus-visible'),
+      outlineStyle: getComputedStyle(el).outlineStyle
+    }));
+    assert.deepEqual(keyboardFocus, { focused: true, focusVisible: true, outlineStyle: 'solid' });
     await page.keyboard.press('Enter');
     await waitState(true);
     assert.equal(await overlay.evaluate(el => getComputedStyle(el).visibility), 'visible');
@@ -151,6 +213,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         strokeColors: [before.backgroundColor, after.backgroundColor],
         focus: style.outlineColor,
         focusStyle: style.outlineStyle,
+        focused: document.activeElement === el,
+        focusVisible: el.matches(':focus-visible'),
         label: getComputedStyle(label).display,
         angles
       };
@@ -161,7 +225,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     assert.equal(closeGeometry.background, 'rgb(40, 172, 95)');
     assert.deepEqual(closeGeometry.strokeColors, ['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
     assert.equal(closeGeometry.focus, 'rgb(255, 255, 255)');
-    assert.equal(closeGeometry.focusStyle, 'solid');
+    assert.equal(closeGeometry.focused, true, JSON.stringify(closeGeometry));
+    assert.equal(closeGeometry.focusVisible, true, JSON.stringify(closeGeometry));
+    assert.equal(closeGeometry.focusStyle, 'solid', JSON.stringify(closeGeometry));
     assert.equal(closeGeometry.label, 'none');
     assert.deepEqual(closeGeometry.angles, [45, -45]);
     await hamburger.screenshot({ path: 'form-qa-results/nav-' + engineName + '-close-control.png' });
