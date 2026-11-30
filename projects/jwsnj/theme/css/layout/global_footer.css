@@ -863,7 +863,9 @@
         }
       }
     }
-    a {
+    /* The colored lower strip and SNS own their hover states. Only
+       actual sitemap links use the primary text hover on the light surface. */
+    .gf_menu a[href] {
       &:hover {
         color: var(--color-primary);
       }

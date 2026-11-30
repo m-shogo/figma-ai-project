@@ -1141,8 +1141,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   // Footer identity Figma 114:487 / 279:2769; existing site-name owner, exact saved mark.
   // The markup is rendered by the actual template with explicit isolated WP stubs.
   const footerTemplate = resolve(root, 'template-parts/_footer.php');
-  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return "";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
+  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
   const footerMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校 学校案内'], {encoding:'utf8'});
+  const linkedFooterMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校', 'https://example.test/qa-privacy'], {encoding:'utf8'});
   for (const width of [320, 375, 768, 1080, 1380]) {
     await page.setViewportSize({width, height: 900});
     const footerLogo = await page.evaluate(async markup => {
@@ -1265,8 +1266,43 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       Math.abs(bottom.top.right - (bottom.row.x + bottom.row.width)) <= 1 &&
       bottom.top.glyph.includes(String.fromCodePoint(0xf341)), JSON.stringify(bottom));
     if (width === 375 || width === 1380) await page.locator('#footer-contact-qa .gf_bottom').screenshot({path:out+'/footer-bottom-'+name+'-'+width+'.png'});
-    await page.locator('#footer-contact-qa').evaluate(el => el.remove());
-    report.push({name, width, footerLogo, footerBottom: bottom});
+    const host = page.locator('#footer-contact-qa');
+    let privacyStates = null;
+    if (width >= 1080) {
+      await page.emulateMedia({reducedMotion:'reduce'});
+      const placeholder = host.locator('.gf_privacy a');
+      const state = link => link.evaluate(el => {
+        const s = getComputedStyle(el);
+        return { color:s.color, opacity:s.opacity, href:el.getAttribute('href'), focused:el === document.activeElement,
+          outline:s.outlineStyle, outlineColor:s.outlineColor, focusVisible:el.matches(':focus-visible'),
+          transition:s.transitionDuration };
+      });
+      await placeholder.hover();
+      const emptyHover = await state(placeholder);
+      assert.deepEqual([emptyHover.color, emptyHover.opacity, emptyHover.href, emptyHover.focused], ['rgb(255, 255, 255)', '1', null, false]);
+      await host.evaluate((el, markup) => { el.innerHTML = markup; }, linkedFooterMarkup);
+      const linked = host.locator('.gf_privacy a');
+      await page.mouse.move(1, 1);
+      const normal = await state(linked);
+      assert.deepEqual([normal.color, normal.opacity, normal.href], ['rgb(255, 255, 255)', '1', 'https://example.test/qa-privacy']);
+      await linked.hover();
+      const hover = await state(linked);
+      assert.deepEqual([hover.color, hover.opacity], ['rgb(255, 255, 255)', '0.7']);
+      await page.mouse.move(1, 1);
+      assert.equal((await state(linked)).opacity, '1');
+      await host.locator('.gf_logo a').focus();
+      await page.keyboard.press('Tab');
+      const keyboard = await state(linked);
+      assert.ok(keyboard.focused && keyboard.focusVisible && keyboard.outline === 'solid' && keyboard.outlineColor === 'rgb(255, 255, 255)', JSON.stringify(keyboard));
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      assert.equal((await state(linked)).transition, '0.3s');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal((await state(linked)).transition, '0s');
+      privacyStates = {emptyHover, normal, hover, keyboard};
+      if (width === 1380) await host.locator('.gf_bottom').screenshot({path:out+'/footer-privacy-focus-'+name+'.png'});
+    }
+    await host.evaluate(el => el.remove());
+    report.push({name, width, footerLogo, footerBottom: bottom, privacyStates});
   }
 
   // Figma PC344:917/SP442:2775 — use actual Theme opt-in Group/Columns rules.
