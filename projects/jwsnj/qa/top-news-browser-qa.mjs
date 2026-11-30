@@ -200,7 +200,23 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(await follow.count(), 1);
         assert.equal(await follow.textContent(), 'Follow us！');
         assert.equal(await follow.getAttribute('href'), null);
-        assert.equal(await follow.evaluate(el => el.tabIndex), -1);
+        // The reflected tabIndex IDL value of a href-less anchor can be 0.
+        // Test actual focusability and sequential navigation, not that value.
+        const previousLink = rows.locator('a.link').last();
+        await previousLink.focus();
+        assert.ok(await previousLink.evaluate(el => el === document.activeElement));
+        const focusEvidence = await follow.evaluate(el => {
+          const before = document.activeElement;
+          el.focus();
+          return { reflectedTabIndex: el.tabIndex, focused: document.activeElement === el,
+            previousRetained: document.activeElement === before };
+        });
+        assert.equal(focusEvidence.focused, false, JSON.stringify(focusEvidence));
+        assert.equal(focusEvidence.previousRetained, true, JSON.stringify(focusEvidence));
+        await page.keyboard.press('Tab');
+        assert.equal(await follow.evaluate(el => el === document.activeElement), false);
+        console.log(JSON.stringify({ instagramFollowFocus:'PASS', engine:engineName, width, focusEvidence }));
+        await page.evaluate(() => document.activeElement?.blur());
         await instagram.locator('img').evaluate(async img => { img.loading = 'eager'; await img.decode(); });
         const measureInstagram = () => instagram.evaluate(el => {
           const rect = node => {
