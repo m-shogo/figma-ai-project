@@ -31,7 +31,7 @@ test('footer preserves safe WordPress site identity and page top', () => {
   assert.match(footer, /esc_url\(home_url\('\/'\)\)/);
   assert.match(footer, /esc_html\(get_bloginfo\('name'\)\)/);
   assert.match(footer, /id="js_gf_pageTop"/);
-  assert.match(footer, /esc_html\(wp_date\('Y'\)\)/);
+  assert.match(footer, /Copyright &copy; Japanese Weekend School of NJ/);
 });
 
 
@@ -46,7 +46,7 @@ test('footer page-top link retains a readable name and visible keyboard focus', 
 
 
 test('footer copyright and page-top use one in-flow row and native anchor scrolling', () => {
-  assert.match(footer, /<div class="gf_bottom">\s*<p class="gf_copyright">[\s\S]*?<\/p>\s*<p id="js_gf_pageTop"/);
+  assert.match(footer, /<div class="gf_bottom">\s*<p class="gf_copyright" lang="en">[\s\S]*?<\/p>[\s\S]*?<p class="gf_privacy">[\s\S]*?<\/p>\s*<p id="js_gf_pageTop"/);
   assert.match(css, /\.gf_bottom\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\) calc\(60 \* var\(--to-rem-func\)\)/);
   const control = css.slice(css.indexOf('.gf_pageTop {'), css.indexOf('@media (calc(768'));
   assert.match(control, /min-height:\s*calc\(60 \* var\(--to-rem-func\)\)/);
@@ -252,7 +252,7 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
     function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES); }
     function home_url($path) { return 'https://example.test' . $path; }
     function get_bloginfo($key) { return 'QA site'; }
-    function wp_date($format) { return '2026'; }
+    function get_privacy_policy_url() { return $GLOBALS['argv'][3] ?? ''; }
     class Custom_Footer_Walker_Nav_Menu {}
     function wp_nav_menu($args) {
       if ($args['theme_location'] !== 'footer-nav' || $args['echo'] !== false || $args['fallback_cb'] !== false) {
@@ -273,6 +273,10 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
   const html = execFileSync('php', ['-r', stub, path, JSON.stringify(result)], {encoding: 'utf8'});
   assert.match(html, /<nav class="gf_menu" aria-label="フッターナビゲーション">/);
   assert.equal(html.split(result).length - 1, 1);
+  assert.match(html, /<a>プライバシーポリシー<\/a>/);
+  const linked = execFileSync('php', ['-r', stub, path, JSON.stringify(result), 'https://example.test/qa-privacy'], {encoding:'utf8'});
+  assert.match(linked, /<a href="https:\/\/example\.test\/qa-privacy">プライバシーポリシー<\/a>/);
+  assert.equal(linked.split(result).length - 1, 1);
 });
 
 

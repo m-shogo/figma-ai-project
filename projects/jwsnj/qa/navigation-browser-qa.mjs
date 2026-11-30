@@ -73,6 +73,19 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             const b = ja.getBoundingClientRect();
             const desktop = matchMedia('(min-width: 67.5rem)').matches;
             const control = header.querySelector('.gh_menu').getBoundingClientRect();
+            const nav = header.querySelector('.global_navigation');
+            const navRect = nav.getBoundingClientRect();
+            const textLines = [en, ja].map(node => {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              return [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0).length;
+            });
+            const desktopLinks = [...nav.querySelectorAll('.gn_menu-pc .gnl_link-02, .gn_subMenu a')].filter(node => node.getClientRects().length > 0);
+            const navFits = !desktop || (link.right <= navRect.left + 1 && navRect.right <= outer.right + 1 &&
+              desktopLinks.every(node => {
+                const r = node.getBoundingClientRect();
+                return r.left >= navRect.left - 1 && r.right <= outer.right + 1 && r.top >= outer.top - 1 && r.bottom <= outer.bottom + 1;
+              }));
             return {
               sizes: [getComputedStyle(en).fontSize, getComputedStyle(ja).fontSize],
               lineHeights: [getComputedStyle(en).lineHeight, getComputedStyle(ja).lineHeight],
@@ -83,19 +96,20 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                 link.top >= outer.top - 1 && link.bottom <= outer.bottom + 1 &&
                 [en, ja].every(node => node.scrollWidth <= node.clientWidth + 1) &&
                 (desktop || link.right <= control.left + 1),
-              desktop,
-              boxes: Object.fromEntries(Object.entries({ outer, link, image, box, a, b, control }).map(([key, rect]) => [key, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }])),
+              desktop, textLines, navFits,
+              boxes: Object.fromEntries(Object.entries({ outer, link, image, box, a, b, control, navRect }).map(([key, rect]) => [key, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }])),
               textWidths: [en, ja].map(node => ({ scroll: node.scrollWidth, client: node.clientWidth }))
             };
           });
           const near = (a, b) => Math.abs(a - b) <= 1;
           assert.deepEqual(metrics.sizes, width >= 1080 ? ['12px', '20px'] : ['10px', '15px']);
           assert.deepEqual(metrics.natural, [60, 57]);
-          if (!metrics.fits) {
+          const referenceFits = label !== specimens[0] || (width !== 375 && width !== 1380) || metrics.textLines.every(n => n === 1);
+          if (!metrics.fits || !metrics.navFits || !referenceFits) {
             await page.screenshot({ path: 'form-qa-results/header-bilingual-' + engineName + '-' + width + '-failure.png' });
           }
           assert.ok(near(metrics.markWidth, metrics.desktop ? 60 : 46) && near(metrics.gap, metrics.desktop ? 12 : 8) &&
-            metrics.ordered && metrics.fits, JSON.stringify({ width, label, metrics }));
+            metrics.ordered && metrics.fits && metrics.navFits && referenceFits, JSON.stringify({ width, label, metrics }));
           if (label === specimens[0] && (width === 375 || width === 1380)) {
             await logo.screenshot({ path: 'form-qa-results/header-bilingual-' + engineName + '-' + width + '.png' });
           }
