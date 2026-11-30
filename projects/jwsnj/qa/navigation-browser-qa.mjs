@@ -82,6 +82,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             });
             const desktopLinks = [...nav.querySelectorAll('.gn_menu-pc .gnl_link-02, .gn_subMenu a')].filter(node => node.getClientRects().length > 0);
             const navFits = !desktop || (link.right <= navRect.left + 1 && navRect.right <= outer.right + 1 &&
+              navRect.top >= outer.top - 1 && navRect.bottom <= outer.bottom + 1 &&
               desktopLinks.every(node => {
                 const r = node.getBoundingClientRect();
                 return r.left >= navRect.left - 1 && r.right <= outer.right + 1 && r.top >= outer.top - 1 && r.bottom <= outer.bottom + 1;
@@ -162,7 +163,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         x.direction === (desktop ? 'column' : 'row') && x.gap === '8px' &&
         near(x.icon.width,desktop?26:20) && near(x.img.width, (desktop?26:20)+(i===2?1:0)) &&
         near(x.rect.width,desktop?90:metrics.outer.width/3) && x.rect.height >= (desktop?89:59)), JSON.stringify(metrics));
-      assert.ok(desktop ? metrics.outer.x >= metrics.menu.right - 1 && metrics.outer.right <= metrics.header.right + 1 :
+      assert.ok(desktop ? metrics.outer.x >= metrics.menu.right - 1 && metrics.outer.right <= metrics.header.right + 1 &&
+        metrics.outer.y >= metrics.header.y - 1 && metrics.outer.bottom <= metrics.header.bottom + 1 :
         near(metrics.outer.y,metrics.header.bottom) && metrics.outer.bottom <= metrics.menu.y + 1, JSON.stringify(metrics));
       if (width===375 || width===1380) await cta.screenshot({ path:'form-qa-results/header-cta-'+engineName+'-'+width+'.png' });
       if (!desktop) {

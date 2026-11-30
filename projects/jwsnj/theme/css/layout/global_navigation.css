@@ -475,7 +475,9 @@
     grid-template-rows: auto 1fr;
     align-content: normal;
     column-gap: calc(24 * var(--to-rem-func));
-    row-gap: calc(16 * var(--to-rem-func));
+    /* Keep the existing editable secondary row within the provisional shared header.
+       Narrow desktop labels can wrap; do not force a fixed row height. */
+    row-gap: clamp(calc(8 * var(--to-rem-func)), calc(2.667vw - 20.8 * var(--to-rem-func)), calc(16 * var(--to-rem-func)));
     justify-items: end;
     margin-top: auto;
 
@@ -595,7 +597,7 @@
 
       /* MARK: 階層別 2階層 start */
       .gnl_link-02 {
-        padding-block: calc(16 * var(--to-rem-func));
+        padding-block: clamp(calc(12 * var(--to-rem-func)), calc(1.333vw - 2.4 * var(--to-rem-func)), calc(16 * var(--to-rem-func)));
       }
       .gnl_wrapper-02 {
         position: fixed;
