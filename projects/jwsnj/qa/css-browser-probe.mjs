@@ -1153,7 +1153,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       document.body.append(host);
       const fixture = host.querySelector('.global_footer');
       const img = fixture.querySelector('.gf_logo img');
+      // Load every used local face before taking a single geometry snapshot.
       await img.decode();
+      const phoneFaces = await document.fonts.load('900 13px "Font Awesome 6 Pro"', String.fromCodePoint(0xf095));
+      const brandFaces = await document.fonts.load('400 12px "Font Awesome 6 Brands"', String.fromCodePoint(0xf16d));
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const name = fixture.querySelector('.gf_logo-name');
       const style = getComputedStyle(name);
       const box = name.getBoundingClientRect();
@@ -1181,8 +1186,6 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       const icon = sns.querySelector('.gf_sns-icon');
       const iconStyle = getComputedStyle(icon, '::before');
       const phoneStyle = getComputedStyle(phone, '::before');
-      const phoneFaces = await document.fonts.load('900 13px "Font Awesome 6 Pro"', String.fromCodePoint(0xf095));
-      const brandFaces = await document.fonts.load('400 12px "Font Awesome 6 Brands"', String.fromCodePoint(0xf16d));
       const fits = node => {
         const r = node.getBoundingClientRect();
         const p = information.getBoundingClientRect();
@@ -1194,6 +1197,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
         phoneGlyph: phoneStyle.content, brandGlyph: iconStyle.content,
         loaded: phoneFaces.length > 0 && brandFaces.length > 0 && [...phoneFaces, ...brandFaces].every(f => f.status === 'loaded'),
         identityGap: contact.getBoundingClientRect().top - logo.bottom,
+        geometry: {logoBottom:logo.bottom, contactTop:contact.getBoundingClientRect().top,
+          identityGapCSS:getComputedStyle(identity).rowGap, scrollY:window.scrollY,
+          fontsStatus:document.fonts.status},
         snsGap: sns.getBoundingClientRect().top - identity.getBoundingClientRect().bottom,
         iconSize: [snsLink.getBoundingClientRect().width, snsLink.getBoundingClientRect().height],
         fits: [identity, contact, sns].every(fits),
@@ -1214,7 +1220,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     assert.deepEqual([contact.englishFont, contact.contactFont], ['12px', '13px']);
     assert.ok(contact.loaded && contact.phoneGlyph.includes(String.fromCodePoint(0xf095)) &&
       contact.brandGlyph.includes(String.fromCodePoint(0xf16d)), JSON.stringify(contact));
-    assert.ok(contact.fits && Math.abs(contact.identityGap - 20) <= 1 && Math.abs(contact.snsGap - 24) <= 1, JSON.stringify(contact));
+    if (!contact.fits || Math.abs(contact.identityGap - 20) > 1 || Math.abs(contact.snsGap - 24) > 1) {
+      await page.locator('#footer-contact-qa .gf_information').screenshot({path:out+'/footer-contact-'+name+'-'+width+'-failure.png'});
+    }
+    assert.ok(contact.fits && Math.abs(contact.identityGap - 20) <= 1 && Math.abs(contact.snsGap - 24) <= 1, JSON.stringify({name,width,contact}));
     assert.ok(contact.iconSize.every(n => Math.abs(n - 32) <= 1), JSON.stringify(contact));
     assert.equal(contact.href, null);
     assert.equal(contact.interactive, false);
