@@ -21,6 +21,8 @@
   }
   .jwsnj_topNews_panel {
     display: grid;
+    /* Keep intrinsic News rows at the top even when the Instagram sibling is taller. */
+    align-content: start;
     gap: calc(32 * var(--to-rem-func));
     min-width: 0;
     @media (calc(768 * (1 / 16 * 1rem)) <= width) {
