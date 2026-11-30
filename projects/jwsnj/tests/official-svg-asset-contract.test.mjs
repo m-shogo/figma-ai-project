@@ -274,3 +274,11 @@ test('Font Awesome stylesheet has one front-end enqueue owner', () => {
   assert.match(head, /fonts\.googleapis\.com/);
   assert.ok(read('theme/css/all.min.css').length > 0);
 });
+
+
+test('Header bilingual logo uses Figma fixed English name and keeps editable Japanese site name in both heading branches', () => {
+  assert.equal((header.match(/class="gh_logo-en" lang="en">Japanese Weekend School of NJ<\/span>/g) || []).length, 2);
+  assert.equal((header.match(/class="gh_logo-name"><\?php echo esc_html\(get_bloginfo\('name'\)\)/g) || []).length, 2);
+  assert.match(header, /<h1 class="gh_logo">/);
+  assert.match(header, /<p class="gh_logo">/);
+});

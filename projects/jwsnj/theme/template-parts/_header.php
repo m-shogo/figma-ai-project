@@ -4,14 +4,20 @@
       <h1 class="gh_logo">
         <a href="<?php echo esc_url(home_url('/')); ?>">
           <img src="<?php echo esc_url(get_template_directory_uri() . '/images/common/img_njws-logo-header.svg'); ?>" alt="" width="60" height="57" loading="eager" decoding="async">
-          <span class="gh_logo-name"><?php echo esc_html(get_bloginfo('name')); ?></span>
+          <span class="gh_logo-copy">
+            <span class="gh_logo-en" lang="en">Japanese Weekend School of NJ</span>
+            <span class="gh_logo-name"><?php echo esc_html(get_bloginfo('name')); ?></span>
+          </span>
         </a>
       </h1>
     <?php else: ?>
       <p class="gh_logo">
         <a href="<?php echo esc_url(home_url('/')); ?>">
           <img src="<?php echo esc_url(get_template_directory_uri() . '/images/common/img_njws-logo-header.svg'); ?>" alt="" width="60" height="57" loading="eager" decoding="async">
-          <span class="gh_logo-name"><?php echo esc_html(get_bloginfo('name')); ?></span>
+          <span class="gh_logo-copy">
+            <span class="gh_logo-en" lang="en">Japanese Weekend School of NJ</span>
+            <span class="gh_logo-name"><?php echo esc_html(get_bloginfo('name')); ?></span>
+          </span>
         </a>
       </p>
     <?php endif; ?>
