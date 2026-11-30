@@ -253,6 +253,69 @@ try {
       : page.locator('.editor-styles-wrapper').first();
     await canvas.waitFor({ state: 'visible' });
     await canvas.evaluate(el => el.ownerDocument.fonts.ready);
+    // Inspect the real registered list blocks in the editor document.
+    // Native editable wrappers may differ from saved frontend markup.
+    const listEvidence = await canvas.evaluate(el => {
+      const win = el.ownerDocument.defaultView;
+      const inspectList = list => {
+        if (!list) return null;
+        const style = win.getComputedStyle(list);
+        const rect = list.getBoundingClientRect();
+        const items = [...list.children].filter(node => node.tagName === 'LI').map(li => {
+          const css = win.getComputedStyle(li);
+          const before = win.getComputedStyle(li, '::before');
+          const marker = win.getComputedStyle(li, '::marker');
+          const box = li.getBoundingClientRect();
+          return { text: li.textContent.slice(0, 100), fontSize: css.fontSize, fontWeight: css.fontWeight,
+            lineHeight: css.lineHeight, padding: css.paddingLeft, width: box.width,
+            overflow: li.scrollWidth - li.clientWidth, top: box.top, bottom: box.bottom,
+            before: { content: before.content, color: before.color, size: before.fontSize,
+              width: before.width, height: before.height, background: before.backgroundColor, border: before.borderLeftWidth },
+            marker: { fontSize: marker.fontSize, weight: marker.fontWeight } };
+        });
+        return { gap: style.rowGap, marginTop: style.marginTop, marginBottom: style.marginBottom,
+          padding: style.paddingLeft, listStyle: style.listStyleType, start: list.getAttribute('start'),
+          width: rect.width, overflow: list.scrollWidth - list.clientWidth, items };
+      };
+      const plain = [...el.querySelectorAll('ul.wp-block-list:not(.annotation-list)')].find(node =>
+        !node.closest('li'));
+      const nested = plain?.querySelector('ul.wp-block-list');
+      const ordered = el.querySelector('ol.wp-block-list');
+      const annotation = el.querySelector('ul.wp-block-list.annotation-list');
+      const adjacent = annotation && {
+        before: annotation.previousElementSibling ? annotation.getBoundingClientRect().top - annotation.previousElementSibling.getBoundingClientRect().bottom : null,
+        after: annotation.nextElementSibling ? annotation.nextElementSibling.getBoundingClientRect().top - annotation.getBoundingClientRect().bottom : null
+      };
+      return { viewport: win.innerWidth, plain: inspectList(plain), nested: inspectList(nested),
+        ordered: inspectList(ordered), annotation: inspectList(annotation), adjacent };
+    });
+    console.log(JSON.stringify({ nativeEditorListLayout: 'MEASURED', shellWidth: width, listEvidence }));
+    // Capture the actual editing canvas, not an isolated frontend proxy.
+    for (const [label, selector] of [
+      ['unordered', 'ul.wp-block-list:not(.annotation-list)'],
+      ['ordered', 'ol.wp-block-list'],
+      ['annotation', 'ul.wp-block-list.annotation-list']
+    ]) {
+      const list = canvas.locator(selector).first();
+      await list.scrollIntoViewIfNeeded();
+      await list.screenshot({ path: 'form-qa-results/native-editor-list-' + label + '-' + width + '.png' });
+    }
+    const { plain, nested, ordered, annotation } = listEvidence;
+    assert.ok([plain, nested, ordered, annotation].every(list => list && list.items.length === 2 && list.width > 0),
+      JSON.stringify(listEvidence));
+    assert.deepEqual([plain.gap, nested.gap, nested.marginTop, ordered.gap, ordered.padding, annotation.gap],
+      ['16px', '8px', '12px', '15px', '34px', '10px'], JSON.stringify(listEvidence));
+    assert.ok([plain, nested, ordered, annotation].every(list => list.overflow <= 1 && list.items.every(item => item.overflow <= 1)),
+      JSON.stringify(listEvidence));
+    assert.ok([...plain.items, ...nested.items].every(item => item.fontSize === '15px' && item.fontWeight === '400' &&
+      item.lineHeight === '24px' && item.padding === '18px' && item.before.width === '6px' && item.before.height === '6px'),
+      JSON.stringify(listEvidence));
+    assert.ok(ordered.items.every(item => item.fontSize === '15px' && item.marker.fontSize === '16px' && item.marker.weight === '500'),
+      JSON.stringify(listEvidence));
+    assert.ok(annotation.items.every(item => item.fontSize === '14px' && item.fontWeight === '500' &&
+      item.lineHeight === '21px' && item.padding === '31px' && item.before.content === '"※"' && item.before.color === 'rgb(213, 11, 11)'),
+      JSON.stringify(listEvidence));
+    console.log(JSON.stringify({ nativeEditorListLayout: 'PASS', shellWidth: width }));
     const measured = await collectHeadings(canvas);
     assert.equal(measured.headings.length, 3);
     assert.ok(measured.headings.every(h => !h.missing && h.width > 0), JSON.stringify(measured.headings));
