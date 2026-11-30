@@ -64,7 +64,11 @@
     <?php endif; ?>
   </div>
   <div class="gf_bottom">
-    <p class="gf_copyright"><span>&copy; <?php echo esc_html(wp_date('Y')); ?> <?php echo esc_html(get_bloginfo('name')); ?></span></p>
+    <p class="gf_copyright" lang="en">Copyright &copy; Japanese Weekend School of NJ</p>
+    <?php $privacy_url = esc_url(get_privacy_policy_url()); ?>
+    <p class="gf_privacy">
+      <a<?php if ($privacy_url !== '') : ?> href="<?php echo $privacy_url; ?>"<?php endif; ?>>プライバシーポリシー</a>
+    </p>
     <p id="js_gf_pageTop" class="gf_pageTop">
       <a href="#" aria-label="ページトップへ戻る"><span>ページトップへ戻る</span></a>
     </p>

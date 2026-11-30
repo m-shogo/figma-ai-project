@@ -575,13 +575,16 @@
     grid-template-columns: minmax(0, 1fr) calc(60 * var(--to-rem-func));
     background-color: var(--color-primary);
     min-height: calc(60 * var(--to-rem-func));
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, max-content) calc(60 * var(--to-rem-func));
+    }
   }
   .gf_copyright {
     display: flex;
     align-items: center;
     min-width: 0;
     margin: 0;
-    padding: calc(12 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+    padding: calc(12 * var(--to-rem-func)) 0 calc(12 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
     font-family: var(--font-jwsnj-en-condensed);
     font-size: calc(12 * var(--to-rem-func));
     font-weight: 400;
@@ -591,7 +594,45 @@
     overflow-wrap: anywhere;
     text-align: left;
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      padding-inline-start: calc(80 * var(--to-rem-func));
+      padding-inline: calc(80 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+    }
+  }
+  .gf_privacy {
+    display: none;
+    min-width: 0;
+    margin: 0;
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      display: flex;
+      align-items: center;
+      padding: calc(12 * var(--to-rem-func)) calc(40 * var(--to-rem-func)) calc(12 * var(--to-rem-func)) 0;
+      font-family: var(--font-jwsnj-ja);
+      font-size: calc(13 * var(--to-rem-func));
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: 0.05em;
+      overflow-wrap: anywhere;
+      a {
+        color: var(--color-secondary);
+        text-decoration: none;
+        transition: opacity var(--transition-duration);
+        &[href] {
+          &:focus-visible {
+            outline: 2px solid var(--color-secondary);
+            outline-offset: 3px;
+          }
+          @media (any-hover: hover) {
+            &:hover {
+              opacity: var(--opacity-hover);
+            }
+          }
+        }
+        &:not([href]) {
+          cursor: default;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          transition-duration: 0s;
+        }
+      }
     }
   }
   .gf_pageTop {
