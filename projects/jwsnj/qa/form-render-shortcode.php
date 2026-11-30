@@ -58,3 +58,36 @@ add_action('get_template_part_template-parts/_top-notice', static function ($slu
   }
   load_template(get_theme_file_path('template-parts/_top-notice.php'), false, ['notice_rows' => $notice_rows]);
 }, 10, 3);
+
+// Only constrain the real TOP secondary query for explicit sparse fixture
+// requests. No post mutation, no ACF override, no global production filter.
+add_action('get_template_part_template-parts/_top-news', static function () {
+  $mode = $_GET['jwsnj_news_qa'] ?? null;
+  if (!is_front_page() || !in_array($mode, ['empty', 'single'], true)) {
+    return;
+  }
+  $fixture_home = (int) get_option('jwsnj_top_news_qa_home', 0);
+  if (!$fixture_home || get_queried_object_id() !== $fixture_home ||
+    get_post_meta($fixture_home, '_jwsnj_top_news_qa', true) !== '1') {
+    return;
+  }
+  $fixture_post = (int) get_option('jwsnj_top_news_qa_post_5', 0);
+  if (!$fixture_post || get_post_type($fixture_post) !== 'post' ||
+    get_post_status($fixture_post) !== 'publish' ||
+    get_post_meta($fixture_post, '_jwsnj_top_news_qa', true) !== '1') {
+    throw new RuntimeException('missing marked TOP News fixture post');
+  }
+  $filter = null;
+  $filter = static function (WP_Query $query) use ($mode, $fixture_post, &$filter) {
+    if ($query->is_main_query() || $query->get('post_type') !== 'post' ||
+      $query->get('post_status') !== 'publish' ||
+      (int) $query->get('posts_per_page') !== 5 ||
+      !$query->get('ignore_sticky_posts') || !$query->get('no_found_rows')) {
+      return;
+    }
+    remove_action('pre_get_posts', $filter);
+    // An empty post__in array would select all posts in WordPress.
+    $query->set('post__in', $mode === 'single' ? [$fixture_post] : [0]);
+  };
+  add_action('pre_get_posts', $filter);
+});
