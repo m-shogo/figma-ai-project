@@ -30,8 +30,15 @@ foreach (['global-nav', 'sp-nav', 'sub-nav', 'footer-nav'] as $location) {
       $add('孫メニュー Grandchild', $child);
     }
     $add('長い子メニューの折り返し検証 Long label with several extra words and Japanese 日本語と英語が混在する長文のメニュー', $parent);
-    $other = $add('別の親メニュー');
-    $add('別の親の子メニュー', $other);
+    $other = $add($location === 'global-nav' ? '学校案内' : '別の親メニュー');
+    if ($location === 'global-nav') {
+      // Figma compact PC panel specimen; only the disposable menu uses this data.
+      foreach (['学校概要', '教育方針', '教育環境', '交通・アクセス'] as $label) {
+        $add($label, $other);
+      }
+    } else {
+      $add('別の親の子メニュー', $other);
+    }
   }
   $add('別のメニュー');
   $locations[$location] = $menu;

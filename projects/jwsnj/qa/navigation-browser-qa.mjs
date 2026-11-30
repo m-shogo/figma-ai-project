@@ -182,6 +182,75 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
       assert.ok(focused.fullyHit, JSON.stringify(focused));
       await page.screenshot({ path: 'form-qa-results/nav-' + engineName + '-' + width + '-parent.png' });
       console.log(JSON.stringify({ engine: engineName, width, desktopParent: 'PASS', ...typography, hovered, focused }));
+
+      // PC604:3018: the four-row Figma specimen is a real registered WP menu.
+      const compactParent = nav.locator('.gn_menu-pc .gnl_item-02._hasChild').nth(1);
+      const compactTrigger = compactParent.locator('.gnl_link-02').first();
+      const compactPanel = compactParent.locator('.gnl_wrapper-02').first();
+      const compactLinks = compactPanel.locator('.gnl_link-03');
+      await page.evaluate(() => document.activeElement?.blur());
+      await compactTrigger.hover();
+      assert.equal(await compactLinks.count(), 4);
+      assert.deepEqual(await compactLinks.allTextContents(), ['学校概要', '教育方針', '教育環境', '交通・アクセス']);
+      assert.equal(await compactPanel.getAttribute('data-compact-flyout'), '');
+      const compactGeometry = await compactPanel.evaluate(async el => {
+        const rect = node => {
+          const r = node.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const box = rect(el);
+        const list = rect(el.querySelector('.gnl_list-02'));
+        const anchor = rect(el.parentElement.querySelector('.gnl_link-02'));
+        const header = rect(document.getElementById('global_header'));
+        const expectedCenter = Math.max(header.left + 111, Math.min(header.right - 111, anchor.left + anchor.width / 2));
+        const assets = [];
+        for (const pseudo of ['::before', '::after']) {
+          const css = getComputedStyle(el, pseudo);
+          const source = css.borderImageSource.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+          if (!source) throw new Error('Missing official compact flyout asset');
+          const image = new Image();
+          image.src = source;
+          await image.decode();
+          assets.push({ source, width: image.naturalWidth, height: image.naturalHeight, slice: css.borderImageSlice });
+        }
+        return { box, list, anchor, header, expectedCenter, assets,
+          rows: [...el.querySelectorAll('.gnl_link-03')].map(link => {
+            const s = getComputedStyle(link);
+            return { rect: rect(link), font: s.fontSize, weight: s.fontWeight,
+              padding: [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft],
+              nowrap: s.whiteSpace === 'nowrap', clipped: link.scrollWidth > link.clientWidth + 1 };
+          })
+        };
+      });
+      const closeTo = (actual, expected, tolerance = 1) => Math.abs(actual - expected) <= tolerance;
+      const cg = compactGeometry;
+      assert.ok(closeTo(cg.box.width, 216) && closeTo(cg.box.height, 206, 3), JSON.stringify(cg));
+      assert.ok(closeTo(cg.list.width, 200) && closeTo(cg.list.left - cg.box.left, 8) &&
+        closeTo(cg.list.top - cg.box.top, 26) && closeTo(cg.box.bottom - cg.list.bottom, 8), JSON.stringify(cg));
+      assert.ok(closeTo(cg.box.top, cg.header.bottom) &&
+        closeTo(cg.box.left + cg.box.width / 2, cg.expectedCenter) &&
+        cg.box.left >= cg.header.left && cg.box.right <= cg.header.right, JSON.stringify(cg));
+      assert.deepEqual(cg.assets.map(a => [a.width, a.height]), [[222, 212], [216, 206]]);
+      assert.ok(cg.assets[0].source.endsWith('/img_flyout-shadow.svg') && cg.assets[1].source.endsWith('/img_flyout-union.svg'));
+      assert.ok(cg.rows.every(row => row.font === '13px' && row.weight === '500' &&
+        row.padding.every(p => p === '12px') && !row.nowrap && !row.clipped && closeTo(row.rect.width, 200)), JSON.stringify(cg));
+      const firstCompactLink = compactLinks.first();
+      await firstCompactLink.hover();
+      assert.equal(await firstCompactLink.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(242, 242, 242)');
+      assert.equal(await firstCompactLink.evaluate(el => getComputedStyle(el).color), 'rgb(40, 172, 95)');
+      assert.ok(await firstCompactLink.evaluate(el => el.contains(document.elementFromPoint(
+        el.getBoundingClientRect().left + 20, el.getBoundingClientRect().top + 20))));
+      await page.screenshot({ path: 'form-qa-results/nav-' + engineName + '-' + width + '-compact-flyout.png' });
+      await page.mouse.move(1, 1);
+      await compactTrigger.focus();
+      await page.keyboard.press('Tab');
+      assert.ok(await firstCompactLink.evaluate(el => el === document.activeElement && el.matches(':focus-visible')));
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      assert.ok(await firstCompactLink.evaluate(el => getComputedStyle(el).transitionDuration.split(',').every(d => d.trim() === '0.3s')));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.mouse.move(1, 1);
+      console.log(JSON.stringify({ engine: engineName, width, compactFlyout: 'PASS', geometry: cg }));
     }
     // Figma PC344:900/SP442:2764: actual theme CSS on native heading/paragraph markup.
     for (const width of [375, 768, 1380]) {
