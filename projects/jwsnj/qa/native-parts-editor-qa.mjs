@@ -620,8 +620,8 @@ try {
   const mediaAttrs = () => page.evaluate(() => {
     const block = wp.data.select('core/block-editor').getBlocks().find(b => b.name === 'core/media-text');
     if (!block) throw new Error('missing media-text fixture');
-    const { mediaPosition, mediaWidth, isStackedOnMobile, mediaId } = block.attributes;
-    return { mediaPosition, mediaWidth, isStackedOnMobile, mediaId };
+    const { mediaPosition, mediaWidth, isStackedOnMobile, mediaId, verticalAlignment } = block.attributes;
+    return { mediaPosition, mediaWidth, isStackedOnMobile, mediaId, verticalAlignment: verticalAlignment ?? null };
   });
   const originalMedia = await mediaAttrs();
   assert.equal(originalMedia.mediaPosition, 'left');
@@ -629,7 +629,9 @@ try {
   assert.equal(originalMedia.isStackedOnMobile, true);
   const changeMedia = attrs => page.evaluate(attrs => {
     const block = wp.data.select('core/block-editor').getBlocks().find(b => b.name === 'core/media-text');
-    wp.data.dispatch('core/block-editor').updateBlockAttributes(block.clientId, attrs);
+    wp.data.dispatch('core/block-editor').updateBlockAttributes(block.clientId, {
+      ...attrs, verticalAlignment: attrs.verticalAlignment ?? undefined
+    });
   }, attrs);
   const saveGallery = async () => {
     await page.evaluate(async () => { await wp.data.dispatch('core/editor').savePost(); });
@@ -690,6 +692,61 @@ try {
           near(m.copy.top - m.figure.bottom, 40), JSON.stringify({width,m}));
       }
       console.log(JSON.stringify({ mediaTextSavedRight: 'PASS', width, m }));
+    }
+    // Preserve native opt-out of mobile stacking and explicit vertical alignment.
+    // Figma specifies the default top-aligned stacked layout, not these variants.
+    for (const alignment of ['center', 'bottom']) {
+      const variant = { ...originalMedia, isStackedOnMobile: false, verticalAlignment: alignment };
+      await changeMedia(variant);
+      await saveGallery();
+      await openGallery();
+      assert.deepEqual(await mediaAttrs(), variant);
+      const reopenedVariant = await inspect();
+      assert.deepEqual(reopenedVariant.invalid, []);
+      assert.deepEqual(reopenedVariant.counts, galleryBefore.counts);
+      assert.equal((await mediaFront.goto(galleryUrl.href, { waitUntil: 'load' })).status(), 200);
+      assert.equal(await block.count(), 1);
+      await photo.scrollIntoViewIfNeeded();
+      await photo.evaluate(img => img.decode());
+      let unequalRows = 0;
+      for (const width of [320, 375, 767, 768, 1380]) {
+        await mediaFront.setViewportSize({ width, height: 900 });
+        await mediaFront.evaluate(() => document.fonts.ready);
+        const m = await block.evaluate(el => {
+          const rect = node => {
+            const r = node.getBoundingClientRect();
+            return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+          };
+          const figure = el.querySelector('.wp-block-media-text__media');
+          const copy = el.querySelector('.wp-block-media-text__content');
+          const img = figure.querySelector('img');
+          const style = getComputedStyle(img);
+          return { outer: rect(el), figure: rect(figure), copy: rect(copy), image: rect(img),
+            classes: [...el.classList], columns: getComputedStyle(el).gridTemplateColumns,
+            natural: img.naturalWidth, fit: style.objectFit, radius: style.borderRadius,
+            copyFits: copy.scrollWidth <= copy.clientWidth + 1,
+            blockFits: el.scrollWidth <= el.clientWidth + 1 };
+        });
+        if (width === 375 || width === 1380) {
+          await block.screenshot({ path: 'form-qa-results/media-text-nonstacked-' + alignment + '-' + width + '.png',
+            style: '#global_header { visibility: hidden !important; }' });
+        }
+        const near = (a, b) => Math.abs(a - b) <= 1;
+        const evidence = JSON.stringify({ alignment, width, m });
+        assert.ok(m.classes.includes('is-vertically-aligned-' + alignment) &&
+          !m.classes.includes('is-stacked-on-mobile'), evidence);
+        assert.ok(m.natural > 0 && m.copyFits && m.blockFits && m.fit === 'cover' && m.radius === '5px' &&
+          m.figure.width > 0 && m.copy.width > 0 &&
+          near(m.figure.left, m.outer.left) && near(m.copy.right, m.outer.right) &&
+          near(m.copy.left - m.figure.right, 40) &&
+          near(m.image.width, m.figure.width) && near(m.image.height, m.image.width * 273 / 410), evidence);
+        if (Math.abs(m.figure.height - m.copy.height) > 2) unequalRows++;
+        assert.ok(alignment === 'center'
+          ? near((m.figure.top + m.figure.bottom) / 2, (m.copy.top + m.copy.bottom) / 2)
+          : near(m.figure.bottom, m.copy.bottom), evidence);
+        console.log(JSON.stringify({ mediaTextNativeAlignment: 'PASS', alignment, width, m }));
+      }
+      assert.ok(unequalRows > 0, 'alignment fixture must exercise unequal child heights');
     }
   } finally {
     await mediaFront.close();
