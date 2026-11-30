@@ -1,5 +1,5 @@
 <footer id="global_footer" class="global_footer" itemscope itemtype="https://schema.org/WPFooter">
-  <!-- Figma footer 221:335 / 506:1632. Decorative SVGs are the verified exports. Contact, SNS and sitemap stay on the WordPress menu. -->
+  <!-- Figma footer 221:335 / 506:1632. Verified decorative exports and approved fixed contact copy; sitemap remains editor-managed. -->
   <div class="gf_brandStatement">
     <img class="gf_brandStatement-left is-sp" src="<?php echo esc_url(get_template_directory_uri() . '/images/common/footer/img_footer-left-sp.svg'); ?>" alt="" width="155" height="82" decoding="async">
     <img class="gf_brandStatement-left is-pc" src="<?php echo esc_url(get_template_directory_uri() . '/images/common/footer/img_footer-left.svg'); ?>" alt="" width="408" height="100" decoding="async">
@@ -20,12 +20,26 @@
   </div>
   <div class="gf_details global_inner">
     <div class="gf_information">
-      <p class="gf_logo">
-        <a href="<?php echo esc_url(home_url('/')); ?>">
-          <img src="<?php echo esc_url(get_template_directory_uri() . '/images/common/img_njws-logo.svg'); ?>" alt="" width="51" height="48" decoding="async">
-          <span><?php echo esc_html(get_bloginfo('name')); ?></span>
-        </a>
-      </p>
+      <div class="gf_identity">
+        <p class="gf_logo">
+          <a href="<?php echo esc_url(home_url('/')); ?>">
+            <img src="<?php echo esc_url(get_template_directory_uri() . '/images/common/img_njws-logo.svg'); ?>" alt="" width="51" height="48" decoding="async">
+            <span class="gf_logo-copy">
+              <span class="gf_logo-en" lang="en">Japanese Weekend School of NJ</span>
+              <span class="gf_logo-name"><?php echo esc_html(get_bloginfo('name')); ?></span>
+            </span>
+          </a>
+        </p>
+        <address class="gf_contact">
+          <span lang="en">425 Paramus Rd, Paramus, NJ 07652</span>
+          <span><span class="gf_contact-phone" aria-hidden="true"></span> 201-585-0555 <span class="gf_contact-ja">（日本語対応）</span></span>
+        </address>
+      </div>
+      <div class="gf_sns">
+        <p>SNSでも最新情報を発信しています</p>
+        <!-- Destination is not confirmed. Keep the approved visual without a dummy URL or keyboard target. -->
+        <a class="gf_sns-link"><span class="gf_sns-icon" aria-hidden="true"></span><span class="gf_sns-name">Instagram</span></a>
+      </div>
     </div>
     <?php
     // An unassigned or empty menu must not reserve a blank layout row or landmark.
