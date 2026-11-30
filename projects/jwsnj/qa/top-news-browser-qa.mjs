@@ -217,6 +217,91 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           }
         }
         console.log(JSON.stringify({topInstagram:'PASS',engine:engineName,width}));
+
+        // The fixed TOP components were verified in isolated fixtures.
+        // Verify their actual front-page.php callsites and stylesheet cascade
+        // without seeding missing ACF data or inventing destinations.
+        const catchphrase = page.locator('.top_mainVisual > .jwsnj_topCatchphrase');
+        const applicants = page.locator('main.global_contents > .jwsnj_topApplicants');
+        assert.equal(await catchphrase.count(), 1);
+        assert.equal(await applicants.count(), 1);
+        assert.equal(await applicants.locator('a.jwsnj_topApplicants_link').count(), 3);
+        assert.equal(await applicants.locator('a[href],button,[tabindex]').count(), 0);
+        for (const component of [catchphrase, applicants]) {
+          await component.evaluate(async el => {
+            const visible = [...el.querySelectorAll('img')].filter(img => img.getClientRects().length);
+            await Promise.all(visible.map(async img => { img.loading = 'eager'; await img.decode(); }));
+          });
+        }
+        const fixed = await page.evaluate(() => {
+          const rect = node => {
+            const r = node.getBoundingClientRect();
+            return { x:r.left, y:r.top, right:r.right, bottom:r.bottom, width:r.width, height:r.height };
+          };
+          const fits = node => node.scrollWidth <= node.clientWidth + 1;
+          const catchphrase = document.querySelector('.top_mainVisual > .jwsnj_topCatchphrase');
+          const copy = catchphrase.querySelector('.jwsnj_topCatchphrase_copy');
+          const pc = catchphrase.querySelector('.jwsnj_topCatchphrase_artPc');
+          const sp = catchphrase.querySelector('.jwsnj_topCatchphrase_artSp');
+          const section = document.querySelector('main.global_contents > .jwsnj_topApplicants');
+          const inner = section.querySelector('.jwsnj_topApplicants_inner');
+          const content = section.querySelector('.jwsnj_topApplicants_content');
+          const photo = section.querySelector('.jwsnj_topApplicants_photo');
+          const img = photo.querySelector('img');
+          const news = document.querySelector('main.global_contents > .top_news-01');
+          const assets = root => [...root.querySelectorAll('img')].filter(img => img.getClientRects().length).map(img => ({
+            path:new URL(img.currentSrc).pathname, natural:[img.naturalWidth,img.naturalHeight], rect:rect(img)
+          }));
+          const shadow = getComputedStyle(photo, '::before');
+          return { desktop:matchMedia('(min-width: 67.5rem)').matches,
+            documentFits:document.documentElement.scrollWidth <= innerWidth + 1,
+            catchphrase:{ rect:rect(catchphrase), copy:rect(copy), font:getComputedStyle(copy).fontSize,
+              direction:getComputedStyle(copy).flexDirection, pc:getComputedStyle(pc).display, sp:getComputedStyle(sp).display,
+              assets:assets(catchphrase), fits:fits(catchphrase)&&fits(copy) },
+            applicants:{ rect:rect(section), inner:rect(inner), content:rect(content), photo:rect(photo), image:rect(img),
+              photoPath:new URL(img.currentSrc).pathname, shadow:[parseFloat(shadow.width),parseFloat(shadow.height)],
+              titleFont:getComputedStyle(section.querySelector('.jwsnj_topApplicants_en')).fontSize,
+              padding:[parseFloat(getComputedStyle(section).paddingTop),parseFloat(getComputedStyle(section).paddingBottom)],
+              gap:parseFloat(getComputedStyle(inner).gap), rows:[...section.querySelectorAll('.jwsnj_topApplicants_link')].map(row=>{
+                const icon=row.querySelector('img'), arrow=row.querySelector('.jwsnj_topApplicants_arrow');
+                return { rect:rect(row),icon:rect(icon),arrow:rect(arrow),fits:fits(row),font:getComputedStyle(row).fontSize };
+              }), assets:assets(section), fits:[section,inner,content,photo].every(fits),
+              newsTop:rect(news).y }
+          };
+        });
+        console.log(JSON.stringify({ topFixedRealWP:'MEASURED',engine:engineName,width,fixed }));
+        const c = fixed.catchphrase, f = fixed.applicants;
+        assert.ok(fixed.documentFits && c.fits && f.fits, JSON.stringify(fixed));
+        assert.equal(c.font, fixed.desktop?'48px':'28px');
+        assert.equal(c.direction, fixed.desktop?'row':'column');
+        assert.equal(c.pc, fixed.desktop?'block':'none');
+        assert.equal(c.sp, fixed.desktop?'none':'block');
+        assert.equal(c.assets.length, fixed.desktop?5:1);
+        assert.ok(c.assets.every(asset=>asset.natural.every(n=>n>0)&&asset.rect.width>0&&asset.rect.height>0), JSON.stringify(c));
+        assert.equal(f.titleFont, fixed.desktop?'46px':'36px');
+        assert.deepEqual(f.padding, fixed.desktop?[100,100]:[64,64]);
+        assert.equal(f.gap, fixed.desktop?90:40);
+        assert.ok(f.photoPath.endsWith('/images/top/img_applicants.webp')&&f.assets.length===4&&
+          f.assets.every(asset=>asset.natural.every(n=>n>0)&&asset.rect.width>0&&asset.rect.height>0),JSON.stringify(f));
+        assert.ok(near(f.image.width,f.photo.width*0.9302,2)&&near(f.image.height,f.image.width*1.25,2)&&
+          near(f.photo.bottom-f.image.bottom,f.photo.width*0.0698,2)&&near(f.shadow[0],f.image.width,2)&&
+          near(f.shadow[1],f.image.height,2),JSON.stringify(f));
+        assert.ok(f.rows.every(row=>row.fits&&near(row.icon.width,fixed.desktop?56:36)&&near(row.arrow.width,24)&&
+          near(row.arrow.height,24)&&row.font===(fixed.desktop?'18px':'16px')),JSON.stringify(f.rows));
+        assert.ok(f.newsTop>=f.rect.bottom-1,JSON.stringify(f));
+        if(fixed.desktop) assert.ok(near(f.photo.x-f.content.right,90,2)&&near(f.photo.y,f.content.y),JSON.stringify(f));
+        else assert.ok(near(f.photo.y-f.content.bottom,40,2),JSON.stringify(f));
+        if(width===375||width===1380) {
+          for(const [label,component] of [['catchphrase',catchphrase],['applicants',applicants]]) {
+            await component.screenshot({path:'form-qa-results/top-fixed-wp-'+label+'-'+engineName+'-'+width+'.png',
+              style:'#global_header { visibility: hidden !important; }'});
+          }
+          // Capture the actual composed TOP; missing CMS sections remain missing
+          // rather than being faked by this fixed-content test.
+          await page.screenshot({path:'form-qa-results/top-fixed-wp-page-'+engineName+'-'+width+'.png',fullPage:true,
+            style:'#global_header { visibility: hidden !important; }'});
+        }
+        console.log(JSON.stringify({ topFixedRealWP:'PASS',engine:engineName,width }));
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         failures.push({ engine: engineName, width, message: String(error) });
