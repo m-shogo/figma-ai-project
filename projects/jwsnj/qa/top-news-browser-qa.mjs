@@ -573,6 +573,77 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         }
         assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
         assert.equal(await page.locator('#top_notice-01').count(),0);
+
+        // Real WP_Query with a request-local, marked fixture constraint.
+        // The Instagram sibling can be taller than zero/one news row.
+        // Keep the News heading and content at their intrinsic block sizes.
+        for (const mode of ['empty', 'single']) {
+          const sparseUrl = new URL(base.href);
+          sparseUrl.searchParams.set('jwsnj_news_qa', mode);
+          assert.equal((await page.goto(sparseUrl.href, { waitUntil: 'load' })).status(), 200);
+          await page.evaluate(() => document.fonts.ready);
+          assert.equal(await section.count(), 1);
+          assert.equal(await rows.count(), mode === 'single' ? 1 : 0);
+          assert.equal(await panel.locator('.module_newsList-01').count(), mode === 'single' ? 1 : 0);
+          if (mode === 'empty') {
+            assert.equal(await panel.locator(':scope > p').textContent(), 'お知らせはありません。');
+          } else {
+            assert.match(await rows.first().locator('.title').textContent(), /No5$/);
+            assert.equal(await rows.locator('a.link').count(), 1);
+          }
+          assert.equal(await instagram.count(), 1);
+          assert.equal(await follow.count(), 1);
+          const dest = new URL(await more.getAttribute('href'), base);
+          assert.equal(dest.origin, base.origin);
+          assert.equal(dest.searchParams.get('page_id'), String(archiveId));
+          const sparse = await section.evaluate(el => {
+            const rect = node => {
+              const r = node.getBoundingClientRect();
+              return { x:r.left, y:r.top, right:r.right, bottom:r.bottom, width:r.width, height:r.height };
+            };
+            const fits = node => node.scrollWidth <= node.clientWidth + 1;
+            const panel = el.querySelector('.jwsnj_topNews_panel');
+            const head = panel.querySelector('.jwsnj_topNews_head');
+            const body = head.nextElementSibling;
+            const instagram = el.querySelector('.jwsnj_topInstagram');
+            const row = body.querySelector('.mnl-01_article');
+            return { section:rect(el), panel:rect(panel), head:rect(head), body:rect(body),
+              title:rect(head.querySelector('h2')), more:rect(head.querySelector('a')),
+              instagram:rect(instagram), row:row ? rect(row) : null,
+              alignment:getComputedStyle(panel).alignContent,
+              gap:parseFloat(getComputedStyle(panel).rowGap),
+              bodyMargin:parseFloat(getComputedStyle(body).marginTop),
+              fits:[el,panel,head,body,instagram].every(fits),
+              docFits:document.documentElement.scrollWidth<=innerWidth+1 };
+          });
+          console.log(JSON.stringify({topNewsSparse:'MEASURED',engine:engineName,width,mode,sparse}));
+          assert.ok(sparse.fits&&sparse.docFits,JSON.stringify(sparse));
+          assert.equal(sparse.alignment,'start');
+          assert.equal(sparse.gap,32);
+          assert.ok(near(sparse.head.y,sparse.panel.y)&&
+            near(sparse.body.y-sparse.head.bottom,32+sparse.bodyMargin)&&
+            sparse.head.height<=sparse.title.height+sparse.more.height+12+1,
+            JSON.stringify(sparse));
+          assert.ok(sparse.body.bottom<=sparse.panel.bottom+1,JSON.stringify(sparse));
+          if (width>=1080) {
+            assert.ok(near(sparse.panel.y,sparse.instagram.y)&&
+              near(sparse.panel.bottom,sparse.instagram.bottom)&&
+              near(sparse.instagram.x-sparse.panel.right,80)&&
+              sparse.panel.bottom-sparse.body.bottom>32,JSON.stringify(sparse));
+          } else {
+            assert.ok(near(sparse.instagram.y-sparse.panel.bottom,40),JSON.stringify(sparse));
+          }
+          if (width===375||width===1380) {
+            await instagram.locator('.jwsnj_topInstagram_art').evaluate(img=>img.decode());
+            await section.screenshot({path:'form-qa-results/top-news-sparse-'+engineName+'-'+width+'-'+mode+'.png',
+              style:'#global_header { visibility: hidden !important; }'});
+          }
+          console.log(JSON.stringify({topNewsSparse:'PASS',engine:engineName,width,mode}));
+        }
+        // The ordinary URL still returns the five real fixture posts.
+        assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
+        assert.equal(await rows.count(),5);
+        assert.deepEqual((await rows.locator('.title').allTextContents()).map(title=>Number(title.match(/No([0-9])/)[1])),[5,4,3,2,1]);
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         failures.push({ engine: engineName, width, message: String(error) });
