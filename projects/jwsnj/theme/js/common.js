@@ -684,10 +684,8 @@ window.addEventListener('resize', setVw);
         });
       }
       // Reconcile closed accordion focusability even on resizes within a layout.
-      globalNavItems.forEach(item => {
-        syncSubmenuFocusability(item, 'gnl', headerDesktop);
-        positionCompactFlyout(item);
-      });
+      globalNavItems.forEach(item => syncSubmenuFocusability(item, 'gnl', headerDesktop));
+      globalNavItems.forEach(positionCompactFlyout);
       footerNavItems.forEach(item => syncSubmenuFocusability(item, 'gfl', footerDesktop));
       lastHeaderDesktop = isPcOrOver;
     };
