@@ -602,7 +602,11 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           points: navigator.maxTouchPoints, coarse: matchMedia('(pointer: coarse)').matches,
           anyHover: matchMedia('(any-hover: hover)').matches
         }));
-        assert.ok(capability.points > 0, JSON.stringify(capability));
+        // Firefox's emulated coarse pointer reports maxTouchPoints=0.
+        // Capability metadata is diagnostic; trusted touchstart on each
+        // actual tap below is the required evidence, never a mouse fallback.
+        console.log(JSON.stringify({galleryTouchCapability:'MEASURED',engine:engineName,width,capability}));
+        assert.ok(capability.points > 0 || capability.coarse, JSON.stringify(capability));
         const triggers = page.locator('.block-editor_wrap .wp-block-gallery.has-nested-images').first().locator('button.lightbox-trigger');
         assert.equal(await triggers.count(), 2);
         const overlay = page.locator('.wp-lightbox-overlay.active');
@@ -621,6 +625,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.ok(near(before.width, 44) && near(before.height, 44) && before.hit && before.opacity === '1', JSON.stringify(before));
           // Listen to actual trusted input, not programmatically dispatched clicks.
           await trigger.evaluate(el => {
+            delete el.dataset.qaTrustedTouch;
             el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
           });
           await trigger.tap();
@@ -655,6 +660,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await trigger.waitFor({ state: 'visible' });
           cases.push({ index, before, expanded, controls, closed: true });
         }
+        assert.equal(cases.length, 2);
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ galleryTouch: 'PASS', engine: engineName, width, capability, cases }));
       } catch (error) {
