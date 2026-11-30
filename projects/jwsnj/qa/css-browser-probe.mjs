@@ -1305,6 +1305,82 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     report.push({name, width, footerLogo, footerBottom: bottom, privacyStates});
   }
 
+  // Figma PC221:335 / SP506:1632: actual PHP artwork and text, not empty boxes.
+  for (const width of [320, 375, 768, 1079, 1080, 1380, 1600]) {
+    await page.setViewportSize({width, height:900});
+    const host = await page.evaluateHandle(markup => {
+      const el = document.createElement('div');
+      el.id = 'footer-brand-art-qa';
+      el.innerHTML = markup;
+      document.body.append(el);
+      return el;
+    }, linkedFooterMarkup);
+    try {
+      await page.evaluate(() => document.fonts.ready);
+      const brand = await host.evaluate(async el => {
+        const section = el.querySelector('.gf_brandStatement');
+        const copy = section.querySelector('.gf_brandStatement-copy');
+        const en = copy.querySelector('.gf_brandStatement-en');
+        const ja = copy.querySelector('.gf_brandStatement-ja');
+        const desktop = matchMedia('(min-width:67.5rem)').matches;
+        const variant = desktop ? '.is-pc' : '.is-sp';
+        const left = section.querySelector('.gf_brandStatement-left' + variant);
+        const right = section.querySelector('.gf_brandStatement-right' + variant);
+        const rect = node => {
+          const r = node.getBoundingClientRect();
+          return {x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom};
+        };
+        const inside = (a,b) => a.x >= b.x-1 && a.y >= b.y-1 && a.right <= b.right+1 && a.bottom <= b.bottom+1;
+        const images = [];
+        for (const img of [left, ...right.querySelectorAll('img')]) {
+          await img.decode();
+          const box = rect(img);
+          images.push({file:img.getAttribute('src').split('/').pop(), natural:[img.naturalWidth,img.naturalHeight], box,
+            alt:img.getAttribute('alt'), inside:inside(box, img === left ? rect(section) : rect(right))});
+        }
+        const text = [en,ja].map(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const box = rect(node);
+          const lines = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+          return {value:node.textContent, lang:node.getAttribute('lang'), size:parseFloat(getComputedStyle(node).fontSize),
+            lines:lines.length, fits:lines.every(r=>inside({x:r.x,y:r.y,right:r.right,bottom:r.bottom},box))};
+        });
+        const s = rect(section), c = rect(copy), l = rect(left), r = rect(right);
+        const extensions = ['::before','::after'].map(pseudo => {
+          const style = getComputedStyle(section,pseudo);
+          return {content:style.content,width:style.width,top:style.top,height:style.height};
+        });
+        return {desktop,section:s,copy:c,left:l,right:r,images,text,extensions,
+          hidden:[...section.querySelectorAll(desktop?'.is-sp':'.is-pc')].every(n=>n.getClientRects().length===0),
+          fits:[c,l,r].every(box=>inside(box,s)),
+          ordered:desktop ? l.right <= c.x+1 && c.right <= r.x+1 : c.bottom <= l.y+1 && c.bottom <= r.y+1};
+      });
+      const desktop = width >= 1080;
+      const suffix = desktop ? '' : '-sp';
+      assert.equal(brand.desktop,desktop);
+      assert.deepEqual(brand.images.map(i=>i.file),['img_footer-left','img_footer-line','img_student-01','img_puzzle-02'].map(n=>n+suffix+'.svg'));
+      assert.ok(brand.hidden && brand.fits && brand.ordered && brand.images.every(i=>i.alt==='' && i.inside &&
+        i.natural.every(n=>n>0) && i.box.width>0 && i.box.height>0),JSON.stringify(brand));
+      assert.equal(brand.text[0].lang,'en');
+      assert.equal(brand.text[1].size,desktop?15:13);
+      assert.ok(brand.text.every(t=>t.fits),JSON.stringify(brand));
+      assert.ok(brand.text[0].size >= 22 && brand.text[0].size <= (desktop?46:28),JSON.stringify(brand));
+      if (width === 1600) {
+        assert.ok(Math.abs(brand.left.width-408)<=1 && Math.abs(brand.right.width-408)<=1,JSON.stringify(brand));
+        assert.ok(brand.extensions.every(e=>e.content!=='none' && parseFloat(e.width)>0 && parseFloat(e.height)===1),JSON.stringify(brand));
+      }
+      if ([375,1380,1600].includes(width)) {
+        await page.locator('#footer-brand-art-qa .gf_brandStatement').screenshot({path:out+'/footer-brand-art-'+name+'-'+width+'.png'});
+      }
+      report.push({name,width,footerBrandArt:brand});
+      console.log(JSON.stringify({name,width,footerBrandArt:'PASS',brand}));
+    } finally {
+      await host.evaluate(el=>el.remove());
+      await host.dispose();
+    }
+  }
+
   // Figma PC344:917/SP442:2775 — use actual Theme opt-in Group/Columns rules.
   // The isolated fixture does not load Core Columns CSS; only measure Theme
   // padding, gap, heading, text wrapping and official blossom in both scopes.

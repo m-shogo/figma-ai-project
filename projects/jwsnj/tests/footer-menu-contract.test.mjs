@@ -103,7 +103,7 @@ test('Footer does not retain empty CODIA class rules', () => {
 
 test('Footer uses Figma-approved PC/SP bilingual brand statement without substituted imagery', () => {
   assert.match(footer, /class="gf_brandStatement"/);
-  assert.match(footer, /LEARN IN JAPANESE\.<br>CONNECT WITH JAPAN\./);
+  assert.match(footer, /<p class="gf_brandStatement-en" lang="en">LEARN IN JAPANESE\.<br>CONNECT WITH JAPAN\.<\/p>/);
   assert.match(footer, /土曜日、日本とつながる学びの時間/);
   assert.doesNotMatch(footer, /figma\.com\/api\/mcp\/asset/);
   assert.match(css, /\.gf_brandStatement-en\s*\{[\s\S]*?font-family: 'Roboto Condensed'/);
