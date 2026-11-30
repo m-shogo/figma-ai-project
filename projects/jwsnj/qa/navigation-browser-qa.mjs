@@ -43,6 +43,66 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     };
     await waitState(false);
     assert.equal(await wrapper.evaluate(el => el.inert), true);
+    // Figma PC603:2940/SP480:4660. Use actual WordPress output and restore
+    // the temporary Figma/long-label specimens before existing menu tests.
+    const logo = page.locator('#global_header .gh_logo');
+    const logoName = logo.locator('.gh_logo-name');
+    const originalName = await logoName.textContent();
+    assert.equal(await logo.locator('.gh_logo-en').textContent(), 'Japanese Weekend School of NJ');
+    try {
+      for (const width of [320, 375, 768, 1080, 1380]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => document.fonts.ready);
+        const specimens = width === 768 || width === 1380
+          ? ['ニュージャージー補習授業校', 'ニュージャージー補習授業校 長い学校名']
+          : ['ニュージャージー補習授業校'];
+        for (const label of specimens) {
+          await logoName.evaluate((el, text) => { el.textContent = text; }, label);
+          const metrics = await logo.evaluate(async el => {
+            const copy = el.querySelector('.gh_logo-copy');
+            const en = el.querySelector('.gh_logo-en');
+            const ja = el.querySelector('.gh_logo-name');
+            const img = el.querySelector('img');
+            const header = el.closest('header');
+            await img.decode();
+            const box = copy.getBoundingClientRect();
+            const outer = header.getBoundingClientRect();
+            const link = el.querySelector('a').getBoundingClientRect();
+            const image = img.getBoundingClientRect();
+            const a = en.getBoundingClientRect();
+            const b = ja.getBoundingClientRect();
+            const desktop = matchMedia('(min-width: 67.5rem)').matches;
+            const control = header.querySelector('.gh_menu').getBoundingClientRect();
+            return {
+              sizes: [getComputedStyle(en).fontSize, getComputedStyle(ja).fontSize],
+              lineHeights: [getComputedStyle(en).lineHeight, getComputedStyle(ja).lineHeight],
+              natural: [img.naturalWidth, img.naturalHeight],
+              markWidth: image.width, gap: box.left - image.right,
+              ordered: a.bottom <= b.top + 1,
+              fits: link.left >= outer.left - 1 && link.right <= outer.right + 1 &&
+                link.top >= outer.top - 1 && link.bottom <= outer.bottom + 1 &&
+                [en, ja].every(node => node.scrollWidth <= node.clientWidth + 1) &&
+                (desktop || link.right <= control.left + 1),
+              desktop
+            };
+          });
+          const near = (a, b) => Math.abs(a - b) <= 1;
+          assert.deepEqual(metrics.sizes, width >= 1080 ? ['12px', '20px'] : ['10px', '15px']);
+          assert.deepEqual(metrics.natural, [60, 57]);
+          assert.ok(near(metrics.markWidth, metrics.desktop ? 60 : 46) && near(metrics.gap, metrics.desktop ? 12 : 8) &&
+            metrics.ordered && metrics.fits, JSON.stringify({ width, label, metrics }));
+          if (label === specimens[0] && (width === 375 || width === 1380)) {
+            await logo.screenshot({ path: 'form-qa-results/header-bilingual-' + engineName + '-' + width + '.png' });
+          }
+          console.log(JSON.stringify({ engine: engineName, width, headerBilingual: 'PASS', long: label !== specimens[0], metrics }));
+        }
+      }
+    } finally {
+      await logoName.evaluate((el, text) => { el.textContent = text; }, originalName);
+      await page.setViewportSize({ width: 375, height: 900 });
+    }
+    await waitState(false);
+    assert.equal(await wrapper.evaluate(el => el.inert), true);
     // Real scroll, keyboard open, nested disclosure, Escape restores focus and scroll.
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForFunction(() => window.scrollY > 100);

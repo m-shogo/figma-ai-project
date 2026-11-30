@@ -52,6 +52,22 @@
         width: calc(60 * var(--to-rem-func));
       }
     }
+    .gh_logo-copy {
+      display: grid;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .gh_logo-en {
+      font-family: var(--font-jwsnj-en-condensed);
+      font-size: calc(10 * var(--to-rem-func));
+      font-weight: 400;
+      line-height: 1.4;
+      letter-spacing: 0.05em;
+      @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+        font-size: calc(12 * var(--to-rem-func));
+        line-height: 1.5;
+      }
+    }
     .gh_logo-name {
       min-width: 0;
       overflow-wrap: anywhere;
