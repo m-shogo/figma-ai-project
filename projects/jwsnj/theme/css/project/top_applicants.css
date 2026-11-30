@@ -208,7 +208,8 @@
       height: auto;
       aspect-ratio: 4 / 5;
       object-fit: cover;
-      object-position: bottom;
+      /* Figma PC 161:3368 / SP 279:2522: source crop x=0.048874, width=0.6. */
+      object-position: 12.2185% 50%;
       border-radius: calc(3 * var(--to-rem-func));
     }
     &::before {
