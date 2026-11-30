@@ -588,6 +588,89 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         await page.close();
       }
     }
+
+    // A narrow desktop viewport does not exercise touch events. Keep the
+    // native WP controls and use the engine's real emulated touchscreen.
+    for (const width of [320, 375]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: true, reducedMotion: 'reduce' });
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      try {
+        await page.route('**/*', route => new URL(route.request().url()).origin === url.origin ? route.continue() : route.abort());
+        assert.equal((await page.goto(url.href, { waitUntil: 'load' })).status(), 200);
+        const capability = await page.evaluate(() => ({
+          points: navigator.maxTouchPoints, coarse: matchMedia('(pointer: coarse)').matches,
+          anyHover: matchMedia('(any-hover: hover)').matches
+        }));
+        // Firefox's emulated coarse pointer reports maxTouchPoints=0.
+        // Capability metadata is diagnostic; trusted touchstart on each
+        // actual tap below is the required evidence, never a mouse fallback.
+        console.log(JSON.stringify({galleryTouchCapability:'MEASURED',engine:engineName,width,capability}));
+        assert.ok(capability.points > 0 || capability.coarse, JSON.stringify(capability));
+        const triggers = page.locator('.block-editor_wrap .wp-block-gallery.has-nested-images').first().locator('button.lightbox-trigger');
+        assert.equal(await triggers.count(), 2);
+        const overlay = page.locator('.wp-lightbox-overlay.active');
+        const cases = [];
+        for (const [index, trigger] of (await triggers.all()).entries()) {
+          await trigger.scrollIntoViewIfNeeded();
+          const handle = await trigger.elementHandle();
+          await page.waitForFunction(el => !!el.getAttribute('aria-label')?.trim(), handle, { timeout: 10000 });
+          await handle.dispose();
+          const before = await trigger.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const s = getComputedStyle(el);
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { width: r.width, height: r.height, hit: el.contains(hit), opacity: s.opacity };
+          });
+          assert.ok(near(before.width, 44) && near(before.height, 44) && before.hit && before.opacity === '1', JSON.stringify(before));
+          // Listen to actual trusted input, not programmatically dispatched clicks.
+          await trigger.evaluate(el => {
+            delete el.dataset.qaTrustedTouch;
+            el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
+          });
+          await trigger.tap();
+          assert.equal(await trigger.getAttribute('data-qa-trusted-touch'), 'true');
+          await overlay.waitFor({ state: 'visible' });
+          // WP 7.0.2 renders separate close, previous and next buttons.
+          // Select the actual native close class AND exposed button role.
+          const close = overlay.locator('button.wp-lightbox-close-button').and(overlay.getByRole('button'));
+          assert.equal(await close.count(), 1, 'native lightbox must expose exactly one close control');
+          await close.waitFor({ state: 'visible' });
+          const controls = await overlay.getByRole('button').evaluateAll(buttons => buttons.map(el => ({
+            className: el.className, label: el.getAttribute('aria-label')
+          })));
+          console.log(JSON.stringify({galleryTouchControls:'MEASURED',engine:engineName,width,index,controls}));
+          const expanded = await close.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { width: r.width, height: r.height, hit: el.contains(hit),
+              label: el.getAttribute('aria-label') || el.textContent.trim() };
+          });
+          assert.ok(expanded.width > 0 && expanded.height > 0 && expanded.hit && expanded.label, JSON.stringify(expanded));
+          if (width === 375) await page.screenshot({ path: 'form-qa-results/gallery-touch-open-' + engineName + '-' + index + '.png' });
+          await close.evaluate(el => {
+            delete el.dataset.qaTrustedTouch;
+            el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
+          });
+          const closeHandle = await close.elementHandle();
+          await close.tap();
+          assert.equal(await closeHandle.getAttribute('data-qa-trusted-touch'), 'true');
+          await closeHandle.dispose();
+          await overlay.waitFor({ state: 'hidden' });
+          await trigger.waitFor({ state: 'visible' });
+          cases.push({ index, before, expanded, controls, closed: true });
+        }
+        assert.equal(cases.length, 2);
+        assert.deepEqual(errors, []);
+        console.log(JSON.stringify({ galleryTouch: 'PASS', engine: engineName, width, capability, cases }));
+      } catch (error) {
+        console.error(JSON.stringify({ engineName, width, galleryTouch: 'FAIL', errors }));
+        await page.screenshot({ path: 'form-qa-results/gallery-touch-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
+        throw error;
+      } finally {
+        await page.close();
+      }
+    }
   } finally {
     await browser.close();
   }
