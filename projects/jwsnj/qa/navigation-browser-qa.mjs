@@ -179,7 +179,16 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForFunction(() => window.scrollY > 100);
     const scroll = await page.evaluate(() => window.scrollY);
-    await hamburger.focus();
+    // Establish keyboard modality using a real Tab from the preceding logo link.
+    // CTA coverage above uses pointer input; programmatic focus alone can retain it.
+    await logo.locator('a').focus();
+    await page.keyboard.press('Tab');
+    const keyboardFocus = await hamburger.evaluate(el => ({
+      focused: document.activeElement === el,
+      focusVisible: el.matches(':focus-visible'),
+      outlineStyle: getComputedStyle(el).outlineStyle
+    }));
+    assert.deepEqual(keyboardFocus, { focused: true, focusVisible: true, outlineStyle: 'solid' });
     await page.keyboard.press('Enter');
     await waitState(true);
     assert.equal(await overlay.evaluate(el => getComputedStyle(el).visibility), 'visible');
@@ -204,6 +213,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         strokeColors: [before.backgroundColor, after.backgroundColor],
         focus: style.outlineColor,
         focusStyle: style.outlineStyle,
+        focused: document.activeElement === el,
+        focusVisible: el.matches(':focus-visible'),
         label: getComputedStyle(label).display,
         angles
       };
@@ -214,7 +225,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     assert.equal(closeGeometry.background, 'rgb(40, 172, 95)');
     assert.deepEqual(closeGeometry.strokeColors, ['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
     assert.equal(closeGeometry.focus, 'rgb(255, 255, 255)');
-    assert.equal(closeGeometry.focusStyle, 'solid');
+    assert.equal(closeGeometry.focused, true, JSON.stringify(closeGeometry));
+    assert.equal(closeGeometry.focusVisible, true, JSON.stringify(closeGeometry));
+    assert.equal(closeGeometry.focusStyle, 'solid', JSON.stringify(closeGeometry));
     assert.equal(closeGeometry.label, 'none');
     assert.deepEqual(closeGeometry.angles, [45, -45]);
     await hamburger.screenshot({ path: 'form-qa-results/nav-' + engineName + '-close-control.png' });
