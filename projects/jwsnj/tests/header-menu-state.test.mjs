@@ -502,3 +502,14 @@ test('Header CTA uses fixed approved labels and official local SVGs without inve
     assert.deepEqual(asset, readFileSync(new URL('../src/images/common/ico_'+type+'.svg', import.meta.url)));
   }
 });
+
+
+test('Single-row desktop Header shares its 90px offset only when the secondary menu has no rendered elements', () => {
+  const wrapperCss = readFileSync(new URL('../theme/css/layout/global_wrapper.css', import.meta.url), 'utf8');
+  const variables = readFileSync(new URL('../theme/css/global/variables.css', import.meta.url), 'utf8');
+  assert.match(headerCss, /:root:has\(#global_header \.gn_subMenu\):not\(:has\(#global_header \.gn_subMenu > \*\)\)\s*\{\s*--header-height-PC: calc\(90 \* var\(--to-rem-func\)\)/);
+  assert.match(variables, /--header-height-PC: calc\(120 \* var\(--to-rem-func\)\)/);
+  assert.match(wrapperCss, /padding-top: var\(--header-height-PC\)/);
+  assert.match(navigationCss, /&:not\(:has\(> \.gn_subMenu > \*\)\)\s*\{\s*grid-template-areas: 'gn_menu gn_cta';/);
+  assert.match(navigationCss, /top: var\(--header-height-PC\)/);
+});
