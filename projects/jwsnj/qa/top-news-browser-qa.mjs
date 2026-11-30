@@ -196,6 +196,27 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(await instagram.count(), 1);
         assert.equal(await instagram.locator('h2').textContent(), 'Instagram');
         assert.equal(await instagram.locator('a[href],button,[tabindex]').count(), 0);
+        const follow = instagram.locator('a.jwsnj_topInstagram_follow');
+        assert.equal(await follow.count(), 1);
+        assert.equal(await follow.textContent(), 'Follow us！');
+        assert.equal(await follow.getAttribute('href'), null);
+        // The reflected tabIndex IDL value of a href-less anchor can be 0.
+        // Test actual focusability and sequential navigation, not that value.
+        const previousLink = rows.locator('a.link').last();
+        await previousLink.focus();
+        assert.ok(await previousLink.evaluate(el => el === document.activeElement));
+        const focusEvidence = await follow.evaluate(el => {
+          const before = document.activeElement;
+          el.focus();
+          return { reflectedTabIndex: el.tabIndex, focused: document.activeElement === el,
+            previousRetained: document.activeElement === before };
+        });
+        assert.equal(focusEvidence.focused, false, JSON.stringify(focusEvidence));
+        assert.equal(focusEvidence.previousRetained, true, JSON.stringify(focusEvidence));
+        await page.keyboard.press('Tab');
+        assert.equal(await follow.evaluate(el => el === document.activeElement), false);
+        console.log(JSON.stringify({ instagramFollowFocus:'PASS', engine:engineName, width, focusEvidence }));
+        await page.evaluate(() => document.activeElement?.blur());
         await instagram.locator('img').evaluate(async img => { img.loading = 'eager'; await img.decode(); });
         const measureInstagram = () => instagram.evaluate(el => {
           const rect = node => {
@@ -211,6 +232,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           const label = copy.querySelector('.jwsnj_topInstagram_label');
           const description = copy.querySelector('.jwsnj_topInstagram_description');
           const art = el.querySelector('.jwsnj_topInstagram_art');
+          const follow = el.querySelector('.jwsnj_topInstagram_follow');
+          const arrow = follow.querySelector('.jwsnj_topInstagram_arrow');
+          const followStyle = getComputedStyle(follow);
+          const followGlyph = getComputedStyle(arrow, '::before');
           const style = getComputedStyle(el);
           const glyph = getComputedStyle(icon, '::before');
           return { panel:rect(el),news:rect(news),heading:rect(heading),icon:rect(icon),copy:rect(copy),
@@ -220,7 +245,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             font:[heading,label,description].map(n=>getComputedStyle(n).fontSize),
             iconFont:glyph.fontSize,iconFamily:glyph.fontFamily,iconContent:glyph.content,
             src:new URL(art.currentSrc).pathname,natural:[art.naturalWidth,art.naturalHeight],
-            fits:[el,heading,copy,label,description].every(fits),
+            follow: {rect:rect(follow),arrow:rect(arrow),font:followStyle.fontSize,
+              cursor:followStyle.cursor,arrowFont:followGlyph.fontSize,arrowContent:followGlyph.content,
+              transition:followStyle.transitionDuration},
+            fits:[el,heading,copy,label,description,follow,follow.firstElementChild].every(fits),
             docFits:document.documentElement.scrollWidth<=innerWidth+1 };
         });
         const ig = await measureInstagram();
@@ -237,6 +265,15 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.ok(near(ig.art.width,desktop?66:42) && near(ig.art.height,ig.art.width*155/66,2),JSON.stringify(ig));
         assert.ok(near(ig.copy.x-ig.panel.x,ig.padding[2])&&near(ig.panel.right-ig.copy.right,ig.padding[3]),JSON.stringify(ig));
         assert.ok(near((ig.art.x+ig.art.right)/2,(ig.panel.x+ig.panel.right)/2),JSON.stringify(ig));
+        const innerWidth = ig.copy.width;
+        assert.ok(near(ig.follow.rect.width,Math.min(200,innerWidth))&&ig.follow.rect.height>=39.5&&
+          near(ig.follow.rect.y,ig.art.bottom)&&near((ig.follow.rect.x+ig.follow.rect.right)/2,(ig.panel.x+ig.panel.right)/2),
+          JSON.stringify(ig));
+        assert.equal(ig.follow.font,'16px');
+        assert.equal(ig.follow.arrowFont,desktop?'14px':'12px');
+        assert.ok(ig.follow.arrowContent.includes('\uf061')&&ig.follow.cursor==='default',JSON.stringify(ig));
+        assert.ok(ig.follow.transition.split(',').every(value=>parseFloat(value)===0.3),JSON.stringify(ig));
+        console.log(JSON.stringify({instagramFollow:'PASS',engine:engineName,width}));
         if(desktop) {
           assert.ok(near(ig.panel.x-ig.news.right,80)&&near(ig.panel.y,ig.news.y)&&near(ig.panel.height,ig.news.height),JSON.stringify(ig));
         } else {
@@ -245,6 +282,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         if(width===375||width===1380) {
           await section.screenshot({path:'form-qa-results/top-news-instagram-'+engineName+'-'+width+'.png',
             style:'#global_header { visibility: hidden !important; }'});
+          const originalLabel = await instagram.locator('.jwsnj_topInstagram_label').textContent();
           await instagram.locator('.jwsnj_topInstagram_label').evaluate(el=>{el.append(' 長い編集用の検証文言 LongEditableLabel1234567890');});
           try {
             for(const scale of [1.5,2]) {
@@ -255,6 +293,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             }
           } finally {
             await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+            await instagram.locator('.jwsnj_topInstagram_label').evaluate((el, value)=>{el.textContent=value;},originalLabel);
           }
         }
         console.log(JSON.stringify({topInstagram:'PASS',engine:engineName,width}));
