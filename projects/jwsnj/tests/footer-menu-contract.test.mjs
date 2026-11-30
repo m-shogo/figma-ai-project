@@ -274,3 +274,17 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
   assert.match(html, /<nav class="gf_menu" aria-label="フッターナビゲーション">/);
   assert.equal(html.split(result).length - 1, 1);
 });
+
+
+test('Footer approved Figma contact and bilingual identity preserve CMS name and omit unresolved SNS URL', () => {
+  assert.match(footer, /class="gf_logo-en" lang="en">Japanese Weekend School of NJ<\/span>/);
+  assert.match(footer, /class="gf_logo-name"><\?php echo esc_html\(get_bloginfo\('name'\)\)/);
+  assert.match(footer, /425 Paramus Rd, Paramus, NJ 07652/);
+  assert.match(footer, /201-585-0555/);
+  assert.match(footer, /（日本語対応）/);
+  assert.match(footer, /SNSでも最新情報を発信しています/);
+  assert.match(footer, /<a class="gf_sns-link">/);
+  assert.doesNotMatch(footer, /<a[^>]*gf_sns-link[^>]*(href|role|tabindex|onclick)\s*=/);
+  assert.match(css, /\.gf_contact-phone\s*\{[\s\S]*?content: '\\f095';/);
+  assert.match(css, /\.gf_sns-icon\s*\{[\s\S]*?content: '\\f16d';/);
+});
