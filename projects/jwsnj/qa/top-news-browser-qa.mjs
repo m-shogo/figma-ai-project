@@ -513,6 +513,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               labelLine:parseFloat(getComputedStyle(label).lineHeight),list:rect(list),direction:bs.flexDirection,gap:parseFloat(bs.gap),
               padding:[bs.paddingTop,bs.paddingRight,bs.paddingBottom,bs.paddingLeft].map(parseFloat),
               margin:parseFloat(getComputedStyle(el).marginTop),titleGap:parseFloat(getComputedStyle(title).columnGap),
+              sectionPosition:getComputedStyle(el).position,sectionPadding:parseFloat(getComputedStyle(el).paddingTop),
               glyph:glyph.content,glyphSize:glyph.fontSize,
               prevBottom:previous?rect(previous).bottom:null,nextTop:rect(next).y,
               fits:[el,box,title,label,list,...list.querySelectorAll('li,.jwsnj_topNotice_text')].every(fits),
@@ -528,6 +529,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.equal(data.gap,wide?32:16);
           assert.deepEqual(data.padding,wide?[12,31,12,23]:[19,19,19,19]);
           assert.equal(data.margin,wide?48:24);
+          assert.equal(data.sectionPosition,'static');
+          assert.equal(data.sectionPadding,0);
+          assert.ok(near(data.section.y-data.prevBottom,data.margin,2)&&near(data.box.y,data.section.y,2),JSON.stringify(data));
           assert.equal(data.titleGap,10);
           assert.ok(near(data.label.height,data.labelLine)&&near(data.label.x-data.bell.right,10)&&near(data.bell.width,20)&&near(data.bell.height,20),JSON.stringify(data));
           assert.ok(data.glyph.includes('\uf0f3')&&data.glyphSize==='10px');
