@@ -202,7 +202,11 @@ test('TOP Instagram uses the official asset and responsive News sibling without 
   assert.match(part,/補習校の日常を発信中！/);
   assert.match(part,/images\/top\/img_instagram\.svg/);
   assert.match(read('images/top/img_instagram.svg'),/<svg/);
-  assert.doesNotMatch(part,/<a\s|<button|href=|figma\.com/);
+  // CURRENT_AUTHORITY permits the fixed Follow presentation without a destination.
+  // Keep the exact non-interactive anchor contract until the account is approved.
+  assert.deepEqual(part.match(/<a\b[^>]*>/g), ['<a class="jwsnj_topInstagram_follow" lang="en">']);
+  assert.match(part,/<span>Follow us！<\/span><span class="jwsnj_topInstagram_arrow" aria-hidden="true"><\/span><\/a>/);
+  assert.doesNotMatch(part,/<button\b|\b(?:href|tabindex|role|on\w+)\s*=|figma\.com/i);
   assert.match(css,/560fr\) minmax\(0, 320fr\)/);
   assert.match(css,/content: '\\f16d'/);
   assert.match(css,/content: '\\f061'/);

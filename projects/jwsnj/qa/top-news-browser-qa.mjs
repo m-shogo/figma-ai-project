@@ -487,6 +487,92 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(normal.status(),200);
         assert.equal(await page.locator('.jwsnj_topAbout [data-about-cards]').count(),0);
         console.log(JSON.stringify({topAboutRealWP:'PASS',engine:engineName,width}));
+
+        // Reuse the actual Notice template and WordPress sanitation in a
+        // separate opt-in fixture, not an ACF repeater emulation.
+        assert.equal(await page.locator('#top_notice-01').count(),0);
+        for (const mode of ['single','multiple']) {
+          const url = new URL(base.href);
+          url.searchParams.set('jwsnj_notice_qa',mode);
+          assert.equal((await page.goto(url.href,{waitUntil:'load'})).status(),200);
+          await page.evaluate(()=>document.fonts.ready);
+          const notice = page.locator('.top_mainVisual > #top_notice-01');
+          const link = notice.locator('a');
+          assert.equal(await notice.count(),1);
+          assert.equal(await link.count(),1);
+          const destination = new URL(await link.getAttribute('href'),base);
+          assert.equal(destination.origin,base.origin);
+          assert.equal(destination.searchParams.get('page_id'),String(archiveId));
+          const measure = () => notice.evaluate(el=>{
+            const rect = node=>{const r=node.getBoundingClientRect();return {x:r.left,y:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+            const fits = node=>node.scrollWidth<=node.clientWidth+1;
+            const box=el.querySelector('.jwsnj_topNotice_box'),title=box.querySelector('h2'),bell=title.firstElementChild;
+            const list=box.querySelector('ul'),label=title.querySelector('.jwsnj_topNotice_label'),bs=getComputedStyle(box),glyph=getComputedStyle(bell,'::before');
+            const previous=el.previousElementSibling,next=document.querySelector('main.global_contents');
+            return {section:rect(el),box:rect(box),title:rect(title),bell:rect(bell),label:rect(label),
+              labelLine:parseFloat(getComputedStyle(label).lineHeight),list:rect(list),direction:bs.flexDirection,gap:parseFloat(bs.gap),
+              padding:[bs.paddingTop,bs.paddingRight,bs.paddingBottom,bs.paddingLeft].map(parseFloat),
+              margin:parseFloat(getComputedStyle(el).marginTop),titleGap:parseFloat(getComputedStyle(title).columnGap),
+              sectionPosition:getComputedStyle(el).position,sectionPadding:parseFloat(getComputedStyle(el).paddingTop),
+              glyph:glyph.content,glyphSize:glyph.fontSize,
+              prevBottom:previous?rect(previous).bottom:null,nextTop:rect(next).y,
+              fits:[el,box,title,label,list,...list.querySelectorAll('li,.jwsnj_topNotice_text')].every(fits),
+              docFits:document.documentElement.scrollWidth<=innerWidth+1,
+              rows:[...list.children].map(li=>{const date=li.querySelector('time'),body=li.querySelector('.jwsnj_topNotice_text');
+                return {date:date?rect(date):null,datetime:date?.dateTime??null,dateFont:date?getComputedStyle(date).fontSize:null,
+                  body:rect(body),font:getComputedStyle(body).fontSize,gap:parseFloat(getComputedStyle(li).gap),text:body.textContent};})};
+          });
+          const data=await measure(),wide=width>=768;
+          console.log(JSON.stringify({topNoticeRealWP:'MEASURED',engine:engineName,width,mode,data}));
+          assert.ok(data.fits&&data.docFits&&data.prevBottom!==null&&data.section.y>=data.prevBottom-1&&data.nextTop>=data.section.bottom-1,JSON.stringify(data));
+          assert.equal(data.direction,wide?'row':'column');
+          assert.equal(data.gap,wide?32:16);
+          assert.deepEqual(data.padding,wide?[12,31,12,23]:[19,19,19,19]);
+          assert.equal(data.margin,wide?48:24);
+          assert.equal(data.sectionPosition,'static');
+          assert.equal(data.sectionPadding,0);
+          assert.ok(near(data.section.y-data.prevBottom,data.margin,2)&&near(data.box.y,data.section.y,2),JSON.stringify(data));
+          assert.equal(data.titleGap,10);
+          assert.ok(near(data.label.height,data.labelLine)&&near(data.label.x-data.bell.right,10)&&near(data.bell.width,20)&&near(data.bell.height,20),JSON.stringify(data));
+          assert.ok(data.glyph.includes('\uf0f3')&&data.glyphSize==='10px');
+          assert.equal(data.rows.length,mode==='multiple'?3:1);
+          assert.equal(data.rows[0].datetime,'2026-01-27');
+          assert.equal(data.rows[0].dateFont,wide?'14px':'13px');
+          assert.ok(data.rows.every(row=>row.font===(wide?'15px':'14px')&&row.gap===(wide?16:10)),JSON.stringify(data));
+          if(mode==='multiple') assert.ok(data.rows.slice(1).every(row=>row.date===null)&&!data.rows.some(row=>row.text.includes('Hidden row')));
+          if(wide) assert.ok(near(data.list.x-data.title.right,32)&&data.box.height>=60,JSON.stringify(data));
+          else assert.ok(near(data.list.y-data.title.bottom,16)&&near(data.rows[0].body.y-data.rows[0].date.bottom,10),JSON.stringify(data));
+          await link.scrollIntoViewIfNeeded();
+          await page.mouse.move(0,0);
+          const neutral=await link.evaluate(el=>getComputedStyle(el).textDecorationColor);
+          assert.equal(await link.evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s');
+          await link.hover();
+          await page.waitForFunction(()=>getComputedStyle(document.querySelector('#top_notice-01 a')).textDecorationColor==='rgba(0, 0, 0, 0)');
+          await page.mouse.move(0,0);
+          await page.waitForFunction(color=>getComputedStyle(document.querySelector('#top_notice-01 a')).textDecorationColor===color,neutral);
+          await link.focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+          assert.ok(await link.evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle==='solid'));
+          await page.emulateMedia({reducedMotion:'reduce'});
+          assert.equal(await link.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+          await page.emulateMedia({reducedMotion:'no-preference'});
+          await link.evaluate(el=>el.blur());
+          await page.mouse.move(0,0);
+          if(width===375||width===1380) {
+            await notice.screenshot({path:'form-qa-results/top-notice-wp-'+engineName+'-'+width+'-'+mode+'.png',
+              style:'#global_header { visibility: hidden !important; }'});
+            for(const scale of [1.5,2]) {
+              await page.evaluate(scale=>{document.documentElement.style.fontSize=(16*scale)+'px';},scale);
+              const stress=await measure();
+              assert.ok(stress.fits&&stress.docFits&&stress.label.x>=stress.bell.right,JSON.stringify(stress));
+            }
+            await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+          }
+          console.log(JSON.stringify({topNoticeRealWP:'PASS',engine:engineName,width,mode}));
+        }
+        assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
+        assert.equal(await page.locator('#top_notice-01').count(),0);
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         failures.push({ engine: engineName, width, message: String(error) });

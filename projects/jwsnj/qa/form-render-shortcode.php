@@ -27,3 +27,34 @@ add_action('get_template_part_template-parts/_top-about-cards', static function 
   $items = require '/project/tests/fixtures/top-about.php';
   load_template(get_theme_file_path('template-parts/_top-about-cards.php'), false, ['items' => $items]);
 }, 10, 3);
+
+
+// Notice presentation fixture only. Do not override an enabled CMS section,
+// change ACF values, or install this helper outside the disposable runtime.
+add_action('get_template_part_template-parts/_top-notice', static function ($slug, $name, $args) {
+  $mode = $_GET['jwsnj_notice_qa'] ?? null;
+  if (!is_front_page() || !in_array($mode, ['single', 'multiple'], true) ||
+    isset($args['notice_rows']) || (function_exists('get_field') && get_field('top_notice_select'))) {
+    return;
+  }
+  $fixture_home = (int) get_option('jwsnj_top_news_qa_home', 0);
+  $fixture_archive = (int) get_option('jwsnj_top_news_qa_archive', 0);
+  if (!$fixture_home || get_queried_object_id() !== $fixture_home ||
+    get_post_meta($fixture_home, '_jwsnj_top_news_qa', true) !== '1' ||
+    !$fixture_archive || (int) get_option('page_for_posts') !== $fixture_archive ||
+    get_post_meta($fixture_archive, '_jwsnj_top_news_qa', true) !== '1') {
+    return;
+  }
+  $sample = [
+    'date' => '20260127',
+    'textarea' => '<a href="' . esc_url(get_permalink($fixture_archive)) . '">急募！現在教員の欠員に伴い、担任をしていただける方を募集します</a>',
+  ];
+  $notice_rows = [$sample];
+  if ($mode === 'multiple') {
+    $notice_rows[] = ['date' => '20260231', 'textarea' => '長いお知らせ LongEditableNoticeWithoutSpaces1234567890LongEditableNoticeWithoutSpaces1234567890<br>次の行'];
+    $notice_rows[] = ['date' => '', 'textarea' => '日付のないお知らせ'];
+    $notice_rows[] = ['none' => ['_hide'], 'textarea' => 'Hidden row'];
+    $notice_rows[] = ['textarea' => '<br>'];
+  }
+  load_template(get_theme_file_path('template-parts/_top-notice.php'), false, ['notice_rows' => $notice_rows]);
+}, 10, 3);
