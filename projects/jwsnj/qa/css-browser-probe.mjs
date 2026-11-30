@@ -1141,7 +1141,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   // Footer identity Figma 114:487 / 279:2769; existing site-name owner, exact saved mark.
   // The markup is rendered by the actual template with explicit isolated WP stubs.
   const footerTemplate = resolve(root, 'template-parts/_footer.php');
-  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function wp_date($f){return "2026";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
+  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return "";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
   const footerMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校 学校案内'], {encoding:'utf8'});
   for (const width of [320, 375, 768, 1080, 1380]) {
     await page.setViewportSize({width, height: 900});
@@ -1219,8 +1219,45 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     assert.equal(contact.interactive, false);
     assert.equal(contact.focused, false);
     if (width === 375 || width === 1380) await page.locator('#footer-contact-qa .gf_information').screenshot({path:out+'/footer-contact-'+name+'-'+width+'.png'});
+    const bottom = await page.locator('#footer-contact-qa .gf_bottom').evaluate(el => {
+      const rect = n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
+      const copy = el.querySelector('.gf_copyright');
+      const privacy = el.querySelector('.gf_privacy');
+      const link = privacy.querySelector('a');
+      const top = el.querySelector('.gf_pageTop a');
+      const row = rect(el);
+      const c = rect(copy);
+      const p = rect(privacy);
+      const t = rect(top);
+      link.focus();
+      const desktop = matchMedia('(min-width:67.5rem)').matches;
+      return {
+        copy: copy.textContent, copySize: getComputedStyle(copy).fontSize,
+        padding: [getComputedStyle(copy).paddingLeft, getComputedStyle(privacy).paddingRight],
+        privacy: { text: link.textContent, size: getComputedStyle(privacy).fontSize, display: getComputedStyle(privacy).display,
+          href: link.getAttribute('href'), focused: document.activeElement === link },
+        top: { width:t.width, height:t.height, right:t.right, glyph:getComputedStyle(top,'::before').content },
+        row, fits: copy.scrollWidth <= copy.clientWidth + 1 && c.right <= t.x + 1 &&
+          (!desktop || (privacy.scrollWidth <= privacy.clientWidth + 1 && c.right <= p.x + 1 && p.right <= t.x + 1)),
+      };
+    });
+    assert.equal(bottom.copy, 'Copyright © Japanese Weekend School of NJ');
+    assert.equal(bottom.copySize, '12px');
+    assert.equal(bottom.privacy.text, 'プライバシーポリシー');
+    assert.equal(bottom.privacy.href, null);
+    assert.equal(bottom.privacy.focused, false);
+    assert.equal(bottom.privacy.display, width >= 1080 ? 'flex' : 'none');
+    assert.equal(bottom.padding[0], width >= 1080 ? '80px' : '20px');
+    if (width >= 1080) {
+      assert.equal(bottom.padding[1], '40px');
+      assert.equal(bottom.privacy.size, '13px');
+    }
+    assert.ok(bottom.fits && Math.abs(bottom.top.width - 60) <= 1 && bottom.top.height >= 59 &&
+      Math.abs(bottom.top.right - (bottom.row.x + bottom.row.width)) <= 1 &&
+      bottom.top.glyph.includes(String.fromCodePoint(0xf341)), JSON.stringify(bottom));
+    if (width === 375 || width === 1380) await page.locator('#footer-contact-qa .gf_bottom').screenshot({path:out+'/footer-bottom-'+name+'-'+width+'.png'});
     await page.locator('#footer-contact-qa').evaluate(el => el.remove());
-    report.push({name, width, footerLogo});
+    report.push({name, width, footerLogo, footerBottom: bottom});
   }
 
   // Figma PC344:917/SP442:2775 — use actual Theme opt-in Group/Columns rules.
