@@ -103,7 +103,57 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         // The core Interactivity API adds the accessible label when it hydrates.
         // A rendered button is not proof that the module has attached handlers.
         await page.waitForFunction(el => !!el.getAttribute('aria-label')?.trim(), await button.elementHandle(), { timeout: 10000 });
+        // Figma PC344:1079 / SP442:2973 explicitly shows both zoom states.
+        // Keep the native button, check its actual colors and keyboard modality.
+        const zoomState = () => button.evaluate(el => {
+          const s = getComputedStyle(el);
+          const icon = getComputedStyle(el, '::before');
+          return { background:s.backgroundColor, color:s.color, border:s.borderTopColor,
+            opacity:s.opacity, radius:s.borderTopLeftRadius, duration:s.transitionDuration,
+            properties:s.transitionProperty, outline:s.outlineStyle,
+            outlineWidth:s.outlineWidth, outlineColor:s.outlineColor,
+            focused:document.activeElement===el, focusVisible:el.matches(':focus-visible'),
+            hovered:el.matches(':hover'), glyph:icon.content, glyphSize:icon.fontSize,
+            glyphWeight:icon.fontWeight, glyphFamily:icon.fontFamily };
+        });
+        const green = 'rgb(40, 172, 95)', white = 'rgb(255, 255, 255)';
+        await page.mouse.move(0, 0);
+        const normal = await zoomState();
+        assert.ok(normal.background===green && normal.color===white && normal.border===green &&
+          normal.opacity==='1' && normal.radius==='50%' &&
+          normal.glyph!=='none' && normal.glyphSize==='20px' && normal.glyphWeight==='400' &&
+          /Font Awesome/.test(normal.glyphFamily),JSON.stringify({engineName,width,normal}));
+        assert.ok(normal.duration.split(',').every(v=>parseFloat(v)===0),JSON.stringify(normal));
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const motion = await zoomState();
+        assert.ok(motion.duration.split(',').every(v=>Math.abs(parseFloat(v)-0.3)<0.001) &&
+          motion.properties.includes('background-color') && motion.properties.includes('color'),JSON.stringify(motion));
+        await button.hover();
+        const handle = await button.elementHandle();
+        const waitPalette = (bg,fg) => page.waitForFunction(({el,bg,fg})=>{
+          const s=getComputedStyle(el);
+          return s.backgroundColor===bg && s.color===fg;
+        },{el:handle,bg,fg},{timeout:5000});
+        await waitPalette(white,green);
+        const hover = await zoomState();
+        assert.ok(hover.hovered && hover.border===green && hover.opacity==='1',JSON.stringify(hover));
+        if (width===375 || width===1380) await button.screenshot({path:'form-qa-results/gallery-zoom-hover-'+engineName+'-'+width+'.png'});
+        await page.mouse.move(0,0);
+        await waitPalette(green,white);
         await button.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await waitPalette(white,green);
+        const focus = await zoomState();
+        assert.ok(focus.focused && focus.focusVisible && focus.outline==='solid' &&
+          focus.outlineWidth==='2px' && focus.outlineColor==='rgb(236, 107, 97)',JSON.stringify({engineName,width,focus}));
+        if (width===375 || width===1380) await button.locator('xpath=..').screenshot({path:'form-qa-results/gallery-zoom-focus-'+engineName+'-'+width+'.png',
+          style:'#global_header { visibility: hidden !important; }'});
+        await page.emulateMedia({reducedMotion:'reduce'});
+        const reduced = await zoomState();
+        assert.ok(reduced.duration.split(',').every(v=>parseFloat(v)===0),JSON.stringify(reduced));
+        await handle.dispose();
+        console.log(JSON.stringify({galleryZoomState:'PASS',engine:engineName,width,normal,motion,hover,focus,reducedDuration:reduced.duration}));
         assert.equal(await button.evaluate(el => el === document.activeElement), true);
         await page.keyboard.press('Enter');
         const overlay = page.locator('.wp-lightbox-overlay.active');
@@ -533,6 +583,89 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           modules: [...document.querySelectorAll('script[type="module"],script[type="importmap"]')].map(el => ({ id: el.id, src: el.src, imports: el.type === 'importmap' ? el.textContent.slice(0, 2000) : undefined }))
         })) }));
         await page.screenshot({ path: 'form-qa-results/gallery-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
+        throw error;
+      } finally {
+        await page.close();
+      }
+    }
+
+    // A narrow desktop viewport does not exercise touch events. Keep the
+    // native WP controls and use the engine's real emulated touchscreen.
+    for (const width of [320, 375]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: true, reducedMotion: 'reduce' });
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      try {
+        await page.route('**/*', route => new URL(route.request().url()).origin === url.origin ? route.continue() : route.abort());
+        assert.equal((await page.goto(url.href, { waitUntil: 'load' })).status(), 200);
+        const capability = await page.evaluate(() => ({
+          points: navigator.maxTouchPoints, coarse: matchMedia('(pointer: coarse)').matches,
+          anyHover: matchMedia('(any-hover: hover)').matches
+        }));
+        // Firefox's emulated coarse pointer reports maxTouchPoints=0.
+        // Capability metadata is diagnostic; trusted touchstart on each
+        // actual tap below is the required evidence, never a mouse fallback.
+        console.log(JSON.stringify({galleryTouchCapability:'MEASURED',engine:engineName,width,capability}));
+        assert.ok(capability.points > 0 || capability.coarse, JSON.stringify(capability));
+        const triggers = page.locator('.block-editor_wrap .wp-block-gallery.has-nested-images').first().locator('button.lightbox-trigger');
+        assert.equal(await triggers.count(), 2);
+        const overlay = page.locator('.wp-lightbox-overlay.active');
+        const cases = [];
+        for (const [index, trigger] of (await triggers.all()).entries()) {
+          await trigger.scrollIntoViewIfNeeded();
+          const handle = await trigger.elementHandle();
+          await page.waitForFunction(el => !!el.getAttribute('aria-label')?.trim(), handle, { timeout: 10000 });
+          await handle.dispose();
+          const before = await trigger.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const s = getComputedStyle(el);
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { width: r.width, height: r.height, hit: el.contains(hit), opacity: s.opacity };
+          });
+          assert.ok(near(before.width, 44) && near(before.height, 44) && before.hit && before.opacity === '1', JSON.stringify(before));
+          // Listen to actual trusted input, not programmatically dispatched clicks.
+          await trigger.evaluate(el => {
+            delete el.dataset.qaTrustedTouch;
+            el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
+          });
+          await trigger.tap();
+          assert.equal(await trigger.getAttribute('data-qa-trusted-touch'), 'true');
+          await overlay.waitFor({ state: 'visible' });
+          // WP 7.0.2 renders separate close, previous and next buttons.
+          // Select the actual native close class AND exposed button role.
+          const close = overlay.locator('button.wp-lightbox-close-button').and(overlay.getByRole('button'));
+          assert.equal(await close.count(), 1, 'native lightbox must expose exactly one close control');
+          await close.waitFor({ state: 'visible' });
+          const controls = await overlay.getByRole('button').evaluateAll(buttons => buttons.map(el => ({
+            className: el.className, label: el.getAttribute('aria-label')
+          })));
+          console.log(JSON.stringify({galleryTouchControls:'MEASURED',engine:engineName,width,index,controls}));
+          const expanded = await close.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return { width: r.width, height: r.height, hit: el.contains(hit),
+              label: el.getAttribute('aria-label') || el.textContent.trim() };
+          });
+          assert.ok(expanded.width > 0 && expanded.height > 0 && expanded.hit && expanded.label, JSON.stringify(expanded));
+          if (width === 375) await page.screenshot({ path: 'form-qa-results/gallery-touch-open-' + engineName + '-' + index + '.png' });
+          await close.evaluate(el => {
+            delete el.dataset.qaTrustedTouch;
+            el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
+          });
+          const closeHandle = await close.elementHandle();
+          await close.tap();
+          assert.equal(await closeHandle.getAttribute('data-qa-trusted-touch'), 'true');
+          await closeHandle.dispose();
+          await overlay.waitFor({ state: 'hidden' });
+          await trigger.waitFor({ state: 'visible' });
+          cases.push({ index, before, expanded, controls, closed: true });
+        }
+        assert.equal(cases.length, 2);
+        assert.deepEqual(errors, []);
+        console.log(JSON.stringify({ galleryTouch: 'PASS', engine: engineName, width, capability, cases }));
+      } catch (error) {
+        console.error(JSON.stringify({ engineName, width, galleryTouch: 'FAIL', errors }));
+        await page.screenshot({ path: 'form-qa-results/gallery-touch-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         throw error;
       } finally {
         await page.close();

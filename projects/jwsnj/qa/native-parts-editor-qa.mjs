@@ -614,6 +614,96 @@ try {
     console.log(JSON.stringify({ galleryEditorLayout: 'PASS', shellWidth: width, canvasWidth: evidence.viewport }));
 
   }
+  // Native media-text editor settings must survive serialization, reload and
+  // actual frontend rendering, not merely change the editor's inline tracks.
+  // This is the disposable Gallery QA page, never a school CMS record.
+  const mediaAttrs = () => page.evaluate(() => {
+    const block = wp.data.select('core/block-editor').getBlocks().find(b => b.name === 'core/media-text');
+    if (!block) throw new Error('missing media-text fixture');
+    const { mediaPosition, mediaWidth, isStackedOnMobile, mediaId } = block.attributes;
+    return { mediaPosition, mediaWidth, isStackedOnMobile, mediaId };
+  });
+  const originalMedia = await mediaAttrs();
+  assert.equal(originalMedia.mediaPosition, 'left');
+  assert.equal(originalMedia.mediaWidth, 50);
+  assert.equal(originalMedia.isStackedOnMobile, true);
+  const changeMedia = attrs => page.evaluate(attrs => {
+    const block = wp.data.select('core/block-editor').getBlocks().find(b => b.name === 'core/media-text');
+    wp.data.dispatch('core/block-editor').updateBlockAttributes(block.clientId, attrs);
+  }, attrs);
+  const saveGallery = async () => {
+    await page.evaluate(async () => { await wp.data.dispatch('core/editor').savePost(); });
+    await page.waitForFunction(() => {
+      const editor = wp.data.select('core/editor');
+      return !editor.isSavingPost() && editor.didPostSaveRequestSucceed();
+    }, null, { timeout: 30000 });
+  };
+  const mediaFront = await browser.newPage({ viewport: { width: 1380, height: 900 }, reducedMotion: 'reduce' });
+  await mediaFront.route('**/*', route => new URL(route.request().url()).origin === front.origin ? route.continue() : route.abort());
+  try {
+    const changed = { ...originalMedia, mediaPosition: 'right', mediaWidth: 60 };
+    await changeMedia(changed);
+    assert.deepEqual(await mediaAttrs(), changed);
+    await saveGallery();
+    await openGallery();
+    assert.deepEqual(await mediaAttrs(), changed);
+    const reopened = await inspect();
+    assert.deepEqual(reopened.invalid, []);
+    assert.deepEqual(reopened.counts, galleryBefore.counts);
+    const galleryUrl = new URL(front);
+    galleryUrl.searchParams.set('page_id', String(galleryId));
+    assert.equal((await mediaFront.goto(galleryUrl.href, { waitUntil: 'load' })).status(), 200);
+    const block = mediaFront.locator('.block-editor_wrap .wp-block-media-text');
+    assert.equal(await block.count(), 1);
+    assert.ok(await block.evaluate(el => el.classList.contains('has-media-on-the-right') && el.classList.contains('is-stacked-on-mobile')));
+    const photo = block.locator('.wp-block-media-text__media img');
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate(img => img.decode());
+    for (const width of [375, 767, 768, 1380]) {
+      await mediaFront.setViewportSize({ width, height: 900 });
+      await mediaFront.evaluate(() => document.fonts.ready);
+      const m = await block.evaluate(el => {
+        const rect = node => {
+          const r = node.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const figure = el.querySelector('.wp-block-media-text__media');
+        const copy = el.querySelector('.wp-block-media-text__content');
+        const img = figure.querySelector('img');
+        const style = getComputedStyle(img);
+        return { outer: rect(el), figure: rect(figure), image: rect(img), copy: rect(copy),
+          columns: getComputedStyle(el).gridTemplateColumns, inline: el.getAttribute('style'),
+          fit: style.objectFit, radius: style.borderRadius, natural: img.naturalWidth,
+          copyFits: copy.scrollWidth <= copy.clientWidth + 1 };
+      });
+      await block.screenshot({ path: 'form-qa-results/media-text-saved-right-' + width + '.png',
+        style: '#global_header { visibility: hidden !important; }' });
+      const near = (a, b) => Math.abs(a - b) <= 1;
+      assert.ok(m.natural > 0 && m.copyFits && m.fit === 'cover' && m.radius === '5px' &&
+        near(m.image.width, m.figure.width) && near(m.image.height, m.image.width * 273 / 410), JSON.stringify({width,m}));
+      if (width >= 768) {
+        assert.ok(near(m.figure.width, m.outer.width * 0.6) &&
+          near(m.figure.left - m.copy.right, 40) &&
+          near(m.copy.left, m.outer.left) && near(m.figure.right, m.outer.right), JSON.stringify({width,m}));
+      } else {
+        assert.ok(near(m.figure.width, m.outer.width) && near(m.copy.width, m.outer.width) &&
+          near(m.copy.top - m.figure.bottom, 40), JSON.stringify({width,m}));
+      }
+      console.log(JSON.stringify({ mediaTextSavedRight: 'PASS', width, m }));
+    }
+  } finally {
+    await mediaFront.close();
+    await changeMedia(originalMedia);
+    await saveGallery();
+    await openGallery();
+    assert.deepEqual(await mediaAttrs(), originalMedia);
+    const restored = await inspect();
+    assert.deepEqual(restored.invalid, []);
+    assert.deepEqual(restored.counts, galleryBefore.counts);
+    assert.ok(restored.content.includes(captionLabel + captionSuffix));
+    console.log(JSON.stringify({ mediaTextSettingsRestored: 'PASS', originalMedia }));
+  }
+
   const galleryFront = await browser.newPage();
   try {
     const galleryUrl = new URL(front);

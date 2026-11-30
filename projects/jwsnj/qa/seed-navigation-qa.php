@@ -85,3 +85,45 @@ try {
   wp_delete_nav_menu($empty_menu);
 }
 $assert_footer($render_footer(), 1, 'assigned-populated');
+
+// Exercise actual WordPress secondary menu assignment states, independently of CSS.
+// The browser's detach/restore simulation must agree with real empty PHP output.
+$render_header = function () {
+  ob_start();
+  get_template_part('template-parts/_header');
+  return ob_get_clean();
+};
+$assert_header = function ($markup, $expected, $case) {
+  $empty_wrapper = preg_match('/<div class="gn_subMenu">\s*<\/div>/', $markup) === 1;
+  if (substr_count($markup, 'class="gn_subMenu"') !== 1 ||
+      substr_count($markup, 'id="gn_container-02"') !== $expected ||
+      substr_count($markup, 'id="gn_links-02"') !== $expected ||
+      $empty_wrapper !== ($expected === 0) ||
+      substr_count($markup, 'id="gn_links-01"') !== 1 ||
+      substr_count($markup, 'id="gn_links-sp"') !== 1 ||
+      substr_count($markup, 'class="gn_cta-link ') !== 3 ||
+      substr_count($markup, 'id="gh_menu"') !== 1) {
+    throw new RuntimeException('Header secondary render contract failed: ' . $case);
+  }
+  echo wp_json_encode(['headerSecondaryRuntime' => 'PASS', 'case' => $case, 'secondaryMenus' => $expected, 'emptyWrapper' => $empty_wrapper]) . PHP_EOL;
+};
+$empty_secondary = wp_create_nav_menu('Navigation QA empty secondary');
+if (is_wp_error($empty_secondary) || !$empty_secondary) throw new RuntimeException('empty secondary fixture failed');
+try {
+  $unassigned = $locations;
+  unset($unassigned['sub-nav']);
+  set_theme_mod('nav_menu_locations', $unassigned);
+  $assert_header($render_header(), 0, 'unassigned');
+  $empty = $locations;
+  $empty['sub-nav'] = $empty_secondary;
+  set_theme_mod('nav_menu_locations', $empty);
+  $assert_header($render_header(), 0, 'assigned-empty');
+} finally {
+  set_theme_mod('nav_menu_locations', $locations);
+  wp_delete_nav_menu($empty_secondary);
+}
+$assert_header($render_header(), 1, 'assigned-populated');
+if (get_theme_mod('nav_menu_locations', []) !== $locations) {
+  throw new RuntimeException('Navigation QA menu assignments were not restored');
+}
+
