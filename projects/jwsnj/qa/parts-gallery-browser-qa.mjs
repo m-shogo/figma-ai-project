@@ -103,7 +103,57 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         // The core Interactivity API adds the accessible label when it hydrates.
         // A rendered button is not proof that the module has attached handlers.
         await page.waitForFunction(el => !!el.getAttribute('aria-label')?.trim(), await button.elementHandle(), { timeout: 10000 });
+        // Figma PC344:1079 / SP442:2973 explicitly shows both zoom states.
+        // Keep the native button, check its actual colors and keyboard modality.
+        const zoomState = () => button.evaluate(el => {
+          const s = getComputedStyle(el);
+          const icon = getComputedStyle(el, '::before');
+          return { background:s.backgroundColor, color:s.color, border:s.borderTopColor,
+            opacity:s.opacity, radius:s.borderTopLeftRadius, duration:s.transitionDuration,
+            properties:s.transitionProperty, outline:s.outlineStyle,
+            outlineWidth:s.outlineWidth, outlineColor:s.outlineColor,
+            focused:document.activeElement===el, focusVisible:el.matches(':focus-visible'),
+            hovered:el.matches(':hover'), glyph:icon.content, glyphSize:icon.fontSize,
+            glyphWeight:icon.fontWeight, glyphFamily:icon.fontFamily };
+        });
+        const green = 'rgb(40, 172, 95)', white = 'rgb(255, 255, 255)';
+        await page.mouse.move(0, 0);
+        const normal = await zoomState();
+        assert.ok(normal.background===green && normal.color===white && normal.border===green &&
+          normal.opacity==='1' && normal.radius==='50%' &&
+          normal.glyph!=='none' && normal.glyphSize==='20px' && normal.glyphWeight==='400' &&
+          /Font Awesome/.test(normal.glyphFamily),JSON.stringify({engineName,width,normal}));
+        assert.ok(normal.duration.split(',').every(v=>parseFloat(v)===0),JSON.stringify(normal));
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const motion = await zoomState();
+        assert.ok(motion.duration.split(',').every(v=>Math.abs(parseFloat(v)-0.3)<0.001) &&
+          motion.properties.includes('background-color') && motion.properties.includes('color'),JSON.stringify(motion));
+        await button.hover();
+        const handle = await button.elementHandle();
+        const waitPalette = (bg,fg) => page.waitForFunction(({el,bg,fg})=>{
+          const s=getComputedStyle(el);
+          return s.backgroundColor===bg && s.color===fg;
+        },{el:handle,bg,fg},{timeout:5000});
+        await waitPalette(white,green);
+        const hover = await zoomState();
+        assert.ok(hover.hovered && hover.border===green && hover.opacity==='1',JSON.stringify(hover));
+        if (width===375 || width===1380) await button.screenshot({path:'form-qa-results/gallery-zoom-hover-'+engineName+'-'+width+'.png'});
+        await page.mouse.move(0,0);
+        await waitPalette(green,white);
         await button.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await waitPalette(white,green);
+        const focus = await zoomState();
+        assert.ok(focus.focused && focus.focusVisible && focus.outline==='solid' &&
+          focus.outlineWidth==='2px' && focus.outlineColor==='rgb(236, 107, 97)',JSON.stringify({engineName,width,focus}));
+        if (width===375 || width===1380) await button.locator('xpath=..').screenshot({path:'form-qa-results/gallery-zoom-focus-'+engineName+'-'+width+'.png',
+          style:'#global_header { visibility: hidden !important; }'});
+        await page.emulateMedia({reducedMotion:'reduce'});
+        const reduced = await zoomState();
+        assert.ok(reduced.duration.split(',').every(v=>parseFloat(v)===0),JSON.stringify(reduced));
+        await handle.dispose();
+        console.log(JSON.stringify({galleryZoomState:'PASS',engine:engineName,width,normal,motion,hover,focus,reducedDuration:reduced.duration}));
         assert.equal(await button.evaluate(el => el === document.activeElement), true);
         await page.keyboard.press('Enter');
         const overlay = page.locator('.wp-lightbox-overlay.active');
