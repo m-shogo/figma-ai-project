@@ -26,6 +26,7 @@
       <span class="text">menu</span>
     </button>
     <nav id="global_navigation" class="global_navigation" aria-label="グローバルナビゲーション" itemscope itemtype="https://schema.org/SiteNavigationElement">
+      <?php get_template_part('template-parts/_header-cta'); ?>
       <div class="gn_menu">
         <div class="gn_menu-pc">
           <?php

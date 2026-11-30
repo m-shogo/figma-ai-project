@@ -106,8 +106,8 @@ test('Footer uses Figma-approved PC/SP bilingual brand statement without substit
   assert.match(footer, /<p class="gf_brandStatement-en" lang="en">LEARN IN JAPANESE\.<br>CONNECT WITH JAPAN\.<\/p>/);
   assert.match(footer, /土曜日、日本とつながる学びの時間/);
   assert.doesNotMatch(footer, /figma\.com\/api\/mcp\/asset/);
-  assert.match(css, /\.gf_brandStatement-en\s*\{[\s\S]*?font-family: 'Roboto Condensed'/);
-  assert.match(css, /\.gf_brandStatement-ja\s*\{[\s\S]*?font-family: 'Zen Kaku Gothic New'/);
+  assert.match(css, /\.gf_brandStatement-en\s*\{[\s\S]*?font-family: var\(--font-jwsnj-en-condensed\)/);
+  assert.match(css, /\.gf_brandStatement-ja\s*\{[\s\S]*?font-family: var\(--font-jwsnj-ja\)/);
   assert.match(css, /font-size: calc\(46 \* var\(--to-rem-func\)\)/);
   assert.match(css, /font-size: calc\(15 \* var\(--to-rem-func\)\)/);
 });
