@@ -83,12 +83,17 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                 link.top >= outer.top - 1 && link.bottom <= outer.bottom + 1 &&
                 [en, ja].every(node => node.scrollWidth <= node.clientWidth + 1) &&
                 (desktop || link.right <= control.left + 1),
-              desktop
+              desktop,
+              boxes: Object.fromEntries(Object.entries({ outer, link, image, box, a, b, control }).map(([key, rect]) => [key, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }])),
+              textWidths: [en, ja].map(node => ({ scroll: node.scrollWidth, client: node.clientWidth }))
             };
           });
           const near = (a, b) => Math.abs(a - b) <= 1;
           assert.deepEqual(metrics.sizes, width >= 1080 ? ['12px', '20px'] : ['10px', '15px']);
           assert.deepEqual(metrics.natural, [60, 57]);
+          if (!metrics.fits) {
+            await page.screenshot({ path: 'form-qa-results/header-bilingual-' + engineName + '-' + width + '-failure.png' });
+          }
           assert.ok(near(metrics.markWidth, metrics.desktop ? 60 : 46) && near(metrics.gap, metrics.desktop ? 12 : 8) &&
             metrics.ordered && metrics.fits, JSON.stringify({ width, label, metrics }));
           if (label === specimens[0] && (width === 375 || width === 1380)) {

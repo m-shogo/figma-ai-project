@@ -1139,16 +1139,21 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    report.push({name, width, footer});
  }
   // Footer identity Figma 114:487 / 279:2769; existing site-name owner, exact saved mark.
+  // The markup is rendered by the actual template with explicit isolated WP stubs.
+  const footerTemplate = resolve(root, 'template-parts/_footer.php');
+  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function wp_date($f){return "2026";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
+  const footerMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校 学校案内'], {encoding:'utf8'});
   for (const width of [320, 375, 768, 1080, 1380]) {
     await page.setViewportSize({width, height: 900});
-    const footerLogo = await page.evaluate(async () => {
-      const fixture = document.createElement('footer');
-      fixture.className = 'global_footer';
-      fixture.innerHTML = '<div class="gf_details global_inner"><div class="gf_information"><p class="gf_logo"><a href="#end"><img src="/images/common/img_njws-logo.svg" width="51" height="48" alt=""><span>ニュージャージー補習授業校 学校案内</span></a></p></div><div class="gf_links-wrap">Menu fixture</div></div>';
-      document.body.append(fixture);
-      const img = fixture.querySelector('img');
+    const footerLogo = await page.evaluate(async markup => {
+      const host = document.createElement('div');
+      host.id = 'footer-contact-qa';
+      host.innerHTML = markup;
+      document.body.append(host);
+      const fixture = host.querySelector('.global_footer');
+      const img = fixture.querySelector('.gf_logo img');
       await img.decode();
-      const name = fixture.querySelector('.gf_logo span');
+      const name = fixture.querySelector('.gf_logo-name');
       const style = getComputedStyle(name);
       const box = name.getBoundingClientRect();
       const logo = fixture.querySelector('.gf_logo').getBoundingClientRect();
@@ -1165,15 +1170,56 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
         fits: logo.left >= parent.left - 1 && logo.right <= parent.right + 1 &&
           rects.every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1)
       };
-      fixture.remove();
+      const information = fixture.querySelector('.gf_information');
+      const identity = fixture.querySelector('.gf_identity');
+      const contact = fixture.querySelector('.gf_contact');
+      const english = fixture.querySelector('.gf_logo-en');
+      const sns = fixture.querySelector('.gf_sns');
+      const snsLink = sns.querySelector('a');
+      const phone = fixture.querySelector('.gf_contact-phone');
+      const icon = sns.querySelector('.gf_sns-icon');
+      const iconStyle = getComputedStyle(icon, '::before');
+      const phoneStyle = getComputedStyle(phone, '::before');
+      const phoneFaces = await document.fonts.load('900 13px "Font Awesome 6 Pro"', String.fromCodePoint(0xf095));
+      const brandFaces = await document.fonts.load('400 12px "Font Awesome 6 Brands"', String.fromCodePoint(0xf16d));
+      const fits = node => {
+        const r = node.getBoundingClientRect();
+        const p = information.getBoundingClientRect();
+        return r.left >= p.left - 1 && r.right <= p.right + 1 && node.scrollWidth <= node.clientWidth + 1;
+      };
+      data.contact = {
+        englishFont: getComputedStyle(english).fontSize,
+        contactFont: getComputedStyle(contact).fontSize,
+        phoneGlyph: phoneStyle.content, brandGlyph: iconStyle.content,
+        loaded: phoneFaces.length > 0 && brandFaces.length > 0 && [...phoneFaces, ...brandFaces].every(f => f.status === 'loaded'),
+        identityGap: contact.getBoundingClientRect().top - logo.bottom,
+        snsGap: sns.getBoundingClientRect().top - identity.getBoundingClientRect().bottom,
+        iconSize: [snsLink.getBoundingClientRect().width, snsLink.getBoundingClientRect().height],
+        fits: [identity, contact, sns].every(fits),
+        href: snsLink.getAttribute('href'),
+        interactive: snsLink.matches('[href],[tabindex],[role]')
+      };
+      snsLink.focus();
+      data.contact.focused = document.activeElement === snsLink;
       return data;
-    });
+    }, footerMarkup);
     assert.deepEqual([footerLogo.size, footerLogo.weight, footerLogo.lineHeight], ['18px', '500', '27px']);
     assert.match(footerLogo.family, /Zen Kaku Gothic New/);
     assert.deepEqual(footerLogo.natural, [51, 48]);
     assert.ok(Math.abs(footerLogo.displayed[0] - 51) <= 0.1 && Math.abs(footerLogo.displayed[1] - 48) <= 0.1);
     assert.ok(Math.abs(footerLogo.gap - 12) <= 0.1 && footerLogo.fits, JSON.stringify(footerLogo));
     if (width === 320) assert.ok(footerLogo.lines >= 2);
+    const contact = footerLogo.contact;
+    assert.deepEqual([contact.englishFont, contact.contactFont], ['12px', '13px']);
+    assert.ok(contact.loaded && contact.phoneGlyph.includes(String.fromCodePoint(0xf095)) &&
+      contact.brandGlyph.includes(String.fromCodePoint(0xf16d)), JSON.stringify(contact));
+    assert.ok(contact.fits && Math.abs(contact.identityGap - 20) <= 1 && Math.abs(contact.snsGap - 24) <= 1, JSON.stringify(contact));
+    assert.ok(contact.iconSize.every(n => Math.abs(n - 32) <= 1), JSON.stringify(contact));
+    assert.equal(contact.href, null);
+    assert.equal(contact.interactive, false);
+    assert.equal(contact.focused, false);
+    if (width === 375 || width === 1380) await page.locator('#footer-contact-qa .gf_information').screenshot({path:out+'/footer-contact-'+name+'-'+width+'.png'});
+    await page.locator('#footer-contact-qa').evaluate(el => el.remove());
     report.push({name, width, footerLogo});
   }
 

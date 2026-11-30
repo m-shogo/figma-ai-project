@@ -11,7 +11,8 @@
   .gh_inner {
     display: flex;
     align-items: center;
-    padding-inline: calc(16 * var(--to-rem-func));
+    /* The absolute hamburger already owns the end edge; reserve its width once. */
+    padding-inline: calc(16 * var(--to-rem-func)) var(--header-height-SP);
     height: inherit;
     gap: calc(40 * var(--to-rem-func));
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
@@ -22,7 +23,7 @@
     flex-shrink: 1;
     min-width: 0;
     width: auto;
-    max-width: calc(100% - var(--header-height-SP));
+    max-width: 100%;
     a {
       display: flex;
       align-items: center;
@@ -54,6 +55,7 @@
     }
     .gh_logo-copy {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       min-width: 0;
       overflow-wrap: anywhere;
     }
