@@ -123,6 +123,66 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     }
     await waitState(false);
     assert.equal(await wrapper.evaluate(el => el.inert), true);
+    // Figma PC603:2939: test the real WP markup in both rendered-menu and
+    // no-rendered-secondary DOM states. Detach/restore only the isolated QA DOM;
+    // this does not edit the database or claim actual WP unassignment coverage.
+    const secondary = nav.locator('.gn_subMenu');
+    const hasSecondary = await secondary.evaluate(el => el.children.length > 0);
+    const preserved = await secondary.evaluateHandle(el => {
+      const fragment = document.createDocumentFragment();
+      while (el.firstChild) fragment.append(el.firstChild);
+      return fragment;
+    });
+    const headerGeometry = () => page.evaluate(() => {
+      const header = document.querySelector('#global_header');
+      const nav = header.querySelector('nav');
+      const rect = node => {
+        const r = node.getBoundingClientRect();
+        return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};
+      };
+      const outer = rect(header);
+      const logo = rect(header.querySelector('.gh_logo'));
+      const menu = rect(nav.querySelector('.gn_menu'));
+      const cta = rect(nav.querySelector('.gn_cta'));
+      const flyout = nav.querySelector('.gn_menu-pc .gnl_wrapper-02');
+      const visibleLinks = [...nav.querySelectorAll('.gn_menu-pc .gnl_link-02')].filter(n=>n.getClientRects().length);
+      return {outer,logo,menu,cta,wrapperPadding:parseFloat(getComputedStyle(document.querySelector('.global_wrapper')).paddingTop),
+        flyoutTop:parseFloat(getComputedStyle(flyout).top),
+        secondaryDisplay:getComputedStyle(nav.querySelector('.gn_subMenu')).display,
+        menuFits:visibleLinks.every(n=>{const r=rect(n);return r.top>=outer.top-1&&r.bottom<=outer.bottom+1&&r.left>=logo.right-1&&r.right<=cta.left+1;})};
+    });
+    try {
+      for (const width of [1080,1380]) {
+        await page.setViewportSize({width,height:900});
+        await waitState(false,true);
+        await page.evaluate(()=>document.fonts.ready);
+        const m=await headerGeometry();
+        await page.locator('#global_header').screenshot({path:'form-qa-results/header-single-row-'+engineName+'-'+width+'.png'});
+        const near=(a,b)=>Math.abs(a-b)<=1;
+        assert.ok(near(m.outer.height,90)&&near(m.wrapperPadding,90)&&near(m.flyoutTop,90)&&
+          near(m.cta.height,90)&&near(m.cta.top,m.outer.top)&&near(m.cta.bottom,m.outer.bottom)&&
+          m.secondaryDisplay==='none'&&m.logo.top>=m.outer.top-1&&m.logo.bottom<=m.outer.bottom+1&&
+          m.logo.right<=m.menu.left+1&&m.menu.right<=m.cta.left+1&&m.menuFits,JSON.stringify({width,m}));
+        console.log(JSON.stringify({engine:engineName,width,headerSingleRow:'PASS',m}));
+      }
+      await page.setViewportSize({width:1079,height:900});
+      await waitState(false);
+      const mobile=await headerGeometry();
+      assert.ok(Math.abs(mobile.outer.height-60)<=1&&Math.abs(mobile.wrapperPadding-60)<=1,JSON.stringify(mobile));
+    } finally {
+      await secondary.evaluate((el, fragment)=>el.append(fragment),preserved);
+      await preserved.dispose();
+    }
+    await page.setViewportSize({width:1380,height:900});
+    await waitState(false,true);
+    const restored=await headerGeometry();
+    assert.ok(Math.abs(restored.outer.height-(hasSecondary?120:90))<=1&&
+      Math.abs(restored.wrapperPadding-restored.outer.height)<=1&&
+      Math.abs(restored.flyoutTop-restored.outer.height)<=1,JSON.stringify({hasSecondary,restored}));
+    await page.locator('#global_header').screenshot({path:'form-qa-results/header-restored-'+engineName+'.png'});
+    console.log(JSON.stringify({engine:engineName,headerSecondaryRestore:'PASS',hasSecondary,restored}));
+    await page.setViewportSize({width:375,height:900});
+    await waitState(false);
     // Real registered-menu output: CTA is a distinct fixed presentation, not a new CMS owner.
     const cta = nav.locator('.gn_cta');
     for (const width of [320, 375, 768, 1080, 1380]) {
