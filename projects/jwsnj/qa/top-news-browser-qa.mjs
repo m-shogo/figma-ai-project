@@ -317,6 +317,94 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             style:'#global_header { visibility: hidden !important; }'});
         }
         console.log(JSON.stringify({ topFixedRealWP:'PASS',engine:engineName,width }));
+
+        // The normal TOP must not acquire dummy cards. Opt in only on the
+        // marked disposable front page through the QA-only MU plugin.
+        assert.equal(await page.locator('.jwsnj_topAbout [data-about-cards]').count(),0);
+        const aboutUrl = new URL(base.href);
+        aboutUrl.searchParams.set('jwsnj_about_qa','1');
+        assert.equal((await page.goto(aboutUrl.href,{waitUntil:'load'})).status(),200);
+        await page.evaluate(() => document.fonts.ready);
+        const about = page.locator('main.global_contents > .jwsnj_topAbout');
+        assert.equal(await about.count(),1);
+        const cards = about.locator('[data-about-card]');
+        const buttons = cards.locator('[data-about-select]');
+        assert.equal(await cards.count(),4);
+        await page.waitForFunction(() => [...document.querySelectorAll('.jwsnj_topAbout [data-about-select]')].every(button=>!button.disabled));
+        await about.locator('img').evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode();})));
+        const measureAbout = () => about.evaluate(el => {
+          const rect = node => {const r=node.getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};
+          const fits = node => node.scrollWidth<=node.clientWidth+1;
+          const map=el.querySelector('.jwsnj_topAbout_map'),shape=map.querySelector('.jwsnj_topAbout_shape');
+          const copy=el.querySelector('.jwsnj_topAbout_copy'),list=el.querySelector('[data-about-cards]');
+          const next=el.nextElementSibling;
+          return {desktop:matchMedia('(min-width: 67.5rem)').matches,section:rect(el),main:rect(el.parentElement),copy:rect(copy),
+            map:rect(map),mapPosition:getComputedStyle(map).position,shape:rect(shape),
+            assets:[...el.querySelectorAll('img')].map(img=>({path:new URL(img.currentSrc).pathname,natural:[img.naturalWidth,img.naturalHeight]})),
+            docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,copyFits:fits(copy),
+            nextTop:next?rect(next).y:null,list:rect(list),leadFont:getComputedStyle(copy.querySelector('.jwsnj_topAbout_lead')).fontSize,
+            cards:[...list.children].map(li=>{
+              const button=li.querySelector('button'),photo=li.querySelector('.jwsnj_topAbout_cardPhoto'),img=photo.querySelector('img');
+              const style=getComputedStyle(img),p=getComputedStyle(photo),label=li.querySelector('.jwsnj_topAbout_cardLabel');
+              const w=parseFloat(p.width),h=parseFloat(p.height),iw=parseFloat(style.width),ih=parseFloat(style.height);
+              return {box:rect(li),title:label.firstElementChild.textContent,fit:style.objectFit,overflow:p.overflow,
+                source:new URL(img.currentSrc).pathname,natural:[img.naturalWidth,img.naturalHeight],crop:[w/iw,h/ih,-parseFloat(style.left)/iw,-parseFloat(style.top)/ih],
+                photoRatio:w/h,transform:getComputedStyle(li).transform,z:getComputedStyle(li).zIndex,
+                arrow:label.lastElementChild.offsetWidth,fits:fits(button)&&fits(label),pressed:button.getAttribute('aria-pressed')};
+            })};
+        });
+        const aboutData=await measureAbout();
+        console.log(JSON.stringify({topAboutRealWP:'MEASURED',engine:engineName,width,aboutData}));
+        assert.ok(aboutData.docFits&&aboutData.copyFits&&aboutData.assets.length===8&&aboutData.assets.every(asset=>asset.natural.every(n=>n>0)),JSON.stringify(aboutData));
+        assert.equal(aboutData.mapPosition,'absolute');
+        assert.equal(aboutData.leadFont,aboutData.desktop?'32px':'28px');
+        assert.ok(near(aboutData.shape.width/aboutData.shape.height,280/534,0.015));
+        assert.deepEqual(aboutData.cards.map(card=>card.title),['学校概要','教育環境','教育内容','交通アクセス']);
+        const expectedCrops=[
+          {file:'img_about-overview.webp',natural:[1080,720],sp:[0.341071874,0.356105953,0.205410421,0.213987723],pc:[0.341071874,0.624965966,0.205630675,0.213899478]},
+          {file:'img_mv-05.webp',natural:[2149,1399],sp:[0.401275873,0.418963701,0.208340928,0.331894428],pc:[0.401275873,0.735281289,0.208340928,0.132034898]},
+          {file:'img_about-education.webp',natural:[1080,810],sp:[0.426490813,0.445290148,0.173350468,0.435207635],pc:[0.3,0.549707592,0.256000042,0.252384633]},
+          {file:'img_mv-06.webp',natural:[1280,960],sp:[0.505867004,0.528165102,0.121582814,0.161367178],pc:[0.401275873,0.735281289,0.056264307,0]}
+        ];
+        for(const [i,card] of aboutData.cards.entries()) {
+          const expected=expectedCrops[i],crop=aboutData.desktop?expected.pc:expected.sp;
+          assert.ok(card.source.endsWith('/images/top/'+expected.file),JSON.stringify(card));
+          assert.deepEqual(card.natural,expected.natural);
+          assert.ok(card.fit==='fill'&&card.overflow==='hidden'&&card.fits&&card.pressed==='false'&&near(card.arrow,24),JSON.stringify(card));
+          assert.ok(card.crop.every((value,index)=>near(value,crop[index],0.002)),JSON.stringify({card,crop}));
+          assert.ok(near(card.photoRatio,aboutData.desktop?280/351:260/186,0.02),JSON.stringify(card));
+          assert.ok(card.box.x>=aboutData.main.x-2&&card.box.right<=aboutData.main.right+2,JSON.stringify(card));
+        }
+        if(aboutData.desktop) {
+          assert.ok(aboutData.cards[0].transform!=='none'&&aboutData.cards[2].transform!=='none');
+          assert.ok(aboutData.cards[0].box.right>aboutData.cards[1].box.x&&aboutData.cards[2].box.right>aboutData.cards[3].box.x);
+        } else {
+          for(let i=1;i<4;i++) assert.ok(near(aboutData.cards[i].box.y-aboutData.cards[i-1].box.bottom,20,2));
+        }
+        // The rotated cards must not collide with the following actual section.
+        assert.ok(aboutData.nextTop!==null&&aboutData.cards.every(card=>card.box.bottom<=aboutData.nextTop+1),JSON.stringify(aboutData));
+        if(width===375||width===1380) {
+          await about.screenshot({path:'form-qa-results/top-about-wp-'+engineName+'-'+width+'.png',
+            style:'#global_header { visibility: hidden !important; }'});
+          await page.screenshot({path:'form-qa-results/top-about-wp-page-'+engineName+'-'+width+'.png',fullPage:true,
+            style:'#global_header { visibility: hidden !important; }'});
+        }
+        const pressed = () => buttons.evaluateAll(items=>items.map(button=>button.getAttribute('aria-pressed')));
+        await buttons.first().focus();
+        await page.keyboard.press('Space');
+        assert.deepEqual(await pressed(),['true','false','false','false']);
+        await page.keyboard.press('Tab');
+        assert.ok(await buttons.nth(1).evaluate(button=>button===document.activeElement));
+        await page.keyboard.press('Enter');
+        assert.deepEqual(await pressed(),['false','true','false','false']);
+        // Real pointer activation; no forced click or injected initializer.
+        await buttons.nth(2).click();
+        assert.deepEqual(await pressed(),['false','false','true','false']);
+        assert.ok(await buttons.nth(2).evaluate(button=>getComputedStyle(button.closest('li')).zIndex==='5'||getComputedStyle(button.closest('li')).zIndex==='6'));
+        const normal=await page.goto(base.href,{waitUntil:'load'});
+        assert.equal(normal.status(),200);
+        assert.equal(await page.locator('.jwsnj_topAbout [data-about-cards]').count(),0);
+        console.log(JSON.stringify({topAboutRealWP:'PASS',engine:engineName,width}));
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         failures.push({ engine: engineName, width, message: String(error) });
