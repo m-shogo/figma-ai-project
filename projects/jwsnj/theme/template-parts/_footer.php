@@ -4,7 +4,7 @@
     <img class="gf_brandStatement-left is-sp" src="<?php echo esc_url(get_template_directory_uri() . '/images/common/footer/img_footer-left-sp.svg'); ?>" alt="" width="155" height="82" decoding="async">
     <img class="gf_brandStatement-left is-pc" src="<?php echo esc_url(get_template_directory_uri() . '/images/common/footer/img_footer-left.svg'); ?>" alt="" width="408" height="100" decoding="async">
     <div class="gf_brandStatement-copy">
-      <p class="gf_brandStatement-en">LEARN IN JAPANESE.<br>CONNECT WITH JAPAN.</p>
+      <p class="gf_brandStatement-en" lang="en">LEARN IN JAPANESE.<br>CONNECT WITH JAPAN.</p>
       <p class="gf_brandStatement-ja">土曜日、日本とつながる学びの時間</p>
     </div>
     <span class="gf_brandStatement-right is-sp" aria-hidden="true">

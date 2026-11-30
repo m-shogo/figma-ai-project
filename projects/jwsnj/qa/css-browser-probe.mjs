@@ -1153,7 +1153,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       document.body.append(host);
       const fixture = host.querySelector('.global_footer');
       const img = fixture.querySelector('.gf_logo img');
+      // Load every used local face before taking a single geometry snapshot.
       await img.decode();
+      const phoneFaces = await document.fonts.load('900 13px "Font Awesome 6 Pro"', String.fromCodePoint(0xf095));
+      const brandFaces = await document.fonts.load('400 12px "Font Awesome 6 Brands"', String.fromCodePoint(0xf16d));
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const name = fixture.querySelector('.gf_logo-name');
       const style = getComputedStyle(name);
       const box = name.getBoundingClientRect();
@@ -1181,8 +1186,6 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       const icon = sns.querySelector('.gf_sns-icon');
       const iconStyle = getComputedStyle(icon, '::before');
       const phoneStyle = getComputedStyle(phone, '::before');
-      const phoneFaces = await document.fonts.load('900 13px "Font Awesome 6 Pro"', String.fromCodePoint(0xf095));
-      const brandFaces = await document.fonts.load('400 12px "Font Awesome 6 Brands"', String.fromCodePoint(0xf16d));
       const fits = node => {
         const r = node.getBoundingClientRect();
         const p = information.getBoundingClientRect();
@@ -1194,6 +1197,9 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
         phoneGlyph: phoneStyle.content, brandGlyph: iconStyle.content,
         loaded: phoneFaces.length > 0 && brandFaces.length > 0 && [...phoneFaces, ...brandFaces].every(f => f.status === 'loaded'),
         identityGap: contact.getBoundingClientRect().top - logo.bottom,
+        geometry: {logoBottom:logo.bottom, contactTop:contact.getBoundingClientRect().top,
+          identityGapCSS:getComputedStyle(identity).rowGap, scrollY:window.scrollY,
+          fontsStatus:document.fonts.status},
         snsGap: sns.getBoundingClientRect().top - identity.getBoundingClientRect().bottom,
         iconSize: [snsLink.getBoundingClientRect().width, snsLink.getBoundingClientRect().height],
         fits: [identity, contact, sns].every(fits),
@@ -1214,7 +1220,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     assert.deepEqual([contact.englishFont, contact.contactFont], ['12px', '13px']);
     assert.ok(contact.loaded && contact.phoneGlyph.includes(String.fromCodePoint(0xf095)) &&
       contact.brandGlyph.includes(String.fromCodePoint(0xf16d)), JSON.stringify(contact));
-    assert.ok(contact.fits && Math.abs(contact.identityGap - 20) <= 1 && Math.abs(contact.snsGap - 24) <= 1, JSON.stringify(contact));
+    if (!contact.fits || Math.abs(contact.identityGap - 20) > 1 || Math.abs(contact.snsGap - 24) > 1) {
+      await page.locator('#footer-contact-qa .gf_information').screenshot({path:out+'/footer-contact-'+name+'-'+width+'-failure.png'});
+    }
+    assert.ok(contact.fits && Math.abs(contact.identityGap - 20) <= 1 && Math.abs(contact.snsGap - 24) <= 1, JSON.stringify({name,width,contact}));
     assert.ok(contact.iconSize.every(n => Math.abs(n - 32) <= 1), JSON.stringify(contact));
     assert.equal(contact.href, null);
     assert.equal(contact.interactive, false);
@@ -1303,6 +1312,151 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
     }
     await host.evaluate(el => el.remove());
     report.push({name, width, footerLogo, footerBottom: bottom, privacyStates});
+  }
+
+  // Figma PC221:335 / SP506:1632: actual PHP artwork and text, not empty boxes.
+  for (const width of [320, 375, 768, 1079, 1080, 1380, 1600]) {
+    await page.setViewportSize({width, height:900});
+    const host = await page.evaluateHandle(markup => {
+      const el = document.createElement('div');
+      el.id = 'footer-brand-art-qa';
+      el.innerHTML = markup;
+      document.body.append(el);
+      return el;
+    }, linkedFooterMarkup);
+    try {
+      await page.evaluate(() => document.fonts.ready);
+      const brand = await host.evaluate(async el => {
+        const section = el.querySelector('.gf_brandStatement');
+        const copy = section.querySelector('.gf_brandStatement-copy');
+        const en = copy.querySelector('.gf_brandStatement-en');
+        const ja = copy.querySelector('.gf_brandStatement-ja');
+        const desktop = matchMedia('(min-width:67.5rem)').matches;
+        const variant = desktop ? '.is-pc' : '.is-sp';
+        const left = section.querySelector('.gf_brandStatement-left' + variant);
+        const right = section.querySelector('.gf_brandStatement-right' + variant);
+        const rect = node => {
+          const r = node.getBoundingClientRect();
+          return {x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom};
+        };
+        const inside = (a,b) => a.x >= b.x-1 && a.y >= b.y-1 && a.right <= b.right+1 && a.bottom <= b.bottom+1;
+        const images = [];
+        for (const img of [left, ...right.querySelectorAll('img')]) {
+          await img.decode();
+          const box = rect(img);
+          images.push({file:img.getAttribute('src').split('/').pop(), natural:[img.naturalWidth,img.naturalHeight], box,
+            alt:img.getAttribute('alt'), inside:inside(box, img === left ? rect(section) : rect(right))});
+        }
+        const text = [en,ja].map(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const box = rect(node);
+          const lines = [...range.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+          return {value:node.textContent, lang:node.getAttribute('lang'), family:getComputedStyle(node).fontFamily, size:parseFloat(getComputedStyle(node).fontSize),
+            lines:lines.length, fits:lines.every(r=>inside({x:r.x,y:r.y,right:r.right,bottom:r.bottom},box))};
+        });
+        const s = rect(section), c = rect(copy), l = rect(left), r = rect(right);
+        const extensions = ['::before','::after'].map(pseudo => {
+          const style = getComputedStyle(section,pseudo);
+          return {content:style.content,width:style.width,top:style.top,height:style.height};
+        });
+        return {desktop,section:s,copy:c,left:l,right:r,images,text,extensions,
+          hidden:[...section.querySelectorAll(desktop?'.is-sp':'.is-pc')].every(n=>n.getClientRects().length===0),
+          fits:[c,l,r].every(box=>inside(box,s)),
+          ordered:desktop ? l.right <= c.x+1 && c.right <= r.x+1 : c.bottom <= l.y+1 && c.bottom <= r.y+1};
+      });
+      const desktop = width >= 1080;
+      const suffix = desktop ? '' : '-sp';
+      assert.equal(brand.desktop,desktop);
+      assert.deepEqual(brand.images.map(i=>i.file),['img_footer-left','img_footer-line','img_student-01','img_puzzle-02'].map(n=>n+suffix+'.svg'));
+      assert.ok(brand.hidden && brand.fits && brand.ordered && brand.images.every(i=>i.alt==='' && i.inside &&
+        i.natural.every(n=>n>0) && i.box.width>0 && i.box.height>0),JSON.stringify(brand));
+      assert.equal(brand.text[0].lang,'en');
+      assert.match(brand.text[0].family,/Roboto Condensed.*local Roboto/);
+      assert.match(brand.text[1].family,/Zen Kaku Gothic New.*local Noto Sans JP/);
+      assert.equal(brand.text[1].size,desktop?15:13);
+      assert.ok(brand.text.every(t=>t.fits),JSON.stringify(brand));
+      assert.ok(brand.text[0].size >= 22 && brand.text[0].size <= (desktop?46:28),JSON.stringify(brand));
+      if (desktop) {
+        assert.ok(Math.abs(brand.copy.width-500)<=1 && Math.abs(brand.copy.x-brand.left.right-32)<=1 &&
+          Math.abs(brand.right.x-brand.copy.right-32)<=1,JSON.stringify(brand));
+      }
+      if (width === 1600) {
+        assert.ok(Math.abs(brand.left.width-408)<=1 && Math.abs(brand.right.width-408)<=1,JSON.stringify(brand));
+        assert.ok(brand.extensions.every(e=>e.content!=='none' && parseFloat(e.width)>0 && parseFloat(e.height)===1),JSON.stringify(brand));
+      }
+      if ([375,1380,1600].includes(width)) {
+        await page.locator('#footer-brand-art-qa .gf_brandStatement').screenshot({path:out+'/footer-brand-art-'+name+'-'+width+'.png'});
+      }
+      report.push({name,width,footerBrandArt:brand});
+      console.log(JSON.stringify({name,width,footerBrandArt:'PASS',brand}));
+    } finally {
+      await host.evaluate(el=>el.remove());
+      await host.dispose();
+    }
+  }
+
+  // Separate connected-font check. Keep the main CSS probe offline and deterministic.
+  // The URL is the existing approved WordPress enqueue, not a new font dependency.
+  const fontPage = await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
+  try {
+    await fontPage.goto(url);
+    const fontSource = readFileSync(resolve(root,'inc/front.php'),'utf8').match(/https:\/\/fonts\.googleapis\.com\/css2\?family=Roboto\+Condensed[^']+/)?.[0];
+    assert.ok(fontSource,'approved WordPress font enqueue missing');
+    const fontStatus = await fontPage.evaluate(async ({source,markup}) => {
+      const host = document.createElement('div');
+      host.id = 'footer-font-qa';
+      host.innerHTML = markup;
+      document.body.append(host);
+      const timeout = (promise, ms) => new Promise(resolve => {
+        const timer = setTimeout(()=>resolve({status:'DEFERRED_FONT_NETWORK',reason:'deadline'}),ms);
+        promise.then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);resolve({status:'DEFERRED_FONT_NETWORK',reason:String(error)});});
+      });
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = source;
+      const stylesheet = await timeout(new Promise((resolve,reject)=>{
+        link.onload=()=>resolve({status:'loaded'});
+        link.onerror=()=>reject(Error('approved stylesheet failed to load'));
+        document.head.append(link);
+      }),10000);
+      if (stylesheet.status !== 'loaded') { link.remove(); return stylesheet; }
+      return timeout(Promise.all([
+        document.fonts.load('500 46px "Roboto Condensed"','LEARN IN JAPANESE. CONNECT WITH JAPAN.'),
+        document.fonts.load('700 15px "Zen Kaku Gothic New"','土曜日、日本とつながる学びの時間')
+      ]).then(groups=>{
+        const faces=groups.map(group=>group.map(face=>({family:face.family,status:face.status})));
+        return {status:groups.every(group=>group.length>0&&group.every(face=>face.status==='loaded'))?'loaded':'DEFERRED_FONT_NETWORK',faces};
+      }),10000);
+    },{source:fontSource,markup:linkedFooterMarkup});
+    console.log(JSON.stringify({name,footerOfficialFont:fontStatus}));
+    report.push({name,footerOfficialFont:fontStatus});
+    if (fontStatus.status==='loaded') {
+      for (const width of [375,1380]) {
+        await fontPage.setViewportSize({width,height:900});
+        const metric=await fontPage.locator('#footer-font-qa .gf_brandStatement-en').evaluate(el=>{
+          const range=document.createRange();
+          range.selectNodeContents(el);
+          const box=el.getBoundingClientRect();
+          const lines=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+          const s=getComputedStyle(el);
+          const canvas=document.createElement('canvas');
+          const ctx=canvas.getContext('2d');
+          ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
+          const text=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent.trim());
+          const widths=text.map(t=>ctx.measureText(t).width+parseFloat(s.letterSpacing)*t.length);
+          return {lines:lines.length, fits:lines.every(r=>r.left>=box.left-1&&r.right<=box.right+1),size:s.fontSize,
+            family:s.fontFamily, copyWidth:box.width, intrinsicWidths:widths, tracking:s.letterSpacing};
+        });
+        await fontPage.locator('#footer-font-qa .gf_brandStatement').screenshot({path:out+'/footer-official-font-'+name+'-'+width+'.png'});
+        assert.ok(metric.lines===2&&metric.fits,JSON.stringify({name,width,metric}));
+        assert.ok(Math.abs(parseFloat(metric.size)-(width===1380?46:28))<=0.1,JSON.stringify(metric));
+        report.push({name,width,footerOfficialFontGeometry:metric});
+        console.log(JSON.stringify({name,width,footerOfficialFontGeometry:'PASS',metric}));
+      }
+    }
+  } finally {
+    await fontPage.close();
   }
 
   // Figma PC344:917/SP442:2775 — use actual Theme opt-in Group/Columns rules.
