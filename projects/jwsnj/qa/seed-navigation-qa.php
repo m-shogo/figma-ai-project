@@ -12,10 +12,10 @@ $locations = get_theme_mod('nav_menu_locations', []);
 foreach (['global-nav', 'sp-nav', 'sub-nav', 'footer-nav'] as $location) {
   $menu = wp_create_nav_menu('Navigation QA ' . $location);
   if (is_wp_error($menu)) throw new RuntimeException($menu->get_error_message());
-  $add = function ($title, $parent = 0) use ($menu, $page) {
+  $add = function ($title, $parent = 0, $target = null) use ($menu, $page) {
     $id = wp_update_nav_menu_item($menu, 0, [
       'menu-item-title' => $title,
-      'menu-item-url' => get_permalink($page),
+      'menu-item-url' => get_permalink($target ?? $page),
       'menu-item-type' => 'custom',
       'menu-item-status' => 'publish',
       'menu-item-parent-id' => $parent,
@@ -32,9 +32,15 @@ foreach (['global-nav', 'sp-nav', 'sub-nav', 'footer-nav'] as $location) {
     $add('長い子メニューの折り返し検証 Long label with several extra words and Japanese 日本語と英語が混在する長文のメニュー', $parent);
     $other = $add($location === 'global-nav' ? '学校案内' : '別の親メニュー');
     if ($location === 'global-nav') {
-      // Figma compact PC panel specimen; only the disposable menu uses this data.
+      // Distinct real local pages keep current-menu styling separate from hover.
       foreach (['学校概要', '教育方針', '教育環境', '交通・アクセス'] as $label) {
-        $add($label, $other);
+        $target = wp_insert_post([
+          'post_type' => 'page',
+          'post_status' => 'publish',
+          'post_title' => 'Navigation QA ' . $label,
+        ], true);
+        if (is_wp_error($target) || !$target) throw new RuntimeException('compact fixture page failed');
+        $add($label, $other, $target);
       }
     } else {
       $add('別の親の子メニュー', $other);

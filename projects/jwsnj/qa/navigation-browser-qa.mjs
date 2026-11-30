@@ -234,15 +234,32 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
       assert.ok(cg.assets[0].source.endsWith('/img_flyout-shadow.svg') && cg.assets[1].source.endsWith('/img_flyout-union.svg'));
       assert.ok(cg.rows.every(row => row.font === '13px' && row.weight === '500' &&
         row.padding.every(p => p === '12px') && !row.nowrap && !row.clipped && closeTo(row.rect.width, 200)), JSON.stringify(cg));
+      const compactLinkStyles = () => compactLinks.evaluateAll(links => links.map(link => {
+        const css = getComputedStyle(link);
+        return {
+          color: css.color, background: css.backgroundColor, decoration: css.textDecorationLine,
+          current: link.closest('.gnl_item-03').classList.contains('current-menu-item'),
+          href: link.href
+        };
+      }));
+      const normalStyles = await compactLinkStyles();
+      assert.equal(new Set(normalStyles.map(row => row.href)).size, 4);
+      assert.ok(normalStyles.every(row => !row.current && row.color === 'rgb(51, 51, 51)' &&
+        row.background === 'rgba(0, 0, 0, 0)' && row.decoration === 'none'), JSON.stringify(normalStyles));
       const firstCompactLink = compactLinks.first();
       await firstCompactLink.hover();
       assert.equal(await firstCompactLink.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(242, 242, 242)');
       assert.equal(await firstCompactLink.evaluate(el => getComputedStyle(el).color), 'rgb(40, 172, 95)');
+      const hoverStyles = await compactLinkStyles();
+      assert.ok(hoverStyles.every((row, index) => row.decoration === 'none' &&
+        row.color === (index === 0 ? 'rgb(40, 172, 95)' : 'rgb(51, 51, 51)') &&
+        row.background === (index === 0 ? 'rgb(242, 242, 242)' : 'rgba(0, 0, 0, 0)')), JSON.stringify(hoverStyles));
       assert.ok(await firstCompactLink.evaluate(el => el.contains(document.elementFromPoint(
         el.getBoundingClientRect().left + 20, el.getBoundingClientRect().top + 20))));
       await page.screenshot({ path: 'form-qa-results/nav-' + engineName + '-' + width + '-compact-flyout.png' });
       await page.mouse.move(1, 1);
       await compactTrigger.focus();
+      assert.deepEqual(await compactLinkStyles(), normalStyles);
       await page.keyboard.press('Tab');
       assert.ok(await firstCompactLink.evaluate(el => el === document.activeElement && el.matches(':focus-visible')));
       await page.emulateMedia({ reducedMotion: 'no-preference' });

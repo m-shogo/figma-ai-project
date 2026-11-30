@@ -611,6 +611,7 @@
           font-weight: 500;
           line-height: 1.45;
           letter-spacing: 0.05em;
+          text-decoration: none;
           transition: color var(--transition-duration), background-color var(--transition-duration);
           &:focus-visible {
             color: var(--color-primary);
