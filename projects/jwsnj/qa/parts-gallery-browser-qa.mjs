@@ -626,9 +626,15 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await trigger.tap();
           assert.equal(await trigger.getAttribute('data-qa-trusted-touch'), 'true');
           await overlay.waitFor({ state: 'visible' });
-          const close = overlay.getByRole('button');
-          assert.equal(await close.count(), 1, 'native lightbox must expose its close control');
+          // WP 7.0.2 renders separate close, previous and next buttons.
+          // Select the actual native close class AND exposed button role.
+          const close = overlay.locator('button.wp-lightbox-close-button').and(overlay.getByRole('button'));
+          assert.equal(await close.count(), 1, 'native lightbox must expose exactly one close control');
           await close.waitFor({ state: 'visible' });
+          const controls = await overlay.getByRole('button').evaluateAll(buttons => buttons.map(el => ({
+            className: el.className, label: el.getAttribute('aria-label')
+          })));
+          console.log(JSON.stringify({galleryTouchControls:'MEASURED',engine:engineName,width,index,controls}));
           const expanded = await close.evaluate(el => {
             const r = el.getBoundingClientRect();
             const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -638,6 +644,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.ok(expanded.width > 0 && expanded.height > 0 && expanded.hit && expanded.label, JSON.stringify(expanded));
           if (width === 375) await page.screenshot({ path: 'form-qa-results/gallery-touch-open-' + engineName + '-' + index + '.png' });
           await close.evaluate(el => {
+            delete el.dataset.qaTrustedTouch;
             el.addEventListener('touchstart', event => { el.dataset.qaTrustedTouch = String(event.isTrusted); }, { once: true });
           });
           const closeHandle = await close.elementHandle();
@@ -646,7 +653,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await closeHandle.dispose();
           await overlay.waitFor({ state: 'hidden' });
           await trigger.waitFor({ state: 'visible' });
-          cases.push({ index, before, expanded, closed: true });
+          cases.push({ index, before, expanded, controls, closed: true });
         }
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ galleryTouch: 'PASS', engine: engineName, width, capability, cases }));
