@@ -1,6 +1,6 @@
 # Budokan Implementation Learnings
 
-更新: 2026-11-20
+更新: 2026-12-01
 
 このファイルは、完成形の仕様ではなく **失敗・手戻り・レビュー指摘から得た再発防止知識** を残す。
 `CURRENT_AUTHORITY.md` / `THEME_RULES.md` が正本仕様、ここは判断理由と学習ログ。
@@ -587,3 +587,35 @@ Human が武道館テーマを閉じ、次のテーマの前に再発防止を�
 - 投稿タイプの登録と、そのタイプ専用の問い合わせを同じファイルに積み上げない
 - CSS のキャッシュ避けは、ファイルごとの `?v=` を増やさず、読み込み1か所の版で行う
 - 確認用 HTML はテーマに置かない
+
+## 2026-12-01 本番トップの PageSpeed。テーマは閉じたまま、次で配り方を変える
+
+証拠の表は `learning-notes/2026-12-01-homepage-pagespeed.md`。本番 `https://www.nipponbudokan.or.jp/` を 2026-12-01 12:08 JST に測った保存結果。このテーマのコードは直していない。
+
+**起きたこと**
+
+ラボのパフォーマンスはモバイル 63、デスクトップ 48。実ユーザーのこの URL はモバイルもデスクトップも Core Web Vitals 不合格。オリジン全体は両方とも合格。不合格の中身は、モバイルが LCP 2.8 秒と CLS 0.2、デスクトップが CLS 0.25（不良が 37%）。INP は両方とも良好。
+
+ラボのモバイル LCP は 34.3 秒と出る。同じレポートの内訳は、TTFB 10ms、読み込み遅延 720ms、読み込み 120ms、描画遅延 580ms で、足すと約 1.4 秒。見出しは低速シミュレーション、内訳は観測トレース。実ユーザーの p75 は 2.8 秒で、4 秒を超えるのは 12%。34 秒をユーザーの待ち時間として扱わない。
+
+ラボの CLS は 0.001。フィールドの不合格を打ち消さない。
+
+**原因**
+
+LCP 要素はヒーロー（`div.tm_mv picture img`、`fetchpriority="high"`）。検出自体は通っている。先に帯域を取っているのはフォントとアイコンである。
+
+- `NotoSansJP-Regular.woff2` を preload している。ファイルは 2.2MB で、計測の転送も 2,241 KiB。
+- 同じ head が Google Fonts の CSS（Noto Sans JP / Noto Serif JP / Roboto の全軸、Zen Old Mincho、Zen Kaku Gothic New）を `fetchpriority="high"` で preload している。第三者フォントの転送は 1,757 KiB。
+- `all.min.css`（Font Awesome 一式）も `fetchpriority="high"`。light / regular / solid だけで約 1.2MB。
+- `css/style.css` は `@import` が 65 本。本番のクリティカルパスには、その個別 CSS と Autoptimize の断片と、Instagram の CSS が並ぶ。レンダリングを止めるリクエストは約 74、推定 3,500ms。
+
+ヒーロー画像の形式は別問題で残る。モバイルの LCP は WebP。デスクトップの LCP は 662 KiB の JPEG。投稿画像に PNG のままのカードがある。`bg-pattern.png` は 162 KiB。
+
+**次回ルール**
+
+- 先にこの URL のフィールド LCP / CLS を見る。ラボ点数を目標にしない。読み順は `docs/frontend-maintainability-qa.md` の「PageSpeed の読み順」。
+- 最初の描画の優先権はヒーロー画像に残す。全文字の日本語フォント、全軸の外部 CSS、アイコンフォント一式を同じ `fetchpriority="high"` に置かない。family は1か所、使う weight だけ。
+- CSS の作者ファイルは分かれてよい。配信は `@import` 65 本を最初の描画の前に並べない。トップに form、刊行物、言語設定、Instagram の CSS を載せてから描画しない。
+- 投稿画像とヒーローは、表示サイズに合う WebP。デスクトップだけ大きな JPEG を LCP にしない。
+- Instagram の画像は幅と高さが無い。遅れて入る枠は先に寸法を確保する。ラボ CLS が 0 でも、フィールド CLS が戻ったかを見る。
+- ナビの開閉ボタンに名前、ニュースタブの `aria-selected` はタブの役割と揃える、地図 iframe に title、ページ上部へ戻るリンクに名前。コントラストはニューズラベル、直近イベントの日付、言語切替を見る。INP はこの計測では着手理由にしない。
