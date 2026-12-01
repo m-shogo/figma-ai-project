@@ -139,3 +139,7 @@ test('href-less native anchors keep neutral frontend state without changing edit
   assert.equal((hover.match(/\.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)/g) || []).length, 3);
   assert.doesNotMatch(hover, /\.wp-block-button__link:hover(?!:where\()/);
 });
+
+test('independent small glyph color has its own reduced-motion-aware transition', () => {
+  assert.match(small, /color:\s*var\(--_small-icon-color\);[\s\S]*?transition:\s*color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none;/);
+});

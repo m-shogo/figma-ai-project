@@ -64,10 +64,8 @@
           right: calc(20 * var(--to-rem-func));
           top: 50%;
           transform: translateY(-50%);
-          transition: color var(--transition-duration);
-          @media (prefers-reduced-motion: reduce) {
-            transition: none;
-          }
+          /* currentColor follows the anchor's single color transition.
+             A second transition on the inherited color lags in WebKit. */
           font-size: calc(14 * var(--to-rem-func));
           line-height: 1;
           font-family: var(--font-awesome);
@@ -190,6 +188,11 @@
           top: 50%;
           transform: translate(-50%, -50%);
           color: var(--_small-icon-color);
+          /* Small glyph has an independent state, not the anchor color. */
+          transition: color var(--transition-duration);
+          @media (prefers-reduced-motion: reduce) {
+            transition: none;
+          }
           font-family: var(--font-awesome);
           font-weight: 400;
           font-style: normal;

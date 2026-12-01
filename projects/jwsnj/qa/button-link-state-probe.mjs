@@ -67,9 +67,39 @@ try {
             assert.ok(initial && initial.width > 0 && initial.height > 0, id);
             assert.ok(await link.evaluate(el => el.scrollWidth <= el.clientWidth + 1), id + ' text overflow');
             assert.equal(await link.evaluate(el => getComputedStyle(el).transitionDuration), '0.3s, 0.3s');
+            const isSmall = id.startsWith('small-');
+            assert.equal(await link.evaluate(el => getComputedStyle(el, '::after').transitionDuration), isSmall ? '0.3s' : '0s');
+            const checkLargeSync = async phase => {
+              if (isSmall) return;
+              const samples = await link.evaluate(async el => {
+                const values = [];
+                for (let i = 0; i < 5; i++) {
+                  await new Promise(resolve => requestAnimationFrame(resolve));
+                  values.push([getComputedStyle(el).color, getComputedStyle(el, '::after').color]);
+                }
+                return values;
+              });
+              assert.ok(samples.every(([label, glyph]) => label === glyph), JSON.stringify({ id, phase, samples }));
+            };
             await link.hover();
             assert.equal(await link.evaluate(el => el.matches(':hover')), true, id + ' pointer target');
-            await page.waitForTimeout(350);
+            await checkLargeSync('enter');
+            if (linked) {
+              const fill = await page.locator('#large-fill-false').evaluate(state);
+              const expected = isSmall
+                ? [rest[0], rest[1], rest[3], rest[2]]
+                : id.includes('-outline-')
+                  ? [fill[0], fill[1], rest[2], fill[1]]
+                  : [fill[1], fill[0], rest[2], fill[0]];
+              await page.waitForFunction(({ el, expected }) => {
+                const actual = [getComputedStyle(el).backgroundColor, getComputedStyle(el).color,
+                  getComputedStyle(el, '::before').backgroundColor, getComputedStyle(el, '::after').color];
+                return actual.every((value, index) => value === expected[index]);
+              }, { el: await link.elementHandle(), expected }, { timeout: 1500 });
+            } else {
+              // Observe the full transition duration even for a neutral anchor.
+              await page.waitForTimeout(350);
+            }
             const hovered = await link.evaluate(state);
             if (linked) {
               assert.notDeepEqual(hovered, rest, id + ' active hover');
@@ -84,13 +114,19 @@ try {
             const end = await link.boundingBox();
             assert.ok(Math.abs(initial.width - end.width) < 1 && Math.abs(initial.height - end.height) < 1, id + ' stable geometry');
             await page.mouse.move(0, 0);
-            await page.waitForTimeout(350);
+            await checkLargeSync('leave');
+            await page.waitForFunction(({ el, rest }) => {
+              const actual = [getComputedStyle(el).backgroundColor, getComputedStyle(el).color,
+                getComputedStyle(el, '::before').backgroundColor, getComputedStyle(el, '::after').color];
+              return !el.matches(':hover') && actual.every((value, index) => value === rest[index]);
+            }, { el: await link.elementHandle(), rest }, { timeout: 1500 });
             assert.deepEqual(await link.evaluate(state), rest, id + ' leave');
             await page.locator('#before').focus();
             await link.focus();
             assert.equal(await link.evaluate(el => el === document.activeElement), linked, id + ' native focus');
             await page.emulateMedia({ reducedMotion: 'reduce' });
             assert.equal(await link.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+            assert.equal(await link.evaluate(el => getComputedStyle(el, '::after').transitionDuration), '0s');
             await page.emulateMedia({ reducedMotion: 'no-preference' });
           }
           await page.locator('#before').focus();

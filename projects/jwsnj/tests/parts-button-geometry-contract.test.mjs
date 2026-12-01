@@ -72,3 +72,12 @@ test('query/fragment file icons use a resolved path marker and never a raw suffi
   assert.ok(css.includes("[data-jwsnj-file-icon='file']"));
   assert.ok(css.includes(":where(:not([href*='?'], [href*='#']))"));
 });
+
+test('large button glyph follows the single anchor color transition', () => {
+  const large = css.split('/* ボタン小 */')[0];
+  const glyph = large.match(/&::after\s*\{([^}]+)\}/)?.[1];
+  assert.ok(glyph);
+  assert.match(glyph, /color:\s*currentColor/);
+  assert.doesNotMatch(glyph, /transition\s*:/);
+  assert.match(large, /transition:\s*background-color var\(--transition-duration\), color var\(--transition-duration\)/);
+});
