@@ -45,6 +45,24 @@ const renderNotice=(enabled,rows)=>{
 };
 for(const [enabled,rows] of [[false,[noticeSample]],[true,[]],[true,[{...noticeSample,none:['_hide']},{textarea:'<br>'}]]]) assert.equal(renderNotice(enabled,rows),'');
 const noticeMarkup=[renderNotice(true,[noticeSample]),renderNotice(true,noticeRows)];
+// Existing editor-managed banners are separate from the licensed Figma photo.
+// Exercise real PHP and CSS with local-only attachment/ACF helper doubles.
+const bannerPath=resolve(root,'template-parts/_top-banner.php');
+const bannerLong='長い編集者タイトル '+ 'LongEditableBannerTitleWithoutSpaces'.repeat(5);
+const bannerRows=[
+  {img:1,url:'#end',target:['はい']},
+  {img:2,url:'#end'},
+  {img:true,title:bannerLong,url:'#end'},
+  {img:'1',title:'編集者が入力したタイトル'}
+];
+const renderBanner=rows=>{
+  const encoded=Buffer.from(JSON.stringify(rows)).toString('base64');
+  const stub=String.raw`$rows=json_decode(base64_decode("${encoded}"),true); function get_field($n){global $rows;return $rows;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_url($s){return str_starts_with($s,"#")?esc_html($s):"";} function wp_attachment_is_image($id){return in_array($id,[1,2],true);} function get_post_meta($id,$key,$single){return $id===1?"QA image label":"";} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\"/images/top/img_applicants.webp\" alt=\"".esc_html(get_post_meta($id,"",true))."\" width=\"400\" height=\"500\">";} `;
+  return execFileSync('php',['-r',stub+'include '+JSON.stringify(bannerPath)+';'],{encoding:'utf8'}).trim();
+};
+assert.equal(renderBanner([]),'');
+assert.equal(renderBanner([{img:false},{img:[],title:''},{img:-1}]),'');
+const bannerMarkup=[renderBanner([bannerRows[2]]),renderBanner(bannerRows)];
 const report=[];
 const resizeFailures=[];
 const fixedTopFailures=[];
@@ -2085,6 +2103,79 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
        await fixture.evaluate(el=>el.remove());
        await fixture.dispose();
+     }
+   }
+ }
+ // Real banner presentation, not a substitute for the watermarked Figma photo.
+ for (const width of [320,375,768,1080,1380]) {
+   for (const [variant,markup] of bannerMarkup.entries()) {
+     await page.setViewportSize({width,height:900});
+     const host=await page.evaluateHandle(markup=>{
+       const el=document.createElement('div');
+       el.id='editor-banner-qa';
+       el.innerHTML=markup;
+       document.querySelector('main.global_contents').append(el);
+       return el;
+     },markup);
+     const banner=page.locator('#editor-banner-qa .top_banner-01');
+     try {
+       const items=banner.locator('.jwsnj_topBanner_item');
+       assert.equal(await items.count(),variant===0?1:4);
+       assert.equal(await banner.getByRole('link').count(),variant===0?1:2);
+       assert.equal(await banner.locator('li._noImage').count(),1);
+       if (variant===1) {
+         await banner.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+         const imageLink=banner.getByRole('link',{name:'QA image label',exact:true});
+         assert.equal(await imageLink.count(),1);
+         assert.equal(await imageLink.getAttribute('target'),'_blank');
+         assert.equal(await imageLink.getAttribute('rel'),'noopener noreferrer');
+         assert.equal(await items.nth(1).evaluate(el=>el.tagName),'DIV');
+         assert.equal(await items.nth(1).getAttribute('href'),null);
+         assert.equal(await items.nth(3).evaluate(el=>el.tagName),'DIV');
+       }
+       for (const fontSize of [16,32]) {
+         await page.evaluate(size=>document.documentElement.style.fontSize=size+'px',fontSize);
+         await page.evaluate(()=>document.fonts.ready);
+         const metrics=await banner.evaluate(el=>{
+           const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+           const inside=(a,b)=>a.x>=b.x-1&&a.y>=b.y-1&&a.right<=b.right+1&&a.bottom<=b.bottom+1;
+           const fits=n=>n.scrollWidth<=n.clientWidth+1;
+           const list=el.querySelector('.list');
+           return {section:rect(el),list:rect(list),fits:fits(el)&&fits(list)&&document.documentElement.scrollWidth<=innerWidth+1,
+             items:[...list.children].map(li=>{
+               const item=li.firstElementChild,title=item.querySelector('.title'),img=item.querySelector('img');
+               const box=rect(item);
+               return {box,li:rect(li),fits:fits(li)&&fits(item)&&(!title||fits(title)&&inside(rect(title),box)),
+                 image:img?{decoded:img.naturalWidth>0,inside:inside(rect(img),box),fit:getComputedStyle(img).objectFit}:null};
+             })};
+         });
+         console.log(JSON.stringify({editorBanner:'MEASURED',engine:name,width,variant,fontSize,metrics}));
+         assert.ok(metrics.fits&&metrics.items.every(m=>m.fits&&m.box.width>0&&m.box.height>0&&(!m.image||m.image.decoded&&m.image.inside&&m.image.fit==='cover')),JSON.stringify(metrics));
+         const boxes=metrics.items.map(m=>m.li);
+         for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++){
+           const a=boxes[i],b=boxes[j];
+           assert.ok(a.right<=b.x+1||b.right<=a.x+1||a.bottom<=b.y+1||b.bottom<=a.y+1,JSON.stringify(metrics));
+         }
+         if(variant===1&&(width===375||width===1380)){
+           await banner.screenshot({path:out+'/editor-banner-'+name+'-'+width+'-root'+fontSize+'.png'});
+         }
+         console.log(JSON.stringify({editorBanner:'PASS',engine:name,width,variant,fontSize}));
+         report.push({name,width,editorBanner:{variant,fontSize,metrics}});
+       }
+       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+       if(variant===1){
+         await page.keyboard.press('Tab');
+         const first=banner.getByRole('link').first();
+         await first.focus();
+         await page.keyboard.press('Tab');
+         const last=banner.getByRole('link').last();
+         assert.equal(await last.evaluate(el=>document.activeElement===el),true);
+         assert.equal(await last.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+       }
+     } finally {
+       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+       await host.evaluate(el=>el.remove());
+       await host.dispose();
      }
    }
  }
