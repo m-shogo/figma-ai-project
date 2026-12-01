@@ -21,14 +21,14 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // How the last reply ended, without reading it: GENERATING (Stop shown),
   // ERROR (a Retry control or a short error notice after our last post),
   // DONE (a reply exists), NONE. Only controls and short notices are read.
-  const ERROR_TEXT = /something went wrong|network error|error (while )?generating|an error occurred|message delivery timed out|connection (was )?interrupted|問題が発生しました|エラーが発生しました/i;
+  const ERROR_TEXT = /something went wrong|network error|error (while )?generating|an error occurred|message delivery timed out|connection (was )?interrupted|waiting for the complete answer|問題が発生しました|エラーが発生しました/i;
   const replyState = () => {
     if (button('Stop')) return 'GENERATING';
     const turns = userTurns();
     const lastUser = turns[turns.length-1]?.turn ?? null;
     const after = el => !lastUser || !!(lastUser.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     const retry = controls().some(el => !el.closest('form, fieldset') && after(el) && /^(retry|再試行)$/i.test(name(el)));
-    const notice = [...document.querySelectorAll('main [class*="text-red"], main [class*="text-token-text-error"], main [class*="border-red"], [role="alert"]')]
+    const notice = [...document.querySelectorAll('main [class*="text-red"], main [class*="text-token-text-error"], main [class*="border-red"], [role="alert"], [role="status"]')]
       .filter(visible).some(el => after(el) && (el.textContent || '').length < 400 && ERROR_TEXT.test(el.textContent));
     if (retry || notice) return 'ERROR';
     return document.querySelector('[data-message-author-role="assistant"], [data-conversation-role="assistant"]') ? 'DONE' : 'NONE';
@@ -90,6 +90,9 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (alerts.some(el => /limit|上限|too many|try again later/i.test(el.textContent))) return 'LIMIT';
     if (!initial && conversationFull()) return 'CONVERSATION_FULL';
     // Observed transient wording: a reload usually clears it.
+    // Observed 2026-12-02: "Connection interrupted. Waiting for the complete
+    // answer" is shown in a role=status element, not an alert.
+    if ([...document.querySelectorAll('[role="status"]')].filter(visible).some(el => /connection (was )?interrupted|waiting for the complete answer/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.some(el => /message delivery timed out|something went wrong|connection (was )?interrupted|network error|an error occurred|hmm\.\.\.something seems to have gone wrong/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.length) return 'ALERT_OR_DIALOG';
     return composer() ? null : 'UI_UNRECOGNIZED';
