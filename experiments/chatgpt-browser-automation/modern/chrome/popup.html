@@ -12,6 +12,17 @@
 <label class="confirmation"><input id="owner" type="checkbox"><span>別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました</span></label>
 <p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
 <div class="actions"><button id="once" class="primary" type="button" disabled>この内容を保存して送信</button><button id="probe" type="button">保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div></section>
+<section class="card"><h2>新チャットへの引継ぎ</h2>
+<p class="hint">送信先がプロジェクト内のチャット（/g/…/c/…）のときだけ使えます。同じプロジェクトに新しいチャットを作り、Figma付きで「番号＋初回だけの引継ぎ文＋確認したGit＋前のチャットURL＋通常本文」を投稿します。投稿を確認できてから送信先を切り替えます。</p>
+<label class="confirmation"><input id="rollover-auto" type="checkbox"><span>会話の長さの上限を検出したら、自動で新チャットへ引き継ぐ</span></label>
+<label class="confirmation"><input id="rollover-close" type="checkbox" checked><span>引継ぎを確認できたら、前のチャットのタブを閉じる</span></label>
+<label for="initial-prompt">初回だけ追加する引継ぎ文</label><textarea id="initial-prompt" rows="4" maxlength="20000" autocomplete="off"></textarea>
+<div class="actions"><button id="rollover" type="button" disabled>保存して新チャットへ引継ぐ</button></div><p id="rollover-help" class="hint"></p>
+<div id="rollover-active" hidden><h2>引継ぎの確認</h2><p id="rollover-state" class="history"></p>
+<label for="rollover-url">投稿が届いたチャットのURL（分かる場合）</label><input id="rollover-url" type="url" autocomplete="off" placeholder="https://chatgpt.com/g/…/c/…">
+<div class="actions"><button id="rollover-verify" type="button">このURLで投稿を確認（再送なし）</button></div>
+<label class="confirmation"><input id="rollover-none" type="checkbox"><span>移行先に初回投稿がなく、下書きもないことを確認しました</span></label>
+<div class="actions"><button id="rollover-abandon" class="danger" type="button" disabled>未投稿を確認して移行を中止</button></div></div></section>
 <section class="card"><h2>通知とGitHub</h2>
 <label for="project-name">案件名（通知の先頭に出ます）</label><input id="project-name" type="text" maxlength="40" autocomplete="off">
 <label class="confirmation"><input id="slack-enabled" type="checkbox"><span>止まったとき・成果ゼロのときにSlackへ通知する</span></label>

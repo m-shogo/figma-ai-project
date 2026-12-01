@@ -1,4 +1,4 @@
-import {label} from './policy.mjs';
+import {label,chatNumberOf} from './policy.mjs';
 const messages={
  PRE_SEND_STOP:['送信前に停止しました（投稿なし）','送信ボタンを操作する前に停止しました。下書きが残っている場合は削除し、修正版で再試験してください。定期送信はオフです。'],
  HUMAN_CONFIRMED_POSTED:['投稿済みとして記録しました（再送なし）','対象チャットの最新の投稿が今回の内容と一致したため、送信確認済みに1件加えました。記録した時刻は再確認した時刻で、投稿した時刻ではありません。定期送信はオフです。'],
@@ -26,6 +26,17 @@ const messages={
  CONFIGURED:['設定を保存しました','設定を保存しただけです。メッセージは送信していません。'],
  SCHEDULED:['定期送信を予約しました','今すぐの送信はありません。次回予定からChromeだけで実行します。'],
  NOT_STARTED:['まだ送信していません','対象と送信内容を確認して、初回の送信を試してください。'],
+ ROLLOVER_COMPLETE:['新チャットへの引継ぎを確認しました','新しいチャットに初回投稿（Figma付き）を確認し、送信先を切り替えました。手動の引継ぎでは定期送信はオフのままです。'],
+ ROLLOVER_RESULT_UNKNOWN:['引継ぎの投稿を確認中です','送信ボタンは押しましたが、新チャットへの投稿をまだ確認できていません。1分ごとに最大5回、拡張が自分で読み直します。再送はしません。'],
+ ROLLOVER_RECONCILE_REQUIRED:['引継ぎの確認が必要です','拡張だけでは新チャットへの投稿を確認できませんでした。「新チャットへの引継ぎ」で、投稿があればそのチャットのURLで確認し、無ければ未投稿を確認して中止してください。再送はしません。'],
+ ROLLOVER_ABANDONED:['引継ぎを中止しました（投稿なし）','新チャットへの投稿が無いことの確認を記録しました。送信先は元のチャットのままで、定期送信はオフです。'],
+ ROLLOVER_IN_PROGRESS:['引継ぎの確認中は送信しません','未確定の引継ぎがあるため、通常の送信を見送りました。'],
+ PROJECT_NEW_CHAT_UNAVAILABLE:['新チャットを作れません','送信先がプロジェクト内のチャット（/g/…/c/…）ではないため、同じプロジェクトに新チャットを作れません。通常チャットへの代替はしません。'],
+ ROLLOVER_NEW_CHAT_TIMEOUT:['新チャットの画面が開きませんでした（投稿なし）','30秒以内にプロジェクトの画面を読み込めませんでした。開いたタブは閉じました。'],
+ ROLLOVER_TAB_UNAVAILABLE:['引継ぎ用のタブが閉じられました','引継ぎ用に開いたタブが見つかりません。'],
+ INITIAL_PROMPT_TOO_LONG:['引継ぎ文が長すぎます','初回専用文と通常本文を合わせて2万字以内にしてください。'],
+ CONVERSATION_FULL:['会話の長さの上限に達しています','自動引継ぎがオフのため停止しました。「保存して新チャットへ引継ぐ」で引き継げます。'],
+ ROLLOVER_URL_INVALID:['そのURLでは確認できません','同じプロジェクト内で、元とは別のチャットのURLを貼ってください。'],
  PR_MERGED:['指定PRのmergeで終了しました','終了条件に指定したPRがmergeされたため、定期送信をオフにしました。続ける場合は終了条件を外してから開始してください。'],
  SLACK_TOKEN_INVALID:['保存していません','Slack Bot Tokenの形式が違います（xoxb- で始まる値）。'],
  GITHUB_INVALID:['設定を保存していません','GitHubのリポジトリは owner/name、ブランチ名、PR番号（任意）を確認してください。'],
@@ -40,7 +51,8 @@ export const time=ms=>Number.isSafeInteger(ms)?new Intl.DateTimeFormat('ja-JP',{
 export function describe(data={}){
  const s=data.state??{},r=data.lastResult;
  let code=r?.reason||r?.event||s.reason||'NOT_STARTED';
- if(s.pending)code=s.reason==='ATTEMPTING'?'RESULT_UNKNOWN':r?.reason==='POSTED_NOT_FOUND'?'POSTED_NOT_FOUND':'RECONCILE_REQUIRED';
+ if(s.pending&&data.rollover)code=data.rollover.phase==='RECONCILE'?'ROLLOVER_RECONCILE_REQUIRED':data.rollover.phase==='VERIFY'?'ROLLOVER_RESULT_UNKNOWN':'ROLLOVER_IN_PROGRESS';
+ else if(s.pending)code=s.reason==='ATTEMPTING'?'RESULT_UNKNOWN':r?.reason==='POSTED_NOT_FOUND'?'POSTED_NOT_FOUND':'RECONCILE_REQUIRED';
  const [title,help]=code==='UI_ERROR'?['実行できませんでした',r.message]:messages[code]??['安全のため停止しました','画面や選択状態を確認できません。「結果をコピー」で診断結果を共有してください。'];
  if(data.versionMismatch)return {code:'VERSION_MISMATCH',title:'拡張の再読み込みが必要です',help:'設定画面と内部処理の版が一致していません。Chromeの拡張機能管理で本拡張を再読み込みし、その後に設定画面を再読み込みしてください。未確定の送信は解除されません。',tone:'warning',schedule:s.enabled?'定期送信オン':'定期送信オフ',sent:s.sent??0,skipped:s.skipped??0,next:'確認できません',cooldown:time(s.nextDue),lastSent:data.lastSent??null,unknown:!!s.pending};
  const slack=data.lastSlack&&!['ACCEPTED','DISABLED'].includes(data.lastSlack.status)&&data.config?.slack?.enabled?{title:'Slack通知が届いていません',help:slackAction[data.lastSlack.status]??'理由を確認してください。',line:slackLine(data.lastSlack)}:null;
@@ -54,7 +66,9 @@ export function report(data={}){
  const ev=data.evidence,z=data.zeroOutput,g=c.github,pr=data.prStop;
  const git=!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'}\n確認したcommit: ${shortSha(ev.sha)} ${ev.url}${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?`\n直近の取得: 失敗 [${ev.lastCheck.status}] / ${time(ev.lastCheck.at)}`:''}\n変化なしのまま投稿: ${z?.count??0}件\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`;
  const prLine=g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし';
- return ['Figma継続送信の結果',`案件: ${label(c)}`,...(v.slack?[`⚠ ${v.slack.title}: ${v.slack.help}`]:[]),`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,git,prLine,`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / 最終結果: ${slackLine(data.lastSlack)}`,`朝のまとめ: ${c.slack?.summaryTime??'なし'}`,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
+ const number=chatNumberOf(data.chatCounter,data.rolloverHistory),ro=data.rollover,lr=data.lastRollover;
+ const rolloverLines=[`新チャット自動引継ぎ: ${c.rollover?.auto?'オン':'オフ'} / 前チャットのタブを閉じる: ${c.rollover?.closeOldTab===false?'オフ':'オン'}`,`引継ぎ履歴: ${data.rolloverHistory?.length??0}件 / いまは #${number}`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number} ${lr.how}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし'];
+ return ['Figma継続送信の結果',`案件: ${label(c)} #${number}`,...(v.slack?[`⚠ ${v.slack.title}: ${v.slack.help}`]:[]),`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,...rolloverLines,git,prLine,`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / 最終結果: ${slackLine(data.lastSlack)}`,`朝のまとめ: ${c.slack?.summaryTime??'なし'}`,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
 }
 const prefix=c=>`【Figma継続送信】${label(c)}`;
 export function stopNotice(data,reason){
@@ -70,4 +84,10 @@ export function prMergedNotice(c,pr){
 export function summaryText(data){
  const v=describe(data),s=data.state??{},c=data.config??{},ev=data.evidence;
  return [`${prefix(c)}（まとめ）`,`状態: ${v.title}`,`定期実行: ${v.schedule} / 次回予定: ${v.next}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`最後に確認できた送信: ${time(data.lastSent?.confirmedAt)}`,s.pending?'⚠ 結果未確定の送信があります':'結果未確定の送信: なし',c.github?`Git: ${shortSha(ev?.sha)} / 変化なしのまま投稿 ${data.zeroOutput?.count??0}件`:'Git: 監視の設定なし'].join('\n');
+}
+export function rolloverNotice(c,txn,newUrl,closed){
+ return [prefix(c),`新チャットへ引き継ぎました: #${txn.number}（${txn.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）`,`前: ${txn.fromUrl}`,`新: ${newUrl}`,closed?`前のチャットのタブを${closed}枚閉じました。`:'',txn.continueAfter?'定期送信は続けています。':'定期送信はオフです。'].filter(Boolean).join('\n');
+}
+export function rolloverHumanNotice(c,txn,cause){
+ return [prefix(c),`引継ぎ #${txn.number} の投稿を確認できませんでした（${cause??'不明'}）。`,'再送はしていません。設定画面の「新チャットへの引継ぎ」で確認してください。',`前: ${txn.fromUrl}`,txn.newUrl?`移行先候補: ${txn.newUrl}`:''].filter(Boolean).join('\n');
 }

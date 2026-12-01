@@ -1,10 +1,12 @@
-import {validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label} from './policy.mjs';
+import {validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
 import {operate} from './adapter.mjs';
 import {postSlack,fetchBranchHead,fetchPullState} from './remote.mjs';
-import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice} from './presentation.mjs';
+import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice,rolloverNotice,rolloverHumanNotice} from './presentation.mjs';
 const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
-const WORKER_BUILD='0.4.0';
+const ROLLOVER_ALARM='figma-rollover-verify';
+const ROLLOVER_VERIFY_LIMIT=5;
+const WORKER_BUILD='0.5.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -13,7 +15,7 @@ let cancellation=0;
 let halted=false;
 function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; }
 // slackToken is deliberately absent: status, reports and diagnostics never carry it.
-const read=()=>chrome.storage.local.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop']);
+const read=()=>chrome.storage.local.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover']);
 async function notify(kind,text,{force=false}={}){
   const {config:c}=await read();
   if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
@@ -58,12 +60,12 @@ const record=async event=>{
   const result={...event,at:Date.now()};
   const fields={lastResult:result};
   // Reconciliation and reload messages must not erase the original failure.
-  if(event.event==='STOPPED'&&!['RECONCILE_REQUIRED','RESULT_UNKNOWN','USER_STOP'].includes(event.reason))fields.lastFailure=result;
+  if(event.event==='STOPPED'&&!['RECONCILE_REQUIRED','RESULT_UNKNOWN','USER_STOP','ROLLOVER_RECONCILE_REQUIRED','CANCELLED'].includes(event.reason))fields.lastFailure=result;
   await chrome.storage.local.set(fields);
 };
 async function settleKnownPreSendStop(){
   const {state:s,attemptDetails:d}=await read();
-  if(!validState(s)||!s.pending||d?.attempt!==s.pending||d.outcome?.clickAttempted!==false||
+  if(!validState(s)||!s.pending||d?.attempt!==s.pending||d.kind==='ROLLOVER'||d.outcome?.clickAttempted!==false||
     !d.outcome.event||['CONFIRMED','RESULT_UNKNOWN'].includes(d.outcome.event))return false;
   await chrome.alarms.clear(ALARM);
   await chrome.storage.local.set({lastResolution:{at:Date.now(),attempt:s.pending,outcome:'ADAPTER_CONFIRMED_NOT_CLICKED',attemptDetails:d,clearedCooldown:s.nextDue},lastFailure:{...d.outcome,at:Date.now()}});
@@ -93,9 +95,11 @@ async function schedule(c,s) {
     if(halted)await chrome.alarms.clear(ALARM);
   }
 }
+// Same chat = same origin + path. A landing query (?model=…) is the same chat.
+const sameChat=(a,b)=>{try{const x=new URL(a),y=new URL(b);return x.origin+x.pathname===y.origin+y.pathname;}catch{return false;}};
 async function tabFor(c) {
   const tabs=await chrome.tabs.query({url:'https://chatgpt.com/*'});
-  const matches=tabs.filter(t=>t.url===c.url);
+  const matches=tabs.filter(t=>sameChat(t.url,c.url));
   if(matches.length!==1) throw Error(matches.length?'MULTIPLE_TARGET_TABS':'TARGET_TAB_MISSING');
   return matches[0];
 }
@@ -106,6 +110,8 @@ async function invoke(c,tab,mode,attempt) {
 }
 async function run(manual=false) {
   const generation=cancellation;
+  // While a rollover is unresolved nothing is sent; its own alarm re-checks it.
+  if((await read()).rollover)return {event:'ROLLOVER_IN_PROGRESS'};
   await settleKnownPreSendStop();
   await releaseVerifiedUnsentCooldown();
   const {config:c,state:s}=await read(); const now=Date.now();
@@ -122,6 +128,7 @@ async function run(manual=false) {
     const next={...s,skipped:s.skipped+1,lastOutputAt:now,nextDue:now+c.intervalMinutes*60000,reason:'BUSY'};
     await save(next); await schedule(c,next); return probe;
   }
+  if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
   if(probe.event!=='IDLE_EMPTY') throw Error(probe.event);
   if(generation!==cancellation) throw Error('CANCELLED');
   const pending={...s,pending:crypto.randomUUID(),lastAttempt:now,lastOutputAt:now,nextDue:now+c.intervalMinutes*60000,reason:'ATTEMPTING'};
@@ -146,12 +153,124 @@ async function run(manual=false) {
   if(observed==='PR_MERGED')return {event:'STOPPED',reason:'PR_MERGED'};
   return outcome;
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitTabComplete(tabId,ms=30000){
+  const end=Date.now()+ms;
+  while(Date.now()<end){
+    const t=await chrome.tabs.get(tabId).catch(()=>null);
+    if(!t)throw Error('ROLLOVER_TAB_UNAVAILABLE');
+    if(t.status==='complete')return t;
+    await sleep(500);
+  }
+  throw Error('ROLLOVER_NEW_CHAT_TIMEOUT');
+}
+async function closeTab(id){if(id!=null)await chrome.tabs.remove(id).catch(()=>{});}
+// Rollover = one transaction: open the project page in a new tab, post the
+// initial text with a real Figma mention, switch the target only after the
+// post is confirmed. Nothing is resent; an uncertain post is re-read, not retried.
+async function beginRollover(trigger){
+  const {config:c,state:s,rollover:active,evidence,chatCounter,rolloverHistory}=await read();
+  validateConfig(c);
+  if(active)throw Error('ROLLOVER_RECONCILE_REQUIRED');
+  if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
+  const projectPath=projectPathOf(c.url);
+  if(!projectPath)throw Error('PROJECT_NEW_CHAT_UNAVAILABLE');
+  const number=chatNumberOf(chatCounter,rolloverHistory)+1;
+  const text=buildInitialText({number,config:c,evidence,fromUrl:c.url});
+  if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
+  const attempt=crypto.randomUUID(),now=Date.now();
+  // Automatic rollovers keep the schedule; a manual one leaves it off.
+  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:trigger==='CONVERSATION_FULL'&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  await chrome.alarms.clear(ALARM);
+  await chrome.storage.local.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
+  await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});
+  let tabId=null,outcome;
+  try{
+    const tab=await chrome.tabs.create({url:'https://chatgpt.com'+projectPath,active:false});
+    tabId=tab.id;
+    await chrome.storage.local.set({rollover:{...txn,tabId,phase:'WAIT_NEW_CHAT'}});
+    await waitTabComplete(tabId);
+    outcome=await invoke({...c,prompt:text,projectPath},{id:tabId},'send-initial',attempt);
+  }catch(e){outcome={event:e.message,phase:'OPEN_NEW_CHAT',clickAttempted:false};}
+  await chrome.storage.local.set({attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER',outcome}});
+  if(outcome.event==='CONFIRMED')return completeRollover({...txn,tabId},outcome.newUrl,outcome.turnKey,'RECEIPT_CONFIRMED');
+  if(outcome.clickAttempted!==true){
+    // Proven not posted: close only the tab this rollover opened and fail closed.
+    await closeTab(tabId);
+    await chrome.storage.local.remove('rollover');
+    const cur=(await read()).state;
+    await save({...cur,pending:null,enabled:false,reason:outcome.event,lastOutputAt:Date.now()});
+    throw Error(outcome.event==='CANCELLED'?'CANCELLED':outcome.event);
+  }
+  await chrome.storage.local.set({rollover:{...txn,tabId,phase:'VERIFY',newUrl:outcome.newUrl??null,cause:outcome.cause??null}});
+  const cur=(await read()).state;
+  await save({...cur,reason:'ROLLOVER_RESULT_UNKNOWN',lastOutputAt:Date.now()});
+  await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});
+  return {event:'ROLLOVER_RESULT_UNKNOWN',cause:outcome.cause??null};
+}
+async function completeRollover(txn,newUrl,turnKey,how){
+  const {config:c,state:s,rolloverHistory=[]}=await read();
+  if(!newUrl||chatIdOf(newUrl)===chatIdOf(txn.fromUrl)||projectPathOf(newUrl)!==txn.projectPath)throw Error('NEW_CHAT_URL_UNCONFIRMED');
+  const now=Date.now(),config={...c,url:newUrl};
+  const history=[...rolloverHistory,{number:txn.number,from:txn.fromUrl,to:newUrl,startedAt:txn.startedAt,at:now,trigger:txn.trigger,how}].slice(-50);
+  let closed=0;
+  if(c.rollover?.closeOldTab!==false){
+    // The old chat hit its limit and is no longer a target; leaving it open is
+    // what produced indistinguishable duplicate tabs.
+    for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'}))if(sameChat(t.url,txn.fromUrl)&&t.id!==txn.tabId){await closeTab(t.id);closed++;}
+  }
+  const {text:_text,...summary}=txn;
+  await chrome.storage.local.set({config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
+    lastSent:{at:txn.startedAt,url:newUrl,connector:c.connector,prompt:txn.text,attempt:txn.attempt,confirmedAt:now,receipt:how,turnKey:turnKey??null,kind:'ROLLOVER'}});
+  await chrome.storage.local.remove('rollover');
+  await chrome.alarms.clear(ROLLOVER_ALARM);
+  const next={...s,pending:null,sent:s.sent+1,lastOutputAt:now,reason:'ROLLOVER_COMPLETE',enabled:txn.continueAfter&&!halted,nextDue:now+c.intervalMinutes*60000};
+  await save(next);
+  if(next.enabled)await schedule(config,next);
+  await notify('rollover',rolloverNotice(config,txn,newUrl,closed));
+  return {event:'ROLLOVER_COMPLETE',newUrl,number:txn.number,closedOldTabs:closed};
+}
+async function toHuman(txn,cause){
+  await chrome.storage.local.set({rollover:{...txn,phase:'RECONCILE',cause}});
+  await chrome.alarms.clear(ROLLOVER_ALARM);
+  const cur=(await read()).state;
+  await save({...cur,enabled:false,reason:'ROLLOVER_RECONCILE_REQUIRED',lastOutputAt:Date.now()});
+  const {config:c}=await read();
+  await notify('rollover-human',rolloverHumanNotice(c,txn,cause));
+  return {event:'ROLLOVER_RECONCILE_REQUIRED',cause};
+}
+// Read-only: re-read the page where the post should be. Never types or clicks.
+async function verifyRollover(){
+  const {rollover:txn,config:c}=await read();
+  if(!txn||txn.phase!=='VERIFY')return {event:'ROLLOVER_NOT_VERIFYING'};
+  let tab=txn.tabId!=null?await chrome.tabs.get(txn.tabId).catch(()=>null):null;
+  let opened=false;
+  if(!tab){
+    if(!txn.newUrl)return toHuman(txn,'ROLLOVER_TAB_UNAVAILABLE');
+    tab=await chrome.tabs.create({url:txn.newUrl,active:false});opened=true;
+  }else if(txn.newUrl&&!sameChat(tab.url,txn.newUrl)&&!sameChat(tab.url,'https://chatgpt.com'+txn.projectPath)){
+    return toHuman({...txn,tabId:tab.id},'USER_OR_NAVIGATION');
+  }else if(txn.newUrl&&tab.url!==txn.newUrl&&sameChat(tab.url,txn.newUrl)){
+    // Same chat with a landing query: read it at the plain URL.
+    await chrome.tabs.update(tab.id,{url:txn.newUrl});
+  }
+  const t2={...txn,tabId:tab.id};
+  let r;
+  try{await waitTabComplete(tab.id);r=await invoke({...c,prompt:txn.text,projectPath:txn.projectPath},{id:tab.id},'verify-initial');}
+  catch(e){r={event:e.message};}
+  if(r.event==='INITIAL_VERIFIED')return completeRollover(t2,r.newUrl,r.turnKey,'EXTENSION_VERIFIED');
+  const tries=txn.verifyTries+1;
+  if(tries>=ROLLOVER_VERIFY_LIMIT)return toHuman({...t2,verifyTries:tries},r.reason??r.event);
+  await chrome.storage.local.set({rollover:{...t2,verifyTries:tries,newUrl:txn.newUrl??r.newUrl??null,lastVerify:{at:Date.now(),event:r.event,opened}}});
+  await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});
+  return {event:'ROLLOVER_RESULT_UNKNOWN',verifyTries:tries};
+}
 async function stop(reason='USER_STOP') {
   cancellation++;
   halted=true;
   await chrome.alarms.clear(ALARM);
   const {state,lastFailure}=await read();
-  if(state?.pending&&!lastFailure&&!['ATTEMPTING','RECONCILE_REQUIRED','INSTALLED_OR_UPDATED','USER_STOP'].includes(state.reason))
+  if(state?.pending&&!lastFailure&&!['ATTEMPTING','RECONCILE_REQUIRED','INSTALLED_OR_UPDATED','USER_STOP','ROLLOVER_RECONCILE_REQUIRED','ROLLOVER_RESULT_UNKNOWN','CANCELLED'].includes(state.reason))
     await chrome.storage.local.set({lastFailure:{event:'STOPPED',reason:state.reason,at:state.lastOutputAt}});
   await chrome.storage.local.set({cancelledAttempt:state?.pending??null});
   if(validState(state)) await save({...state,enabled:false,reason,lastOutputAt:Date.now()});
@@ -181,6 +300,7 @@ async function dispatch(msg) {
     return {event:'SLACK_SUMMARY',status:r.status,stage:r.stage??null,error:r.error??null};
   }
   if(msg.action==='reconcile-not-posted') {
+    if((await read()).rollover)throw Error('ROLLOVER_RECONCILE_REQUIRED');
     const {config:c,state:s,attemptDetails}=await read();validateConfig(c);
     if(!validState(s)||s.enabled||!s.pending||msg.expectedAttempt!==s.pending||msg.confirmed!==true)throw Error('RECONCILE_REQUIRED');
     const probe=await invoke(c,await tabFor(c),'probe');
@@ -190,6 +310,7 @@ async function dispatch(msg) {
     return {event:'HUMAN_CONFIRMED_NOT_POSTED'};
   }
   if(msg.action==='reconcile-posted') {
+    if((await read()).rollover)throw Error('ROLLOVER_RECONCILE_REQUIRED');
     // The uncertain attempt did land. Releasing it as "not posted" would cause
     // a duplicate send, so record it once as sent and keep the schedule off.
     const {config:c,state:s,attemptDetails}=await read();validateConfig(c);
@@ -208,6 +329,35 @@ async function dispatch(msg) {
     return {event:'HUMAN_CONFIRMED_POSTED'};
   }
   if(msg.action==='stop') {await stop();return {event:'STOPPED'};}
+  if(msg.action==='rollover') {
+    const {state:s}=await read();
+    if(s?.enabled)throw Error('STOP_BEFORE_CONFIGURE');
+    halted=false;
+    return beginRollover('MANUAL');
+  }
+  if(msg.action==='rollover-verify-url') {
+    // The human points at the chat where the post landed; the extension reads it.
+    const {rollover:txn}=await read();
+    if(!txn||!['VERIFY','RECONCILE'].includes(txn.phase)||msg.expectedAttempt!==txn.attempt)throw Error('ROLLOVER_RECONCILE_REQUIRED');
+    const url=String(msg.url??'').trim();
+    let plain;try{const u=new URL(url);plain=u.origin+u.pathname;}catch{return {event:'ROLLOVER_URL_INVALID'};}
+    if(projectPathOf(plain)!==txn.projectPath||chatIdOf(plain)===chatIdOf(txn.fromUrl))return {event:'ROLLOVER_URL_INVALID'};
+    const open=(await chrome.tabs.query({url:'https://chatgpt.com/*'})).find(t=>sameChat(t.url,plain));
+    await chrome.storage.local.set({rollover:{...txn,phase:'VERIFY',newUrl:plain,tabId:open?.id??null,verifyTries:0}});
+    return verifyRollover();
+  }
+  if(msg.action==='rollover-abandon') {
+    // Only after a human confirmed the new chat has no initial post and no draft.
+    const {rollover:txn,state:s}=await read();
+    if(!txn||msg.expectedAttempt!==txn.attempt||msg.confirmed!==true)throw Error('ROLLOVER_RECONCILE_REQUIRED');
+    await closeTab(txn.tabId);
+    await chrome.alarms.clear(ROLLOVER_ALARM);
+    const {text:_t,...summary}=txn;
+    await chrome.storage.local.set({lastRollover:{...summary,abandonedAt:Date.now(),how:'HUMAN_CONFIRMED_NOT_POSTED'}});
+    await chrome.storage.local.remove('rollover');
+    await save({...s,pending:null,enabled:false,reason:'ROLLOVER_ABANDONED',lastOutputAt:Date.now()});
+    return {event:'ROLLOVER_ABANDONED'};
+  }
   if(msg.action==='configure') {
     const c=validateConfig(msg.config); const {state}=await read();
     if(state && (!validState(state)||state.pending)) throw Error('RECONCILE_REQUIRED');
@@ -242,12 +392,16 @@ chrome.alarms.onAlarm.addListener(a=>{
     try{const r=await run();await record({...r,action:'alarm'});}
     catch(e){await stop(e.message);await record({event:'STOPPED',reason:e.message,action:'alarm'});await notifyStop(e.message);}
   }).catch(()=>{});
+  if(a.name===ROLLOVER_ALARM)serial(async()=>{const r=await verifyRollover();await record({...r,action:'rollover-verify'});}).catch(()=>{});
   if(a.name===SUMMARY_ALARM)serial(async()=>{const data=await read();await notify('summary',summaryText(data));await scheduleSummary();}).catch(()=>{});
 });
 chrome.runtime.onStartup.addListener(()=>{serial(async()=>{
   const {config:c,state:s}=await read();
   if(!c||!s)return;
-  validateConfig(c);if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
+  validateConfig(c);
+  const {rollover:txn}=await read();
+  if(txn){if(txn.phase==='VERIFY'&&!await chrome.alarms.get(ROLLOVER_ALARM))await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});return;}
+  if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
   if(s.enabled){const next={...s,nextDue:Date.now()+c.intervalMinutes*60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
 }).catch(async e=>{await stop(e.message);await notifyStop(e.message);});});
 chrome.runtime.onInstalled.addListener(()=>{serial(()=>stop('INSTALLED_OR_UPDATED')).catch(()=>{});});
@@ -256,6 +410,8 @@ serial(async()=>{
   const {config:c,state:s}=await read();
   if(!c&&!s)return;
   validateConfig(c);
+  const {rollover:txn}=await read();
+  if(txn){if(txn.phase==='VERIFY'&&!await chrome.alarms.get(ROLLOVER_ALARM))await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});return;}
   if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
   if(s.enabled&&!await chrome.alarms.get(ALARM)) {
     const next={...s,nextDue:recoveredDue(s,Date.now(),c.intervalMinutes),reason:'ALARM_RECOVERED'};

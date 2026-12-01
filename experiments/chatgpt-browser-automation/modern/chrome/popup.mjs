@@ -1,17 +1,18 @@
-import {CONNECTOR,PROMPT_MAX,validateConfig} from './policy.mjs';
+import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf} from './policy.mjs';
 import {describe,report,time} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 const send=msg=>chrome.runtime.sendMessage(msg);
 let data={},busy=false;
-const UI_BUILD='0.4.0';
+const UI_BUILD='0.5.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
   projectName:el('project-name').value.trim(),
   github:repo?{repo,branch:el('gh-branch').value.trim()||'so',stopOnPr:pr?Number(pr):null}:null,
+  rollover:{auto:el('rollover-auto').checked,closeOldTab:el('rollover-close').checked,initialPrompt:el('initial-prompt').value},
   slack:user||el('slack-enabled').checked?{enabled:el('slack-enabled').checked,userId:user,summaryTime:el('summary-time').value||null}:null};
 };
-const SETTINGS_IDS=['url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
+const SETTINGS_IDS=['rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
 function controls(){
  const pending=!!data.state?.pending,enabled=!!data.state?.enabled,owner=el('owner').checked;
  const stale=data.workerBuild!==UI_BUILD;
@@ -20,6 +21,13 @@ function controls(){
  for(const id of ['save','probe'])el(id).disabled=busy||pending||enabled||stale;
  for(const id of SETTINGS_IDS)el(id).disabled=busy||pending||enabled;
  for(const id of ['slack-test','slack-summary'])el(id).disabled=busy||stale||!data.config?.slack?.userId||!data.hasSlackToken;
+ const ro=data.rollover,project=(()=>{try{return !!projectPathOf(el('url').value.trim());}catch{return false;}})();
+ el('rollover').disabled=busy||pending||enabled||!owner||stale||!project||!!ro;
+ el('rollover-help').textContent=ro?'進行中の引継ぎがあります。下で確認してください。':!project?'送信先がプロジェクト内のチャットではないため使えません。':enabled?'先に定期送信を停止してください。':!owner?'並行実装がないことの確認が必要です。':'押すと定期送信はオフのまま引き継ぎます。';
+ el('rollover-active').hidden=!ro;
+ if(ro)el('rollover-state').textContent=`#${ro.number} ${ro.trigger==='CONVERSATION_FULL'?'会話上限':'手動'} / 段階: ${ro.phase}${ro.cause?' / '+ro.cause:''}\n拡張による確認: ${ro.verifyTries}回\n前: ${ro.fromUrl}\n移行先: ${ro.newUrl??'未確定'}`;
+ el('rollover-verify').disabled=busy||stale||!ro||!el('rollover-url').value.trim();
+ el('rollover-abandon').disabled=busy||stale||!ro||!el('rollover-none').checked;
  el('slack-token-state').textContent=data.hasSlackToken?'Tokenは保存済みです。変える場合だけ入力してください。':'Tokenは未保存です。';
  el('refresh').disabled=busy;
  el('recovery').hidden=!pending;
@@ -28,7 +36,7 @@ function controls(){
  for(const b of document.querySelectorAll('.preset')){b.disabled=busy||pending||enabled;b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===Number(el('interval').value)));}
  el('prompt-count').textContent=`${el('prompt').value.length.toLocaleString('ja-JP')} / ${PROMPT_MAX.toLocaleString('ja-JP')}字`;
  el('send-help').textContent=stale?'拡張の内部処理が旧版です。Chromeの拡張機能管理で本拡張の再読み込みを押し、その後この画面を再読み込みしてください。':pending?'前回の送信結果が未確定です。再送しないでください。':enabled?'設定変更や単発送信の前に定期送信を停止してください。':!owner?'送信には上の確認が必要です。チェック後は送信ボタンが使えます。':'送信ボタンは、画面の設定を保存してから実行します。';
- el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
+ el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover??{auto:false,closeOldTab:true,initialPrompt:DEFAULT_INITIAL_PROMPT})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
 }
 function render(){
  const v=describe(data);
@@ -57,24 +65,30 @@ async function saveDraft(){
  const result=await send({action:'configure',config});
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
 }
-try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('project-name').value=data.config.projectName??'';el('slack-enabled').checked=!!data.config.slack?.enabled;el('slack-user').value=data.config.slack?.userId??'';el('summary-time').value=data.config.slack?.summaryTime??'';el('gh-repo').value=data.config.github?.repo??'';el('gh-branch').value=data.config.github?.branch??'';el('gh-pr').value=data.config.github?.stopOnPr??'';el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
-for(const id of [...SETTINGS_IDS,'not-posted','posted'])el(id).addEventListener('input',controls);
+el('initial-prompt').value=DEFAULT_INITIAL_PROMPT;
+try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('project-name').value=data.config.projectName??'';el('slack-enabled').checked=!!data.config.slack?.enabled;el('slack-user').value=data.config.slack?.userId??'';el('summary-time').value=data.config.slack?.summaryTime??'';el('gh-repo').value=data.config.github?.repo??'';el('gh-branch').value=data.config.github?.branch??'';el('gh-pr').value=data.config.github?.stopOnPr??'';el('rollover-auto').checked=!!data.config.rollover?.auto;el('rollover-close').checked=data.config.rollover?.closeOldTab!==false;el('initial-prompt').value=data.config.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
+for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
 for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
 for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();};
-for(const id of ['save','probe','once','start','stop','refresh','resolve','resolve-posted'])el(id).onclick=async()=>{
+for(const id of ['save','probe','once','start','stop','refresh','resolve','resolve-posted','rollover','rollover-verify','rollover-abandon'])el(id).onclick=async()=>{
  busy=true;controls();
  try{
-  if(['save','probe','once','start'].includes(id))await saveDraft();
+  if(['save','probe','once','start','rollover'].includes(id))await saveDraft();
   if(id==='resolve'){
    await send({action:'reconcile-not-posted',expectedAttempt:data.state.pending,confirmed:el('not-posted').checked});
    el('not-posted').checked=false;
+  }else if(id==='rollover-verify'){
+   await send({action:'rollover-verify-url',expectedAttempt:data.rollover.attempt,url:el('rollover-url').value.trim()});
+  }else if(id==='rollover-abandon'){
+   await send({action:'rollover-abandon',expectedAttempt:data.rollover.attempt,confirmed:el('rollover-none').checked});
+   el('rollover-none').checked=false;
   }else if(id==='resolve-posted'){
    const result=await send({action:'reconcile-posted',expectedAttempt:data.state.pending,confirmed:el('posted').checked});
    el('posted').checked=false;
    if(result?.event!=='HUMAN_CONFIRMED_POSTED'){await refresh();return;}
   }else if(!['save','refresh'].includes(id)){
-   el('headline').textContent=id==='once'?'送信を確認しています…':'処理しています…';
+   el('headline').textContent=id==='once'?'送信を確認しています…':id==='rollover'?'新チャットへ引き継いでいます…（最大1分ほど）':'処理しています…';
    el('guidance').textContent=id==='once'?'完了表示まで再度押さないでください。結果が不明なら停止します。':'';
    await send({action:id});
   }

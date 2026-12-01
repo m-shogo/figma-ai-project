@@ -2,12 +2,15 @@
 // No browser UI simulation or live-send claim.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONNECTOR,initialState,validateConfig,normalizeText,recoveredDue,nextZeroOutput,nextSummaryAt} from '../modern/chrome/policy.mjs';
+import {CONNECTOR,initialState,validateConfig,normalizeText,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
 import {report} from '../modern/chrome/presentation.mjs';
 const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-000000000000',connector:CONNECTOR,prompt:'慎重に進んで',intervalMinutes:60,owner:'this-mac',exclusiveOwnerConfirmed:true};
-async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet()}={}){
+async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[]}={}){
   const db={config:{...structuredClone(config),...structuredClone(configPatch)},state:structuredClone(state),...structuredClone(stored)};
   let listener,alarmListener,alarm=alarmPresent?{when:Date.now()+3600000}:null,calls=0,verifies=0,ready,release;
+  const alarms={};let nextTab=100;
+  const tabs=[{id:1,url:db.config.url,status:'complete'},...structuredClone(extraTabs)];
+  const removed=[],created=[],initialCalls=[],verifyCalls=[];
   const entered=new Promise(resolve=>ready=resolve);
   const hold=new Promise(resolve=>release=resolve);
   globalThis.chrome={
@@ -15,11 +18,17 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
     storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{delete db[k];}}},
     permissions:{contains:async()=>granted},
     action:{setBadgeText:async()=>{}},
-    tabs:{query:async()=>[{id:1,url:db.config.url}]},
-    alarms:{get:async()=>alarm,clear:async()=>{alarm=null;},create:async(_name,a)=>{alarm=a;},onAlarm:{addListener(fn){alarmListener=fn;}}},
+    tabs:{query:async()=>structuredClone(tabs),
+      create:async({url})=>{const t={id:nextTab++,url,status:'complete'};tabs.push(t);created.push(url);return structuredClone(t);},
+      get:async id=>{const t=tabs.find(x=>x.id===id);if(!t)throw Error('No tab');return structuredClone(t);},
+      update:async(id,{url})=>{const t=tabs.find(x=>x.id===id);t.url=url;return structuredClone(t);},
+      remove:async id=>{const i=tabs.findIndex(x=>x.id===id);if(i>=0)tabs.splice(i,1);removed.push(id);}},
+    alarms:{get:async(n='figma-continuation')=>n==='figma-continuation'?alarm:alarms[n]??undefined,clear:async(n='figma-continuation')=>{if(n==='figma-continuation')alarm=null;else delete alarms[n];},create:async(n,a)=>{if(n==='figma-continuation')alarm=a;else alarms[n]=a;},onAlarm:{addListener(fn){alarmListener=fn;}}},
     scripting:{executeScript:async ({args})=>{
       if(args[0].mode==='probe')return [{result:{event:probe}}];
       if(args[0].mode==='verify-posted'){verifies++;return [{result:verify}];}
+      if(args[0].mode==='verify-initial'){verifyCalls.push(args[0]);return [{result:verifyInitial(verifyCalls.length)}];}
+      if(args[0].mode==='send-initial'){initialCalls.push(args[0]);assert.equal(db.state.pending,args[0].attempt,'rollover intent persisted before UI');const r=initial(args[0]);if(r.clickAttempted&&r.newUrl){const t=tabs.find(x=>x.url.endsWith('/project'));if(t)t.url=r.newUrl;}return [{result:r}];}
       calls++;assert.ok(db.state.pending,'intent must be persisted before any UI send');
       if(outcome==='HOLD'){ready();await hold;return [{result:{event:db.state.reason==='ATTEMPTING'?'CONFIRMED':'CANCELLED'}}];}
       return [{result:typeof outcome==='string'?{event:outcome}:outcome}];
@@ -30,8 +39,8 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   await import('../modern/chrome/worker.mjs?run='+crypto.randomUUID());
   const message=msg=>new Promise(resolve=>listener(msg,{id:'test',url:'chrome-extension://test/popup.html',tab:{id:2}},resolve));
   await message({action:'status'}); // Wait for startup recovery.
-  const fireAlarm=async()=>{alarmListener({name:'figma-continuation'});await message({action:'status'});};
-  return {db,net,message,fireAlarm,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
+  const fireAlarm=async(name='figma-continuation')=>{alarmListener({name});await message({action:'status'});};
+  return {db,net,message,fireAlarm,tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
 // In-memory Slack / GitHub. Records every request; never touches the network.
 function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
@@ -49,6 +58,10 @@ function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
   return net;
 }
 const TOKEN='xoxb-test-0000000000-secret';
+const GP='g-p-0123456789abcdef0123456789abcdef';
+const OLD_URL=`https://chatgpt.com/g/${GP}-example/c/11111111-1111-4111-8111-111111111111`;
+const NEW_URL=`https://chatgpt.com/g/${GP}-example/c/22222222-2222-4222-8222-222222222222`;
+const projectConfig={url:OLD_URL,projectName:'案件A',rollover:{auto:true,closeOldTab:true,initialPrompt:'【新しいチャットへの引継ぎ】\nテスト'}};
 const notifyConfig={projectName:'案件A',slack:{enabled:true,userId:'U0123ABCD',summaryTime:null},github:{repo:'o/r',branch:'so',stopOnPr:null}};
 test('confirmed receipt persists and immediate/manual duplicate cannot send',async()=>{
   const h=await harness();assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
@@ -94,7 +107,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.4.0');
+ assert.equal(result.workerBuild,'0.5.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -267,4 +280,84 @@ test('summary time schedules a daily JST alarm and the zero-output counter helpe
  z=nextZeroOutput({sha:'x',count:9,notifiedForSha:'x'},{sha:'y'});assert.deepEqual([z.count,z.notifiedForSha],[1,null]);
  for(const bad of [{github:{repo:'no-slash',branch:'so',stopOnPr:null}},{github:{repo:'o/r',branch:'a..b',stopOnPr:null}},{github:{repo:'o/r',branch:'so',stopOnPr:0}},{slack:{enabled:true,userId:'bob',summaryTime:null}},{slack:{enabled:true,userId:'U0123ABCD',summaryTime:'25:00'}}])
   assert.throws(()=>validateConfig({...config,...bad}),/INVALID/);
+});
+
+test('manual rollover posts once in the same project, switches the target only after receipt, and keeps the schedule off',async()=>{
+ const h=await harness({configPatch:{...projectConfig,...notifyConfig,url:OLD_URL,rollover:projectConfig.rollover},stored:{slackToken:TOKEN,evidence:{sha:'c'.repeat(40),url:'https://github.com/o/r/commit/ccc',repo:'o/r',branch:'so'}}});
+ const r=await h.message({action:'rollover'});
+ assert.equal(r.event,'ROLLOVER_COMPLETE');assert.equal(h.initialCalls.length,1);
+ assert.deepEqual(h.created,[`https://chatgpt.com/g/${GP}/project`]);
+ const text=h.initialCalls[0].prompt;
+ assert.match(text,/^#2 案件A\n【新しいチャットへの引継ぎ】/);assert.match(text,/ccccccc/);assert.ok(text.includes(OLD_URL));assert.match(text,/【今回の実装継続指示】\n慎重に進んで$/);
+ assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.chatCounter,2);assert.equal(h.db.rolloverHistory.length,1);
+ assert.equal(h.db.rolloverHistory[0].trigger,'MANUAL');assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.pending,null);
+ assert.equal(h.db.state.sent,1);assert.equal(h.db.lastSent.kind,'ROLLOVER');assert.equal(h.db.rollover,undefined);
+ assert.deepEqual(h.removed,[1],'only the old chat tab is closed');assert.equal(h.db.lastRollover.closedOldTabs,1);
+ assert.ok(h.tabs.some(t=>t.url===NEW_URL),'the new chat tab stays');assert.match(h.net.posts().at(-1),/#2/);
+ assert.equal(h.calls,0,'no normal send happened');
+});
+test('rollover is refused outside a project and never falls back to a plain new chat',async()=>{
+ const h=await harness({configPatch:{rollover:projectConfig.rollover}});
+ const r=await h.message({action:'rollover'});
+ assert.equal(r.reason,'PROJECT_NEW_CHAT_UNAVAILABLE');assert.equal(h.created.length,0);assert.equal(h.initialCalls.length,0);
+});
+test('a rollover that fails before the click closes its own tab and leaves the target unchanged',async()=>{
+ const h=await harness({configPatch:projectConfig,initial:()=>({event:'UI_TIMEOUT',phase:'SELECT_FIGMA',clickAttempted:false})});
+ const r=await h.message({action:'rollover'});
+ assert.equal(r.reason,'UI_TIMEOUT');assert.equal(h.db.config.url,OLD_URL);assert.equal(h.db.rollover,undefined);
+ assert.equal(h.db.state.pending,null);assert.deepEqual(h.removed,[100]);assert.equal(h.db.rolloverHistory,undefined);
+});
+test('an uncertain rollover blocks normal sends and is confirmed by re-reading, never by resending',async()=>{
+ let verifyResult={event:'INITIAL_NOT_FOUND'};
+ const h=await harness({configPatch:projectConfig,initial:()=>({event:'RESULT_UNKNOWN',cause:'UI_TIMEOUT',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL}),verifyInitial:()=>verifyResult});
+ assert.equal((await h.message({action:'rollover'})).event,'ROLLOVER_RESULT_UNKNOWN');
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.ok(h.alarms['figma-rollover-verify']);assert.equal(h.db.config.url,OLD_URL);
+ assert.equal((await h.message({action:'once'})).event,'ROLLOVER_IN_PROGRESS');assert.equal(h.calls,0);
+ assert.equal((await h.message({action:'reconcile-not-posted',expectedAttempt:h.db.state.pending,confirmed:true})).reason,'ROLLOVER_RECONCILE_REQUIRED');
+ await h.fireAlarm('figma-rollover-verify');assert.equal(h.db.rollover.verifyTries,1);
+ verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
+ await h.fireAlarm('figma-rollover-verify');
+ assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.lastSent.receipt,'EXTENSION_VERIFIED');
+ assert.equal(h.initialCalls.length,1,'exactly one initial post attempt');
+});
+test('a full conversation triggers an automatic rollover that keeps the schedule running',async()=>{
+ const h=await harness({configPatch:projectConfig,probe:'CONVERSATION_FULL',state:{...initialState(),enabled:true,nextDue:Date.now()-1000,reason:'SCHEDULED'}});
+ await h.fireAlarm();
+ assert.equal(h.db.rolloverHistory[0].trigger,'CONVERSATION_FULL');assert.equal(h.db.config.url,NEW_URL);
+ assert.equal(h.db.state.enabled,true);assert.ok(h.alarm,'next normal send is scheduled');assert.equal(h.calls,0);
+});
+test('without auto rollover a full conversation stops instead of creating chats',async()=>{
+ const h=await harness({configPatch:{...projectConfig,rollover:{...projectConfig.rollover,auto:false}},probe:'CONVERSATION_FULL',state:{...initialState(),enabled:true,nextDue:Date.now()-1000,reason:'SCHEDULED'}});
+ await h.fireAlarm();
+ assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.reason,'CONVERSATION_FULL');assert.equal(h.created.length,0);
+});
+test('after five failed re-reads the rollover goes to a human, who can abandon it only with confirmation',async()=>{
+ const h=await harness({configPatch:{...projectConfig,...notifyConfig,url:OLD_URL,rollover:projectConfig.rollover},stored:{slackToken:TOKEN},initial:()=>({event:'RESULT_UNKNOWN',cause:'NEW_CHAT_URL_UNCONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT'}),verifyInitial:()=>({event:'INITIAL_NOT_FOUND'})});
+ await h.message({action:'rollover'});
+ for(let i=0;i<5;i++)await h.fireAlarm('figma-rollover-verify');
+ assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.reason,'ROLLOVER_RECONCILE_REQUIRED');
+ assert.equal(h.alarms['figma-rollover-verify'],undefined);assert.match(h.net.posts().at(-1),/確認できませんでした/);
+ const attempt=h.db.rollover.attempt;
+ assert.equal((await h.message({action:'rollover-abandon',expectedAttempt:attempt,confirmed:false})).reason,'ROLLOVER_RECONCILE_REQUIRED');
+ const h2=await harness({configPatch:projectConfig,state:h.db.state,stored:{rollover:{...h.db.rollover,tabId:100}},extraTabs:[{id:100,url:`https://chatgpt.com/g/${GP}/project`,status:'complete'}]});
+ assert.equal((await h2.message({action:'rollover-abandon',expectedAttempt:attempt,confirmed:true})).event,'ROLLOVER_ABANDONED');
+ assert.equal(h2.db.rollover,undefined);assert.equal(h2.db.state.pending,null);assert.equal(h2.db.config.url,OLD_URL);assert.deepEqual(h2.removed,[100]);
+});
+test('a human-supplied URL must be another chat in the same project before it is read',async()=>{
+ const h=await harness({configPatch:projectConfig,initial:()=>({event:'RESULT_UNKNOWN',cause:'USER_OR_NAVIGATION',clickAttempted:true,phase:'VERIFY_RECEIPT'}),verifyInitial:()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t'})});
+ await h.message({action:'rollover'});const attempt=h.db.rollover.attempt;
+ for(const url of [OLD_URL,'https://chatgpt.com/g/g-p-ffffffffffffffffffffffffffffffff/c/22222222-2222-4222-8222-222222222222','not a url'])
+  assert.equal((await h.message({action:'rollover-verify-url',expectedAttempt:attempt,url})).event,'ROLLOVER_URL_INVALID');
+ assert.equal((await h.message({action:'rollover-verify-url',expectedAttempt:attempt,url:NEW_URL+'?model=x'})).event,'ROLLOVER_COMPLETE');
+ assert.equal(h.db.config.url,NEW_URL);
+});
+test('chat numbers are monotonic and the Git block is omitted when nothing was observed',()=>{
+ assert.equal(chatNumberOf(undefined,[]),1);assert.equal(chatNumberOf(undefined,new Array(9)),10);assert.equal(chatNumberOf(12,[]),12);
+ const t=buildInitialText({number:3,config:{...config,projectName:'P',github:{repo:'o/r',branch:'so',stopOnPr:null}},evidence:null,fromUrl:OLD_URL});
+ assert.doesNotMatch(t,/拡張が確認したGit/);assert.match(t,/^#3 P\n/);assert.ok(t.includes(DEFAULT_INITIAL_PROMPT));
+});
+test('a target tab with a landing query is the same chat',async()=>{
+ const h=await harness({configPatch:{url:OLD_URL}});
+ h.tabs[0].url=OLD_URL+'?model=gpt';
+ assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
 });

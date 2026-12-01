@@ -1,7 +1,10 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath}) {
+  // Rollover modes run on the project page (/g/<id>/project), whose composer is
+  // labelled "New chat in …". Normal sends only accept "Ask ChatGPT".
+  const initial = mode === 'send-initial' || mode === 'verify-initial';
   const fail = reason => ({event:reason,phase:'PREFLIGHT',clickAttempted:false});
   const visible = el => !!el && el.getClientRects().length > 0;
   const controls = () => [...document.querySelectorAll('button')].filter(visible);
@@ -16,9 +19,22 @@ export async function operate({url,connector,prompt,mode,attempt}) {
     return matches.length === 1 ? matches[0] : null;
   };
   const composer = () => {
-    const all = [...document.querySelectorAll('[role="textbox"][aria-label="Ask ChatGPT"][contenteditable="true"]')].filter(visible);
+    const all = [...document.querySelectorAll('[role="textbox"][contenteditable="true"]')].filter(visible).filter(el => {
+      const label = el.getAttribute('aria-label') || '';
+      return label === 'Ask ChatGPT' || initial && label.startsWith('New chat in ');
+    });
     return all.length === 1 ? all[0] : null;
   };
+  // A new chat lands on /g/<project>/c/<uuid>. ChatGPT briefly shows a local
+  // placeholder (/c/local-chatgpt:…) that is not a chat id and not a departure.
+  const chatIn = href => {
+    const u = new URL(href);
+    const m = u.pathname.match(/^\/g\/(g-p-[0-9a-f]{32})(?:-[a-z0-9-]+)?\/c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/);
+    return m ? {project:m[1], chat:m[2], url:u.origin+u.pathname} : null;
+  };
+  const projectId = projectPath ? projectPath.split('/')[2] : null;
+  const onProjectPage = () => location.origin+location.pathname === 'https://chatgpt.com'+projectPath;
+  const placeholder = () => /\/c\/local-chatgpt:/.test(location.pathname);
   const expected = norm(`Figma ${prompt}`);
   const pluginHref = '/plugins/plugin_'+connector.slice(6);
   // Only read the user's posted messages. Never traverse assistant response text.
@@ -30,16 +46,30 @@ export async function operate({url,connector,prompt,mode,attempt}) {
   }));
   const matchesPayload = t => rendered(t.body) === expected &&
     [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref);
+  // Only exact, known "conversation is full" wording counts. Anything else stays
+  // an unknown alert: a misread here would create new chats in a loop.
+  const conversationFull = () => [...document.querySelectorAll('[role="alert"], [role="dialog"], [data-testid*="conversation"], main p, main div')]
+    .filter(visible).some(el => el.children.length < 4 && /maximum (conversation )?length for this conversation|conversation (is )?too long\. ?please start a new|この会話は長さの上限に達しました/i.test(el.textContent));
   const check = ({allowBusy=false}={}) => {
-    if (location.href !== url) return 'WRONG_CHAT';
+    if (initial ? !onProjectPage() : location.href !== url) return 'WRONG_CHAT';
     if (!navigator.onLine) return 'OFFLINE';
     if (!allowBusy && button('Stop')) return 'BUSY';
     if (button('Log in') || button('Sign in')) return 'AUTH_REQUIRED';
     const alerts = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible);
     if (alerts.some(el => /limit|上限|too many|try again later/i.test(el.textContent))) return 'LIMIT';
+    if (!initial && conversationFull()) return 'CONVERSATION_FULL';
     if (alerts.length) return 'ALERT_OR_DIALOG';
     return composer() ? null : 'UI_UNRECOGNIZED';
   };
+  if (mode === 'verify-initial') {
+    // Read-only re-check of a rollover post on its own chat page.
+    const here = chatIn(location.href);
+    if (!here || here.project !== projectId) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,reason:'NOT_ON_PROJECT_CHAT'};
+    const turns = userTurns();
+    const hit = turns.find(t => t.key && matchesPayload(t));
+    if (!hit || rendered(composer()) ) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url};
+    return {event:'INITIAL_VERIFIED',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url,turnKey:hit.key};
+  }
   if (mode === 'verify-posted') {
     // Human says the uncertain attempt landed. Confirm only the newest user
     // turn: our payload, a real Figma mention link, a turn key, empty composer.
@@ -60,15 +90,17 @@ export async function operate({url,connector,prompt,mode,attempt}) {
   const allowed = ['Add files and more','Select ChatGPT model','Dictate','Start Voice'];
   if (!region || [...region.querySelectorAll('button')].some(el => !allowed.includes(name(el)))) return fail('ATTACHMENT_OR_UNKNOWN');
   if (mode === 'probe') return {event:'IDLE_EMPTY'};
-  if (mode !== 'send') return fail('MODE_INVALID');
+  if (mode !== 'send' && mode !== 'send-initial') return fail('MODE_INVALID');
   let interrupted = false;
   const intervene = e => { if (e.isTrusted) interrupted = true; };
   document.addEventListener('keydown',intervene,true);
   document.addEventListener('pointerdown',intervene,true);
-  const wait = async predicate => {
-    const deadline = Date.now()+8000;
+  let navigationAllowed = false;
+  const wait = async (predicate, ms = 8000) => {
+    const deadline = Date.now()+ms;
     while (Date.now() < deadline) {
-      if (interrupted || location.href !== url) throw Error('USER_OR_NAVIGATION');
+      if (interrupted) throw Error('USER_OR_NAVIGATION');
+      if (!navigationAllowed && (initial ? !onProjectPage() : location.href !== url)) throw Error('USER_OR_NAVIGATION');
       const result = predicate();
       if (result) return result;
       await new Promise(resolve => setTimeout(resolve,100));
@@ -124,11 +156,28 @@ export async function operate({url,connector,prompt,mode,attempt}) {
     phase = 'CLICK_SEND';
     clicked = true; send.click();
     phase = 'VERIFY_RECEIPT';
+    if (initial) {
+      // The page leaves /project for the new chat. Wait longer (30s) and only
+      // accept a real chat id in the same project with our post on it.
+      navigationAllowed = true;
+      const landed = await wait(() => {
+        if (placeholder()) return null;
+        const here = chatIn(location.href);
+        if (!here) return onProjectPage() ? null : {left:true};
+        if (here.project !== projectId) return {left:true};
+        const posted = receipt();
+        return posted ? {here, posted} : null;
+      }, 30000);
+      if (landed.left) throw Error('NEW_CHAT_URL_UNCONFIRMED');
+      return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:landed.posted.key,newUrl:landed.here.url};
+    }
     const posted = await wait(receipt);
     return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key};
   } catch(e) {
     // Keep partial draft for inspection. Never automatically clear/retry it.
-    return {event:clicked ? 'RESULT_UNKNOWN' : String(e.message),phase,clickAttempted:clicked};
+    // Keep the cause (UI_TIMEOUT / USER_OR_NAVIGATION / NEW_CHAT_URL_UNCONFIRMED) for the human.
+    const here = initial ? chatIn(location.href) : null;
+    return {event:clicked ? 'RESULT_UNKNOWN' : String(e.message),cause:clicked ? String(e.message) : undefined,phase,clickAttempted:clicked,newUrl:here?.url};
   } finally {
     document.removeEventListener('keydown',intervene,true);
     document.removeEventListener('pointerdown',intervene,true);

@@ -29,7 +29,34 @@ export function validateConfig(c) {
     if ('token' in s || typeof s.enabled !== 'boolean' || typeof s.userId !== 'string' || !/^[UW][A-Z0-9]{6,20}$/.test(s.userId) ||
       !(s.summaryTime === null || typeof s.summaryTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.summaryTime))) throw Error('SLACK_INVALID');
   }
+  if (c.rollover != null) {
+    const r = c.rollover;
+    if (typeof r.auto !== 'boolean' || typeof r.closeOldTab !== 'boolean' || typeof r.initialPrompt !== 'string' || r.initialPrompt.length > PROMPT_MAX) throw Error('ROLLOVER_INVALID');
+  }
   return c;
+}
+// Rollover is only defined inside a ChatGPT project: the new chat must be
+// created in the same project, never as a plain chat.
+export function projectPathOf(url) {
+  const m = new URL(url).pathname.match(/^\/g\/(g-p-[0-9a-f]{32})(?:-[a-z0-9-]+)?\/c\//);
+  return m ? `/g/${m[1]}/project` : null;
+}
+export const chatIdOf = url => new URL(url).pathname.match(/\/c\/([0-9a-f-]{36})$/)?.[1] ?? null;
+// Monotonic per project: deleting history never brings a number back.
+export const chatNumberOf = (counter, history) => Math.max(counter ?? 0, (history?.length ?? 0) + 1);
+export const DEFAULT_INITIAL_PROMPT = '【新しいチャットへの引継ぎ】\nこのチャットは前の会話の継続先です。以前の会話が自動で引き継がれたとは仮定しないでください。';
+export function buildInitialText({number, config, evidence, fromUrl}) {
+  const c = config;
+  const parts = [`#${number} ${label(c)}`, (c.rollover?.initialPrompt || DEFAULT_INITIAL_PROMPT).trim()];
+  // The commit the extension actually observed is a starting point the next
+  // chat can act on. Without one, the block is omitted rather than guessed.
+  if (c.github && evidence?.sha && evidence.repo === c.github.repo && evidence.branch === c.github.branch)
+    parts.push(['【引継ぎ時点で拡張が確認したGit】', `${c.github.repo} / ${c.github.branch} の最新変更: ${evidence.sha.slice(0, 7)}`, evidence.url,
+      'このcommitと、そこから辿れるPR・Issueを起点に現状を確認してください。拡張が機械的に観測した事実で、他者の変更も含みます。案件の完成を意味しません。'].join('\n'));
+  parts.push(['【前のチャット（記録用）】', fromUrl,
+    'このURLの中身は読めません。人間が履歴を辿るための記録です。判断材料はGitの正本と関連PR・Issueから取ってください。そこに無い決定事項は、前のチャットにしか残っていない可能性があります。その場合は推測で補わず、何が確認できないかを明示して人間に確認してください。'].join('\n'));
+  parts.push('【今回の実装継続指示】\n' + c.prompt.trim());
+  return parts.join('\n');
 }
 export const ZERO_OUTPUT_THRESHOLD = 3;
 // Posts that landed while the watched branch did not move. A moved branch
