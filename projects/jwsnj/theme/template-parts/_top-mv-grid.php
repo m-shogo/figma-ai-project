@@ -89,30 +89,32 @@ if ($complete) {
 }
 ?>
 <div class="jwsnj_topMv">
-  <div class="jwsnj_topMv_viewport">
-  <div class="jwsnj_topMv_track" id="jwsnj_topMv_track">
-  <ul class="jwsnj_topMv_grid<?php echo $complete ? ' is-complete' : ''; ?>">
-    <?php foreach ($mv_items as $item) : ?>
-      <li class="jwsnj_topMv_item">
-        <picture>
-          <?php if ($item['sp_srcset'] !== '') : ?>
-            <source media="(width &lt; 67.5rem)" srcset="<?php echo esc_attr($item['sp_srcset']); ?>" sizes="<?php echo esc_attr($item['sp_sizes'] ?? '100vw'); ?>">
-          <?php endif; ?>
-          <?php echo $item['image']; // WordPress-generated attachment markup. ?>
-        </picture>
-      </li>
-    <?php endforeach; ?>
-  </ul>
-  </div>
+  <div class="jwsnj_topMv_stage">
+    <div class="jwsnj_topMv_viewport">
+      <div class="jwsnj_topMv_track" id="jwsnj_topMv_track">
+        <ul class="jwsnj_topMv_grid<?php echo $complete ? ' is-complete' : ''; ?>">
+          <?php foreach ($mv_items as $item) : ?>
+            <li class="jwsnj_topMv_item">
+              <picture>
+                <?php if ($item['sp_srcset'] !== '') : ?>
+                  <source media="(width &lt; 67.5rem)" srcset="<?php echo esc_attr($item['sp_srcset']); ?>" sizes="<?php echo esc_attr($item['sp_sizes'] ?? '100vw'); ?>">
+                <?php endif; ?>
+                <?php echo $item['image']; // WordPress-generated attachment markup. ?>
+              </picture>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    </div>
+    <div class="jwsnj_topMv_visit">
+      <span class="jwsnj_topMv_visitFace">
+        <img src="<?php echo esc_url(get_theme_file_uri('images/common/ico_school.svg')); ?>" width="40" height="37" alt="">
+        <span class="jwsnj_topMv_visitLabel">編入・学校見学は<br>こちら</span>
+        <span class="jwsnj_topMv_visitArrow" aria-hidden="true"></span>
+      </span>
+    </div>
   </div>
   <?php if ($complete) : ?>
     <button type="button" class="jwsnj_topMv_toggle" aria-controls="jwsnj_topMv_track" hidden>写真の動きを停止</button>
   <?php endif; ?>
-  <div class="jwsnj_topMv_visit">
-    <span class="jwsnj_topMv_visitFace">
-      <img src="<?php echo esc_url(get_theme_file_uri('images/common/ico_school.svg')); ?>" width="40" height="37" alt="">
-      <span class="jwsnj_topMv_visitLabel">編入・学校見学は<br>こちら</span>
-      <span class="jwsnj_topMv_visitArrow" aria-hidden="true"></span>
-    </span>
-  </div>
 </div>
