@@ -42,7 +42,8 @@ on:
       - 'projects/jwsnj/theme/acf/json/group_custom_block_navigation_*.json'
       - 'projects/jwsnj/theme/template-parts/_navigation-large-card.php'
       - 'projects/jwsnj/qa/fixtures/parts-catalog-owner-reference.html'
-      - 'projects/jwsnj/qa/prepare-navigation-blocks-qa.php'
+      - 'projects/jwsnj/qa/**/*.mjs'
+      - 'projects/jwsnj/qa/**/*.php'
       - 'projects/jwsnj/theme/css/blocks/wp-block-details-style.css'
       - 'projects/jwsnj/tests/parts-accordion-contract.test.mjs'
       - 'projects/jwsnj/theme/css/blocks/wp-block-gallery-style.css'
@@ -127,7 +128,8 @@ on:
       - 'projects/jwsnj/theme/acf/json/group_custom_block_navigation_*.json'
       - 'projects/jwsnj/theme/template-parts/_navigation-large-card.php'
       - 'projects/jwsnj/qa/fixtures/parts-catalog-owner-reference.html'
-      - 'projects/jwsnj/qa/prepare-navigation-blocks-qa.php'
+      - 'projects/jwsnj/qa/**/*.mjs'
+      - 'projects/jwsnj/qa/**/*.php'
       - 'projects/jwsnj/theme/css/blocks/wp-block-details-style.css'
       - 'projects/jwsnj/tests/parts-accordion-contract.test.mjs'
       - 'projects/jwsnj/theme/css/blocks/wp-block-gallery-style.css'
@@ -185,6 +187,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Parse QA scripts before expensive runtime tests
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "node --check $file"
+            node --check "$file"
+          done < <(find projects/jwsnj/qa -type f -name '*.mjs' -print0)
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+          done < <(find projects/jwsnj/qa -type f -name '*.php' -print0)
       - name: Test Human ACF navigation block reference and PHP renderers
         run: |
           php -l projects/jwsnj/qa/prepare-navigation-blocks-qa.php
