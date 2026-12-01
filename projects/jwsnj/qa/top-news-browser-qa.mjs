@@ -667,8 +667,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         })));
         assert.equal(courseImages.length, 9);
         assert.ok(courseImages.every(img => img.width > 0 && img.height > 0 && new URL(img.source).origin === base.origin), JSON.stringify(courseImages));
-        const desktop = await page.evaluate(() => matchMedia('(min-width: 67.5rem)').matches);
-        if (!desktop) {
+        const courseDesktop = await page.evaluate(() => matchMedia('(min-width: 67.5rem)').matches);
+        if (!courseDesktop) {
           await course.locator('[data-course-viewport]').evaluate(el => {
             if (!el.swiper || el.swiper.destroyed) throw Error('Course Swiper missing');
           });
@@ -700,7 +700,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             swiper: Boolean(viewport.swiper && !viewport.swiper.destroyed),
             docFits: document.documentElement.scrollWidth <= innerWidth + 1 };
         });
-        console.log(JSON.stringify({topCombined:'MEASURED',engine:engineName,width,desktop,combined,courseImages}));
+        console.log(JSON.stringify({topCombined:'MEASURED',engine:engineName,width,desktop:courseDesktop,combined,courseImages}));
         if (width === 375 || width === 1380) {
           await prepareTopCapture(page, engineName, width, 'about');
           await course.screenshot({path:'form-qa-results/top-combined-course-'+engineName+'-'+width+'.png',
@@ -714,10 +714,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.ok(near(combined.blossom.width,12) && near(combined.blossom.height,12), JSON.stringify(combined.blossom));
         for (const card of combined.cards) {
           assert.ok(card.fits && near(card.photo.width/card.photo.height,1.5,0.02) &&
-            near(card.copy.y-card.photo.bottom,desktop?24:20) &&
-            near(card.arrow.width,desktop?32:24) && card.radius==='5px', JSON.stringify(card));
+            near(card.copy.y-card.photo.bottom,courseDesktop?24:20) &&
+            near(card.arrow.width,courseDesktop?32:24) && card.radius==='5px', JSON.stringify(card));
         }
-        if (desktop) {
+        if (courseDesktop) {
           assert.equal(combined.display,'grid');
           assert.equal(combined.swiper,false);
           assert.equal(combined.gap,'40px');
@@ -745,7 +745,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               document.querySelector('[data-course-viewport]')?.swiper?.activeIndex===3);
           }
         }
-        console.log(JSON.stringify({topCombined:'PASS',engine:engineName,width,desktop}));
+        console.log(JSON.stringify({topCombined:'PASS',engine:engineName,width,desktop:courseDesktop}));
         // The ordinary URL still returns the five real fixture posts.
         assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
         assert.equal(await rows.count(),5);
