@@ -1,9 +1,9 @@
 """Toolbar icons for the extension, drawn without external libraries.
 
-Each state differs in colour AND shape, so it reads without colour:
-  on        green tile + paper plane   (scheduled sending is running)
-  off       grey tile  + pause bars    (stopped)
-  attention red tile   + exclamation   (a person needs to act)
+A chat bubble with a repeat (loop) arrow: "keeps posting to a chat".
+  on        green tile + bubble with loop arrow   (scheduled sending is running)
+  off       red tile   + bubble with loop arrow and a stop square (stopped)
+  attention amber tile + bubble with "!"          (a person needs to act)
 
 Run:  python3 -I make_icons.py   (writes icon-<state>-<size>.png next to this file)
 """
@@ -13,7 +13,7 @@ import zlib
 
 SIZES = (16, 32, 48, 128)
 SS = 4  # supersampling per axis for anti-aliasing
-COLORS = {'on': (36, 138, 61), 'off': (110, 110, 118), 'attention': (196, 48, 43)}
+COLORS = {'on': (34, 139, 64), 'off': (204, 52, 46), 'attention': (226, 129, 0)}
 WHITE = (255, 255, 255)
 
 
@@ -40,16 +40,61 @@ def in_rect(x, y, x0, y0, x1, y1):
     return x0 <= x <= x1 and y0 <= y <= y1
 
 
+import math
+
+
+def in_bubble(x, y):
+    # Rounded speech bubble with a tail at the lower left.
+    body = in_rr(x, y, 0.15, 0.17, 0.85, 0.71, 0.16)
+    tail = in_poly(x, y, [(0.27, 0.66), (0.44, 0.66), (0.22, 0.86)])
+    return body or tail
+
+
+def in_rr(x, y, x0, y0, x1, y1, r):
+    if not (x0 <= x <= x1 and y0 <= y <= y1):
+        return False
+    cx = min(max(x, x0 + r), x1 - r)
+    cy = min(max(y, y0 + r), y1 - r)
+    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+
+
+CX, CY = 0.50, 0.44
+
+
+def in_loop(x, y, head=True):
+    # Thick ring, open at the upper right (20..80 degrees). The arrowhead sits
+    # on the 20-degree end and points counter-clockwise into the gap, like a
+    # common "repeat" symbol.
+    d = math.hypot(x - CX, y - CY)
+    ring = False
+    if 0.10 <= d <= 0.19:
+        ang = math.degrees(math.atan2(-(y - CY), x - CX)) % 360
+        ring = not (20 <= ang <= 80)
+    if not head:
+        return ring
+    a = math.radians(20)
+    mid = 0.145
+    px, py = CX + mid * math.cos(a), CY - mid * math.sin(a)
+    tx, ty = -math.sin(a), -math.cos(a)          # counter-clockwise tangent (screen coords)
+    nx, ny = math.cos(a), -math.sin(a)           # outward normal
+    tip = (px + tx * 0.15, py + ty * 0.15)
+    b1 = (px + nx * 0.13, py + ny * 0.13)
+    b2 = (px - nx * 0.13, py - ny * 0.13)
+    return ring or in_poly(x, y, [tip, b1, b2])
+
+
 def glyph(state, x, y):
+    """Returns 'w' for white, 't' for tile colour (cut out of the bubble), None for tile."""
+    if not in_bubble(x, y):
+        return None
     if state == 'on':
-        # Paper plane: a wide wing and a fold line cut out of it.
-        wing = [(0.22, 0.50), (0.80, 0.24), (0.58, 0.78)]
-        fold = [(0.80, 0.24), (0.47, 0.55), (0.50, 0.60)]
-        return in_poly(x, y, wing) and not in_poly(x, y, fold)
+        return 't' if in_loop(x, y) else 'w'
     if state == 'off':
-        return in_rect(x, y, 0.33, 0.28, 0.44, 0.72) or in_rect(x, y, 0.56, 0.28, 0.67, 0.72)
-    # attention: bar + dot
-    return in_rect(x, y, 0.445, 0.22, 0.555, 0.60) or (x - 0.5) ** 2 + (y - 0.735) ** 2 <= 0.07 ** 2
+        # Same repeat arrow with a stop square in the middle: "repeat stopped".
+        stop = in_rr(x, y, 0.455, 0.395, 0.545, 0.485, 0.012)
+        return 't' if in_loop(x, y) or stop else 'w'
+    mark = in_rr(x, y, 0.455, 0.26, 0.545, 0.50, 0.03) or (x - 0.5) ** 2 + (y - 0.585) ** 2 <= 0.05 ** 2
+    return 't' if mark else 'w'
 
 
 def render(state, size):
@@ -67,7 +112,7 @@ def render(state, size):
                     y = (py * SS + sy + 0.5) / n
                     if in_round_rect(x, y, 0.22):
                         cover += 1
-                        if glyph(state, x, y):
+                        if glyph(state, x, y) == 'w':
                             white += 1
             a = cover / (SS * SS)
             if cover == 0:

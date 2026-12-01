@@ -76,9 +76,10 @@ p { margin: 6px 0; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* Status chip: icon + words + colour. */
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--off-soft); color: var(--off); }
+/* Same meaning as the toolbar icon: on = green, off = red, needs a person = amber. */
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--bad-soft); color: var(--bad); }
 .chip[data-state="on"] { background: var(--ok-soft); color: var(--ok); }
-.chip[data-state="attention"] { background: var(--bad-soft); color: var(--bad); }
+.chip[data-state="attention"] { background: var(--warn-soft); color: var(--warn); }
 
 /* Hero: the current state, large, one tone. */
 .hero { display: flex; align-items: flex-start; gap: 16px; padding: 18px 20px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); }
