@@ -4,17 +4,17 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.9.4';
+const UI_BUILD='0.9.5';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
   projectName:el('project-name').value.trim(),
   github:repo?{repo,branch:el('gh-branch').value.trim()||'so',stopOnPr:pr?Number(pr):null}:null,
-  asap:el('asap').checked,recovery:{stopDeadStream:el('stop-dead').checked},
+  asap:el('asap').checked,followNewChat:el('follow-new').checked,recovery:{stopDeadStream:el('stop-dead').checked},
   rollover:{auto:el('rollover-auto').checked,closeOldTab:el('rollover-close').checked,initialPrompt:el('initial-prompt').value},
   slack:user||el('slack-enabled').checked?{enabled:el('slack-enabled').checked,userId:user,summaryTime:el('summary-time').value||null}:null};
 };
-const SETTINGS_IDS=['asap','stop-dead','rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
+const SETTINGS_IDS=['follow-new','asap','stop-dead','rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
 function controls(){
  const pending=!!data.state?.pending,enabled=!!data.state?.enabled,owner=el('owner').checked;
  const stale=data.workerBuild!==UI_BUILD;
@@ -31,7 +31,7 @@ function controls(){
  el('rollover').disabled=busy||pending||enabled||!owner||stale||!project||!!ro;
  el('rollover-help').textContent=ro?'進行中の引継ぎがあります。下で確認してください。':!project?'送信先がプロジェクト内のチャットではないため使えません。':enabled?'先に定期送信を停止してください。':!owner?'並行実装がないことの確認が必要です。':'押すと定期送信はオフのまま引き継ぎます。';
  el('rollover-active').hidden=!ro;
- if(ro)el('rollover-state').textContent=`#${ro.number} ${ro.trigger==='CONVERSATION_FULL'?'会話上限':'手動'} / 段階: ${ro.phase}${ro.cause?' / '+ro.cause:''}\n拡張による確認: ${ro.verifyTries}回\n前: ${ro.fromUrl}\n移行先: ${ro.newUrl??'未確定'}`;
+ if(ro)el('rollover-state').textContent=`#${ro.number} ${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[ro.trigger]??'手動'} / 段階: ${ro.phase}${ro.cause?' / '+ro.cause:''}\n拡張による確認: ${ro.verifyTries}回\n前: ${ro.fromUrl}\n移行先: ${ro.newUrl??'未確定'}`;
  el('rollover-verify').disabled=busy||stale||!ro||!el('rollover-url').value.trim();
  el('rollover-abandon').disabled=busy||stale||!ro||!el('rollover-none').checked;
  el('slack-token-state').textContent=data.hasSlackToken?'Tokenは保存済みです。変える場合だけ入力してください。':'Tokenは未保存です。';
@@ -78,7 +78,7 @@ function renderTimeline(){
  const ev=[];
  const add=(at,icon,tone,text)=>{if(Number.isSafeInteger(at))ev.push({at,icon,tone,text});};
  if(data.lastSent)add(data.lastSent.confirmedAt,'#i-check','ok',data.lastSent.kind==='ROLLOVER'?'新チャットへの初回投稿を確認':'投稿を確認');
- for(const h of data.rolloverHistory??[])add(h.at,'#i-swap','accent',`#${h.number} へ引継ぎ（${h.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）`);
+ for(const h of data.rolloverHistory??[])add(h.at,'#i-swap','accent',`#${h.number} へ引継ぎ（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[h.trigger]??'手動'}）`);
  for(const x of (data.recovery?.skipLog??[]).slice(0,12))add(x.at,x.cause==='BUSY'?'#i-skip':'#i-alert',x.cause==='BUSY'?'':'warn',`見送り: ${x.cause}${x.alertText?`「${x.alertText.slice(0,40)}」`:''}`);
  if(data.lastSlack)add(data.lastSlack.at,'#i-bell',data.lastSlack.status==='ACCEPTED'?'ok':'bad',`Slack ${data.lastSlack.kind??''}: ${data.lastSlack.status}`);
  if(data.lastFailure)add(data.lastFailure.at,'#i-alert','bad',`停止・失敗: ${data.lastFailure.reason??data.lastFailure.event}`);
@@ -101,6 +101,30 @@ async function refresh(){
  data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD};render();
 }
 function showError(error){data={...data,lastResult:{event:'UI_ERROR',message:error.message}};render();}
+// --- Auto-save -------------------------------------------------------------
+// Every edit is kept: a complete, valid form is saved as the profile's
+// settings right away; an incomplete one is kept as a draft so nothing typed
+// is lost. Nothing is saved while a schedule runs or a send is unresolved.
+const DRAFT_KEY=()=>`formDraft:${profile}`;
+const snapshot=()=>Object.fromEntries(SETTINGS_IDS.filter(id=>id!=='slack-token').map(id=>[id,el(id).type==='checkbox'?el(id).checked:el(id).value]));
+function applyDraft(fields){for(const [id,v] of Object.entries(fields??{})){if(!el(id))continue;if(el(id).type==='checkbox')el(id).checked=!!v;else el(id).value=v;}}
+let autoTimer=null;
+function scheduleAutosave(){clearTimeout(autoTimer);autoTimer=setTimeout(()=>autosave().catch(()=>{}),700);}
+async function autosave(){
+ if(busy||data.state?.enabled||data.state?.pending||data.rollover||data.workerBuild!==UI_BUILD)return;
+ let config;
+ try{config=validateConfig(draft());}
+ catch{await chrome.storage?.local?.set({[DRAFT_KEY()]:{at:Date.now(),fields:snapshot()}});el('autosave').textContent='入力途中の内容を保存しました（そろえば設定として保存します）';return;}
+ const token=el('slack-token').value.trim();
+ if(token&&(await send({action:'set-slack-token',token}))?.event==='SLACK_TOKEN_SAVED')el('slack-token').value='';
+ const r=await send({action:'configure',config});
+ if(r?.event==='CONFIGURED'){await chrome.storage?.local?.remove(DRAFT_KEY());el('autosave').textContent=`設定を自動保存しました（${new Date().toLocaleTimeString('ja-JP')}）`;}
+ else el('autosave').textContent='自動保存できませんでした。「設定だけ保存」を押してください。';
+}
+async function restoreDraft(){
+ const d=(await chrome.storage?.local?.get(DRAFT_KEY()))?.[DRAFT_KEY()];
+ if(d?.fields){applyDraft(d.fields);el('autosave').textContent='前回の入力途中の内容を戻しました';controls();}
+}
 async function saveDraft(){
  let config;
  try{config=validateConfig(draft());}catch(e){if(['GITHUB_INVALID','SLACK_INVALID','PROJECT_NAME_INVALID'].includes(e.message))throw Error(e.message==='GITHUB_INVALID'?'GitHubのリポジトリ（owner/name）・ブランチ・PR番号を確認してください。':e.message==='SLACK_INVALID'?'SlackのユーザーID（Uで始まる）とまとめの時刻を確認してください。':'案件名は40文字以内にしてください。');throw Error('対象URL・本文・送信間隔を確認してください。URLは https://chatgpt.com/c/… またはプロジェクト内の https://chatgpt.com/g/…/c/…、本文は空でなく2万字以内、間隔は10〜60分です。');}
@@ -111,6 +135,7 @@ async function saveDraft(){
  el('url').value=config.url;
  const result=await send({action:'configure',config});
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
+ await chrome.storage?.local?.remove(DRAFT_KEY());
 }
 el('initial-prompt').value=DEFAULT_INITIAL_PROMPT;
 function fillForm(){
@@ -118,7 +143,7 @@ function fillForm(){
  el('url').value=c?.url??'';el('interval').value=c?.intervalMinutes??60;el('prompt').value=c?.prompt??'';el('project-name').value=c?.projectName??'';
  el('slack-enabled').checked=!!c?.slack?.enabled;el('slack-user').value=c?.slack?.userId??'';el('summary-time').value=c?.slack?.summaryTime??'';
  el('gh-repo').value=c?.github?.repo??'';el('gh-branch').value=c?.github?.branch??'';el('gh-pr').value=c?.github?.stopOnPr??'';
- el('rollover-auto').checked=!!c?.rollover?.auto;el('asap').checked=!!c?.asap;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
+ el('rollover-auto').checked=!!c?.rollover?.auto;el('asap').checked=!!c?.asap;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
  el('rollover-close').checked=c?.rollover?.closeOldTab!==false;el('initial-prompt').value=c?.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=!!c?.exclusiveOwnerConfirmed;
 }
 async function loadProfiles(){
@@ -128,7 +153,7 @@ async function loadProfiles(){
  el('profile').replaceChildren(...list.map(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;o.selected=p.id===profile;return o;}));
  el('remove-profile').disabled=profile==='default';
 }
-el('profile').onchange=async()=>{profile=el('profile').value;sessionStorage.setItem('profile',profile);try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}};
+el('profile').onchange=async()=>{profile=el('profile').value;sessionStorage.setItem('profile',profile);try{await loadProfiles();await refresh();fillForm();await restoreDraft();controls();}catch(e){showError(e);}};
 el('add-profile').onclick=async()=>{const name=el('new-profile').value.trim();if(!name){el('new-profile').focus();return;}el('new-profile').value='';const r=await chrome.runtime.sendMessage({action:'add-profile',profile:'default',name});if(r?.id){profile=r.id;sessionStorage.setItem('profile',profile);}await loadProfiles();await refresh();fillForm();controls();};
 el('remove-profile').onclick=async()=>{if(profile==='default')return;const r=await send({action:'remove-profile'});if(r?.event!=='PROFILE_REMOVED'){showError(Error(r?.event==='PROFILE_BUSY'?'定期送信中・未確定の送信・引継ぎ中の案件は削除できません。先に停止して片付けてください。':'削除できませんでした。'));return;}profile='default';sessionStorage.setItem('profile',profile);await loadProfiles();await refresh();fillForm();controls();};
 // --- Layout (R6): tabs, theme, "いま必要なこと" ---------------------------------
@@ -169,9 +194,9 @@ function renderTodo(){
   return li;
  }));
  const hist=data.rolloverHistory??[];
- el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${h.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
+ el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[h.trigger]??'手動'}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
 }
-try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}
+try{await loadProfiles();await refresh();fillForm();await restoreDraft();controls();}catch(e){showError(e);}
 // The dashboard stays open in a tab, so follow the worker instead of waiting
 // for a click: refresh on any stored change (debounced), when the tab comes
 // back into view, and once a minute for relative times. Form fields are only
@@ -184,7 +209,8 @@ setInterval(softRefresh,60000);
 for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
 for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
-for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();};
+for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();scheduleAutosave();};
+for(const id of SETTINGS_IDS)el(id).addEventListener(el(id).type==='checkbox'?'change':'input',scheduleAutosave);
 el('close-dups').onclick=async()=>{busy=true;controls();try{const r=await send({action:'close-duplicate-tabs'});el('dup-help').textContent=r?.event==='CLOSED_DUPLICATE_TABS'?`重複タブを${r.closed}枚閉じました。`:r?.event==='NO_DUPLICATES'?'重複はありませんでした（何も閉じていません）。':'片付けられませんでした。';await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
 for(const id of ['save','probe','once','start','stop','refresh','resolve','resolve-posted','rollover','rollover-verify','rollover-abandon'])el(id).onclick=async()=>{
  busy=true;controls();

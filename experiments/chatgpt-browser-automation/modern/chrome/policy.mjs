@@ -45,6 +45,7 @@ export function validateConfig(c) {
       !(s.summaryTime === null || typeof s.summaryTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.summaryTime))) throw Error('SLACK_INVALID');
   }
   if (c.asap !== undefined && typeof c.asap !== 'boolean') throw Error('CONFIG_INVALID');
+  if (c.followNewChat !== undefined && typeof c.followNewChat !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.recovery != null && typeof c.recovery.stopDeadStream !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.rollover != null) {
     const r = c.rollover;

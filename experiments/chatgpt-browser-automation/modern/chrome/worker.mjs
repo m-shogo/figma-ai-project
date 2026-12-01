@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.9.4';
+const WORKER_BUILD='0.9.5';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -32,7 +32,7 @@ const F=()=>flags[current]??={halted:false,cancellation:0};
 let queue=Promise.resolve();
 function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; }
 // slackToken is deliberately absent: status, reports and diagnostics never carry it.
-const read=()=>S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost']);
+const read=()=>S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats']);
 async function notify(kind,text,{force=false}={}){
   const {config:c}=await read();
   if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
@@ -289,6 +289,8 @@ async function run(manual=false) {
   const generation=F().cancellation;
   // While a rollover is unresolved nothing is sent; its own alarm re-checks it.
   if((await read()).rollover)return {event:'ROLLOVER_IN_PROGRESS'};
+  // A chat the person just created in the project takes over before this slot.
+  await followNewChat().catch(()=>null);
   {
     const {config:c0,state:s0}=await read();
     if(!manual&&validState(s0)&&s0.enabled&&s0.pending&&s0.reason==='RESULT_UNKNOWN_AUTO'){validateConfig(c0);return autoVerify(c0,s0);}
@@ -673,6 +675,41 @@ async function profileAction(msg){
   }
   return null;
 }
+// --- Follow a newly created chat (0.9.5) ------------------------------------
+// ChatGPT chat ids grow with creation time (6b0d… < 6b0e…). When exactly one
+// open tab shows a chat in the same project that is newer than the target and
+// was never a target before, it becomes the target. Re-opening an older chat
+// never switches. Two or more candidates switch nothing.
+const idKey=id=>String(id??'').replace(/-/g,'');
+async function followNewChat(){
+  const {config:c,state:s,rollover,knownChats=[],rolloverHistory=[],chatCounter}=await read();
+  if(!c||c.followNewChat===false||rollover||s?.pending)return null;
+  const projectPath=projectPathOf(c.url),cur=chatIdOf(c.url);
+  if(!projectPath||!cur)return null;
+  const known=new Set([...knownChats,...rolloverHistory.flatMap(h=>[chatIdOf(h.from),chatIdOf(h.to)])]);
+  const found=new Map();
+  for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'})){
+    let plain;try{const u=new URL(t.url);plain=u.origin+u.pathname;}catch{continue;}
+    if(projectPathOf(plain)!==projectPath)continue;
+    const id=chatIdOf(plain);
+    if(!id||id===cur||known.has(id)||idKey(id)<=idKey(cur))continue;
+    found.set(id,plain);
+  }
+  if(found.size!==1)return found.size>1?{event:'MULTIPLE_NEW_CHATS',count:found.size}:null;
+  const [[,url]]=[...found];
+  const now=Date.now(),number=chatNumberOf(chatCounter,rolloverHistory)+1;
+  const config={...c,url};
+  await S.set({config,chatCounter:number,knownChats:[...new Set([...knownChats,cur])].slice(-200),
+    rolloverHistory:[...rolloverHistory,{number,from:c.url,to:url,at:now,trigger:'NEW_CHAT_TAB',how:'FOLLOWED_OPEN_TAB'}].slice(-50),
+    lastRollover:{number,trigger:'NEW_CHAT_TAB',fromUrl:c.url,newUrl:url,completedAt:now,how:'FOLLOWED_OPEN_TAB'}});
+  await notify('rollover',rolloverNotice(config,{number,trigger:'NEW_CHAT_TAB',fromUrl:c.url,continueAfter:!!s?.enabled},url,0));
+  return {event:'FOLLOWED_NEW_CHAT',url,number};
+}
+// A newly opened chat is picked up as soon as its tab finishes loading.
+chrome.tabs.onUpdated?.addListener((_id,info,tab)=>{
+  if(info.status!=='complete'||!/^https:\/\/chatgpt\.com\/g\//.test(tab?.url??''))return;
+  (async()=>{for(const {id} of await listProfiles())await withProfile(id,async()=>{const r=await followNewChat();if(r?.event==='FOLLOWED_NEW_CHAT')await record({...r,action:'follow-new-chat'});}).catch(()=>{});})().catch(()=>{});
+});
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if(sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html')) return false;
   const pid=typeof msg.profile==='string'?msg.profile:'default';

@@ -100,7 +100,7 @@ export function summaryText(data){
  return [`${prefix(c)}（まとめ）`,`状態: ${v.title}`,`定期実行: ${v.schedule} / 次回予定: ${v.next}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`最後に確認できた送信: ${time(data.lastSent?.confirmedAt)}`,s.pending?'⚠ 結果未確定の送信があります':'結果未確定の送信: なし',c.github?`Git: ${shortSha(ev?.sha)} / 変化なしのまま投稿 ${data.zeroOutput?.count??0}件`:'Git: 監視の設定なし'].join('\n');
 }
 export function rolloverNotice(c,txn,newUrl,closed){
- return [prefix(c),`新チャットへ引き継ぎました: #${txn.number}（${txn.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）`,`前: ${txn.fromUrl}`,`新: ${newUrl}`,closed?`前のチャットのタブを${closed}枚閉じました。`:'',txn.continueAfter?'定期送信は続けています。':'定期送信はオフです。'].filter(Boolean).join('\n');
+ return [prefix(c),`新チャットへ引き継ぎました: #${txn.number}（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[txn.trigger]??'手動'}）`,`前: ${txn.fromUrl}`,`新: ${newUrl}`,closed?`前のチャットのタブを${closed}枚閉じました。`:'',txn.continueAfter?'定期送信は続けています。':'定期送信はオフです。'].filter(Boolean).join('\n');
 }
 export function rolloverHumanNotice(c,txn,cause){
  return [prefix(c),`引継ぎ #${txn.number} の投稿を確認できませんでした（${cause??'不明'}）。`,'再送はしていません。設定画面の「新チャットへの引継ぎ」で確認してください。',`前: ${txn.fromUrl}`,txn.newUrl?`移行先候補: ${txn.newUrl}`:''].filter(Boolean).join('\n');

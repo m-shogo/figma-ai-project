@@ -8,7 +8,7 @@ const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-00000
 async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false}}={}){
   const db={config:{...structuredClone(config),...structuredClone(configPatch)},state:structuredClone(state),...structuredClone(stored)};
   let listener,alarmListener,alarm=alarmPresent?{when:Date.now()+3600000}:null,calls=0,verifies=0,ready,release;
-  const alarms={};let nextTab=100;const icons=[];
+  const alarms={};let nextTab=100;const icons=[];let tabListener=null;
   const tabs=[{id:1,url:db.config.url,status:'complete'},...structuredClone(extraTabs)];
   const removed=[],created=[],initialCalls=[],verifyCalls=[],reloads=[],modes=[];let probes=0,verifyPostedArgs=[];
   const entered=new Promise(resolve=>ready=resolve);
@@ -22,6 +22,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       create:async({url})=>{const t={id:nextTab++,url,status:'complete'};tabs.push(t);created.push(url);return structuredClone(t);},
       get:async id=>{const t=tabs.find(x=>x.id===id);if(!t)throw Error('No tab');return structuredClone(t);},
       update:async(id,{url})=>{const t=tabs.find(x=>x.id===id);t.url=url;return structuredClone(t);},
+      onUpdated:{addListener(fn){tabListener=fn;}},
       reload:async id=>{reloads.push(id);},
       remove:async id=>{const i=tabs.findIndex(x=>x.id===id);if(i>=0)tabs.splice(i,1);removed.push(id);}},
     alarms:{get:async(n='figma-continuation')=>n==='figma-continuation'?alarm:alarms[n]??undefined,clear:async(n='figma-continuation')=>{if(n==='figma-continuation')alarm=null;else delete alarms[n];},create:async(n,a)=>{if(n==='figma-continuation')alarm=a;else alarms[n]=a;},onAlarm:{addListener(fn){alarmListener=fn;}}},
@@ -46,7 +47,9 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   const message=msg=>new Promise(resolve=>listener(msg,{id:'test',url:'chrome-extension://test/popup.html',tab:{id:2}},resolve));
   await message({action:'status'}); // Wait for startup recovery.
   const fireAlarm=async(name='figma-continuation')=>{alarmListener({name});await message({action:'status'});};
-  return {db,net,message,fireAlarm,icons,reloads,modes,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
+  // Let the listener queue its work before the status read that waits behind it.
+  const tabLoaded=async tab=>{tabListener?.(tab.id,{status:'complete'},tab);await new Promise(r=>setTimeout(r,20));await message({action:'status'});};
+  return {db,net,message,fireAlarm,tabLoaded,icons,reloads,modes,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
 // In-memory Slack / GitHub. Records every request; never touches the network.
 function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
@@ -113,7 +116,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.9.4');
+ assert.equal(result.workerBuild,'0.9.5');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -552,3 +555,35 @@ test('a worker start sets the toolbar icon from stored states, and an emergency 
  await h.message({action:'stop'});
  assert.ok(badges.every(t=>t===''),'no ON/OFF text badge');assert.equal(h.icons.at(-1),'icons/icon-off-16.png');
 });
+
+test('opening a newer chat in the same project switches the target; older or foreign chats never do',async()=>{
+ const NEWER=`https://chatgpt.com/g/${GP}-example/c/33333333-3333-4333-8333-333333333333`;
+ const OLDER=`https://chatgpt.com/g/${GP}-example/c/00000000-1111-4111-8111-111111111111`;
+ const OTHER='https://chatgpt.com/g/g-p-ffffffffffffffffffffffffffffffff-x/c/99999999-9999-4999-8999-999999999999';
+ const h=await harness({configPatch:{...notifyConfig,url:NEW_URL,rollover:projectConfig.rollover},stored:{slackToken:TOKEN},state:running()});
+ h.tabs.push({id:20,url:OLDER,status:'complete'},{id:21,url:OTHER,status:'complete'});
+ await h.tabLoaded(h.tabs.at(-1));
+ assert.equal(h.db.config.url,NEW_URL,'older or other-project chats never take over');
+ h.tabs.push({id:22,url:NEWER+'?model=x',status:'complete'});
+ await h.tabLoaded(h.tabs.at(-1));
+ assert.equal(h.db.config.url,NEWER);assert.equal(h.db.rolloverHistory.at(-1).trigger,'NEW_CHAT_TAB');
+ assert.equal(h.db.chatCounter,2);assert.ok(h.db.knownChats.includes('22222222-2222-4222-8222-222222222222'));
+ assert.match(h.net.posts().at(-1),/新しいチャットを開いた/);assert.equal(h.db.state.enabled,true,'the schedule keeps running');
+ await h.tabLoaded(h.tabs.find(t=>t.id===20));assert.equal(h.db.config.url,NEWER,'going back to an old chat does not switch back');
+});
+test('two new chats at once switch nothing, and the setting can turn following off',async()=>{
+ const A=`https://chatgpt.com/g/${GP}-example/c/33333333-3333-4333-8333-333333333333`;
+ const B=`https://chatgpt.com/g/${GP}-example/c/44444444-4444-4444-8444-444444444444`;
+ const h=await harness({configPatch:{url:NEW_URL},extraTabs:[{id:30,url:A,status:'complete'},{id:31,url:B,status:'complete'}]});
+ await h.tabLoaded({id:31,url:B});assert.equal(h.db.config.url,NEW_URL);
+ const off=await harness({configPatch:{url:NEW_URL,followNewChat:false},extraTabs:[{id:30,url:A,status:'complete'}]});
+ await off.tabLoaded({id:30,url:A});assert.equal(off.db.config.url,NEW_URL);
+});
+test('a scheduled slot follows a new chat first and sends there',async()=>{
+ const A=`https://chatgpt.com/g/${GP}-example/c/33333333-3333-4333-8333-333333333333`;
+ const h=await harness({configPatch:{url:NEW_URL},state:running()});
+ h.tabs[0].url=NEW_URL;h.tabs.push({id:40,url:A,status:'complete'});
+ await h.fireAlarm();
+ assert.equal(h.db.config.url,A);assert.equal(h.db.lastSent.url,A);assert.equal(h.db.state.sent,1);
+});
+
