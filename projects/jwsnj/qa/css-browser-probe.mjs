@@ -379,7 +379,12 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      const geometry=await panel.evaluate(el=>({absolute:getComputedStyle(el).position,opacity:getComputedStyle(el).opacity,fits:el.scrollWidth<=el.clientWidth+1}));
      assert.deepEqual(geometry,{absolute:'absolute',opacity:'1',fits:true});
      assert.equal(await categoryPage.locator('#qa-row').evaluate(el=>el.getBoundingClientRect().top),y);
-     if(width===375||width===1380) await categoryPage.locator('.jwsnj_newsArchive_inner').screenshot({path:out+'/category-open-'+name+'-'+width+'.png'});
+     if(width===375||width===1380) {
+       // The absolute panel can extend outside the section's screenshot bounds.
+       // Preserve the context image and capture the actual panel separately.
+       await categoryPage.locator('.jwsnj_newsArchive_inner').screenshot({path:out+'/category-open-'+name+'-'+width+'.png'});
+       await panel.screenshot({path:out+'/category-panel-'+name+'-'+width+'.png'});
+     }
      await menu.evaluate(el=>{el.open=false;});
      await awaitState(closed);
      await categoryPage.emulateMedia({reducedMotion:'no-preference'});
