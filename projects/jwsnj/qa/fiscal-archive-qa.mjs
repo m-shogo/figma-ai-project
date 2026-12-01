@@ -100,6 +100,60 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         await page.screenshot({path:out+'/real-category-failure-'+engineName+'-'+width+'.png'}).catch(()=>{});
       } finally { await page.close(); }
     }
+    // Progressive enhancement: the same registered WordPress archive must
+    // still expose real category links when scripting is disabled.
+    for (const width of [375,1380]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled: false });
+      try {
+        await page.route('**/*', route => new URL(route.request().url()).origin === march.origin ? route.continue() : route.abort());
+        assert.equal((await page.goto(march.href, { waitUntil: 'load' })).status(), 200);
+        const archive = page.locator('main.global_contents > .jwsnj_newsArchive');
+        const menu = archive.locator('.jwsnj_newsArchive_filterMenu');
+        const summary = menu.locator('summary');
+        const panel = menu.locator('ul');
+        const rows = archive.locator('.module_newsList-01 h2.title');
+        assert.equal(await archive.count(), 1);
+        assert.equal(await menu.getAttribute('data-motion'), null, 'native-only route must not be enhanced');
+        assert.equal(await menu.getAttribute('open'), null);
+        assert.deepEqual(await rows.allTextContents(), ['FiscalQAInsideMarch']);
+        assert.equal(await summary.locator('#jwsnj-news-category-value').textContent(), marchLabel);
+        assert.deepEqual(await panel.locator('a[aria-current="page"]').allTextContents(), [marchLabel]);
+        const april = panel.locator('a').filter({ hasText: aprilLabel });
+        assert.equal(await april.count(), 1);
+        assert.equal(await april.isVisible(), false);
+        await summary.focus();
+        assert.equal(await summary.evaluate(el => el === document.activeElement), true);
+        await summary.press('Enter');
+        assert.notEqual(await menu.getAttribute('open'), null);
+        assert.equal(await april.isVisible(), true);
+        assert.equal(await panel.evaluate(el => getComputedStyle(el).position), 'absolute');
+        assert.ok(await april.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'native-only long category overflows');
+        await panel.screenshot({path:out+'/real-category-native-panel-'+engineName+'-'+width+'.png'});
+        await summary.press('Enter');
+        assert.equal(await menu.getAttribute('open'), null);
+        assert.equal(await april.isVisible(), false);
+        await summary.click();
+        assert.notEqual(await menu.getAttribute('open'), null);
+        const href = await april.getAttribute('href');
+        assert.ok(href && new URL(href,page.url()).origin === march.origin);
+        await april.focus();
+        assert.equal(await april.evaluate(el => el === document.activeElement), true);
+        await Promise.all([page.waitForURL(new URL(href,page.url()).href),april.press('Enter')]);
+        assert.equal(await menu.getAttribute('open'), null);
+        assert.equal(await menu.getAttribute('data-motion'), null);
+        assert.equal(await summary.locator('#jwsnj-news-category-value').textContent(), aprilLabel);
+        assert.deepEqual(await panel.locator('a[aria-current="page"]').allTextContents(), [aprilLabel]);
+        assert.deepEqual(await rows.allTextContents(), ['FiscalQAInsideApril']);
+        assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'native-only selected category overflows');
+        await summary.screenshot({path:out+'/real-category-native-selected-'+engineName+'-'+width+'.png'});
+        console.log(JSON.stringify({realCategoryNativeFallback:'PASS',engine:engineName,width}));
+      } catch (error) {
+        const failure = {engine:engineName,width,mode:'native-only',message:String(error),stack:error instanceof Error?error.stack:undefined};
+        failures.push(failure);
+        console.error(JSON.stringify({realCategoryNativeFallback:'FAIL',...failure}));
+        await page.screenshot({path:out+'/real-category-native-failure-'+engineName+'-'+width+'.png'}).catch(()=>{});
+      } finally { await page.close(); }
+    }
   } finally { await browser.close(); }
 }
 assert.equal(failures.length,0,JSON.stringify(failures));
