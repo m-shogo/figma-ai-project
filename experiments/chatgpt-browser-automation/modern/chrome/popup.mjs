@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.9.2';
+const UI_BUILD='0.9.3';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -20,6 +20,10 @@ function controls(){
  const stale=data.workerBuild!==UI_BUILD;
  el('once').disabled=busy||pending||enabled||!owner||stale;
  el('start').disabled=busy||pending||enabled||!owner||stale;
+ // Say why the main button cannot be pressed, right next to it.
+ const d=draft(),missing=[!d.url&&'送信先チャットのURL',!d.prompt.trim()&&'本文',!owner&&'「並行実装なし」のチェック'].filter(Boolean);
+ el('start-hint').textContent=enabled?'定期送信中です。設定を変えるときは先に「停止」。':pending?'未確定の送信があります。「概要」で確認してください。':stale?'拡張の再読み込みが必要です（chrome://extensions で🔄）。':missing.length?`開始するには「送信」で ${missing.join('・')} を入れてください。`:'';
+ el('start-hint').hidden=!el('start-hint').textContent;
  for(const id of ['save','probe'])el(id).disabled=busy||pending||enabled||stale;
  for(const id of SETTINGS_IDS)el(id).disabled=busy||pending||enabled;
  for(const id of ['slack-test','slack-summary'])el(id).disabled=busy||stale||!data.config?.slack?.userId||!data.hasSlackToken;

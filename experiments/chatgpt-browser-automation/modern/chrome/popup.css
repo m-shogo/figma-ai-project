@@ -205,3 +205,5 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .todo li { grid-template-columns: auto 1fr; }
   .todo li > button { grid-column: 2; grid-row: auto; justify-self: start; }
 }
+.start-hint { flex-basis: 100%; margin: 0; text-align: right; font-size: 13px; color: var(--warn); }
+@media (max-width: 760px) { .start-hint { text-align: left; } }
