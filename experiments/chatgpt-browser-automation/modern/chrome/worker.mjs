@@ -32,7 +32,7 @@ const F=()=>flags[current]??={halted:false,cancellation:0};
 let queue=Promise.resolve();
 function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; }
 // slackToken is deliberately absent: status, reports and diagnostics never carry it.
-const read=()=>S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed']);
+const read=()=>S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost']);
 async function notify(kind,text,{force=false}={}){
   const {config:c}=await read();
   if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
@@ -330,6 +330,20 @@ async function run(manual=false) {
         }
       }else return skip(c,(await read()).state,'PRE_SEND_FAILED',outcome,{soon:true});
     }else return skip(c,cleared,'PRE_SEND_FAILED',outcome,{soon:true});
+  }
+  if(outcome.event==='CONVERSATION_FULL'&&outcome.afterSend){
+    // ChatGPT drew the post and then refused it with the "maximum length"
+    // alert; no reply starts. That is an explicit "not delivered", so the
+    // intent is cleared (no duplicate risk) and the chat is handed over.
+    await S.set({lastFailure:{...outcome,at:Date.now()},lastRejectedPost:{at:Date.now(),turnKey:outcome.turnKey??null,url:c.url}});
+    const cur=(await read()).state;
+    await save({...cur,pending:null,lastOutputAt:Date.now(),reason:'CONVERSATION_FULL'});
+    if(c.rollover?.auto&&!F().halted){
+      // Keep the schedule if it was running; the initial post carries the body.
+      if(cur.enabled===false&&s.enabled)await save({...(await read()).state,enabled:true});
+      return beginRollover('CONVERSATION_FULL');
+    }
+    throw Error('CONVERSATION_FULL');
   }
   if(outcome.clickAttempted===false&&await settleKnownPreSendStop())return {event:'PRE_SEND_STOP'};
   if(outcome.event==='RESULT_UNKNOWN'){

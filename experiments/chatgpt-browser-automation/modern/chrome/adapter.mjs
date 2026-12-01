@@ -220,6 +220,18 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
       return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:landed.posted.key,newUrl:landed.here.url};
     }
     const posted = await wait(receipt);
+    // The post is drawn before the server accepts it. Observed 2026-12-01: in a
+    // full chat the message rendered, then "You've reached the maximum length
+    // for this conversation" appeared and no reply started. Settle briefly and
+    // only then call it confirmed.
+    phase = 'SETTLE_RECEIPT';
+    const settleUntil = Date.now()+3000;
+    while (Date.now() < settleUntil) {
+      if (conversationFull()) return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
+      const after = check({allowBusy:true});
+      if (after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG') return {event:'RESULT_UNKNOWN',cause:after,phase,clickAttempted:true,turnKey:posted.key,...detail()};
+      await new Promise(resolve => setTimeout(resolve,200));
+    }
     return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key};
   } catch(e) {
     // Keep partial draft for inspection. Never automatically clear/retry it.

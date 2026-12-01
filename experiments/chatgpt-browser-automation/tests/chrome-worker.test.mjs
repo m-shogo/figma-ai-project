@@ -512,3 +512,15 @@ test('duplicates caused by a tab the extension reopened are cleaned up by the ex
  await p.fireAlarm();
  assert.deepEqual(p.removed,[],'a person\'s duplicate is never closed automatically');assert.equal(p.db.lastDuplicateTabs.count,2);
 });
+test('a post refused with the maximum-length alert is not counted and hands over to a new chat',async()=>{
+ const refused={event:'CONVERSATION_FULL',afterSend:true,clickAttempted:true,phase:'SETTLE_RECEIPT',turnKey:'drawn-only',alertText:"You've reached the maximum length for this conversation"};
+ const h=await harness({configPatch:projectConfig,outcome:refused,state:running()});
+ await h.fireAlarm();
+ assert.equal(h.calls,1,'one normal attempt only');assert.equal(h.initialCalls.length,1,'then the rollover post');
+ assert.equal(h.db.lastRejectedPost.turnKey,'drawn-only');assert.equal(h.db.config.url,NEW_URL);
+ assert.equal(h.db.state.sent,1,'only the rollover post counts');assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.pending,null);
+ const off=await harness({configPatch:{...projectConfig,rollover:{...projectConfig.rollover,auto:false}},outcome:refused,state:running()});
+ await off.fireAlarm();
+ assert.equal(off.db.state.enabled,false);assert.equal(off.db.state.reason,'CONVERSATION_FULL');assert.equal(off.db.state.pending,null);assert.equal(off.db.state.sent,0);
+ assert.equal(off.created.length,0);
+});
