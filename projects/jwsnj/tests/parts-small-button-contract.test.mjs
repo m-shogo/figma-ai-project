@@ -35,8 +35,10 @@ test('small button hover retains dark label on transparent background after gene
 });
 
 test('small circle and glyph are independently centered for every icon and wrap state', () => {
-  const before = small.match(/&::before\s*\{([^}]+)\}/)?.[1];
-  const after = small.match(/&::after\s*\{([^}]+)\}/)?.[1];
+  // Match the complete owner-local pseudo-element block, including nested
+  // reduced-motion rules; a first-closing-brace regex truncates declarations.
+  const before = small.match(/^([ ]*)&::before\s*\{([\s\S]*?)^\1\}/m)?.[2];
+  const after = small.match(/^([ ]*)&::after\s*\{([\s\S]*?)^\1\}/m)?.[2];
   assert.ok(before && after);
   assert.match(before, /content:\s*''/);
   assert.match(before, /box-sizing:\s*border-box/);
