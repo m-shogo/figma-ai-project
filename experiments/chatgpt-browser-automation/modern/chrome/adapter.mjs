@@ -1,7 +1,7 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns=''}) {
   // Rollover modes run on the project page (/g/<id>/project), whose composer is
   // labelled "New chat in …". Normal sends only accept "Ask ChatGPT".
   const initial = mode === 'send-initial' || mode === 'verify-initial';
@@ -196,7 +196,9 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     phase = 'FIND_SEND';
     const send = await wait(() => { const b=button('Send'); return b && !b.disabled && b; });
     if (interrupted || check() || composer() !== input || mentions[0].getAttribute('app-mention-path') !== connector) throw Error('PRE_SEND_CHANGED');
-    const {state,cancelledAttempt} = await chrome.storage.local.get(['state','cancelledAttempt']);
+    // ns: the profile's key prefix ('' for the first profile).
+    const stored = await chrome.storage.local.get([ns+'state', ns+'cancelledAttempt']);
+    const state = stored[ns+'state'], cancelledAttempt = stored[ns+'cancelledAttempt'];
     if (!attempt || cancelledAttempt===attempt || state?.pending !== attempt || state.reason !== 'ATTEMPTING') throw Error('CANCELLED');
     if (interrupted || check()) throw Error('PRE_SEND_CHANGED');
     phase = 'CLICK_SEND';

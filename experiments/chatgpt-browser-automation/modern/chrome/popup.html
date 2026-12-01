@@ -3,6 +3,7 @@
 <link rel="stylesheet" href="popup.css">
 <main>
 <header><div><span class="eyebrow">CHROMEだけで実行</span><h1>Figma継続送信</h1></div><span id="schedule" class="pill">定期送信オフ</span></header>
+<section class="card profiles"><label for="profile">案件</label><div class="actions"><select id="profile" aria-label="案件を選ぶ"></select><input id="new-profile" type="text" maxlength="40" placeholder="新しい案件名" aria-label="新しい案件名" autocomplete="off"><button id="add-profile" class="text-button" type="button">案件を追加</button><button id="remove-profile" class="text-button" type="button">この案件を削除</button></div><p class="hint">案件ごとに送信先・本文・定期送信・通知を別々に持ちます。Slack Bot Tokenは全案件で共通です。</p></section>
 <section id="outcome" class="card outcome" aria-live="polite" aria-atomic="true"><span class="eyebrow">現在の状態</span><h2 id="headline">状態を確認しています…</h2><p id="guidance"></p></section>
 <section id="recovery" class="card" hidden><h2>未確定の送信を確認する</h2><p class="hint">今回の試行より後の投稿と下書きを、対象チャットで確認してください。以前の同じ本文の投稿とは区別してください。</p><label class="confirmation"><input id="not-posted" type="checkbox"><span>今回の投稿がなく、入力欄が空であることを確認しました</span></label><button id="resolve" type="button" disabled>保留を解除する（送信しない）</button><p class="hint">試行記録を残し、未投稿を確認した試行の待機は解除します。投稿がある場合や不明な場合は解除しないでください。</p><label class="confirmation"><input id="posted" type="checkbox"><span>今回の投稿が対象チャットの最新の投稿として届いていることを確認しました</span></label><button id="resolve-posted" type="button" disabled>投稿済みとして再確認する（再送なし）</button><p class="hint">拡張が最新の投稿を読み直し、今回の内容と一致したときだけ送信確認済みとして1回記録します。定期送信はオフのままです。</p></section>
 <section class="card"><h2>送信する内容</h2><div class="prompt"><span class="app">Figma</span><span>＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button">本文をコピー</button></div>
@@ -41,6 +42,7 @@
 <dl class="facts"><dt>次回の定期送信</dt><dd id="next">予定なし</dd><dt>次に送信できる時刻</dt><dd id="cooldown">なし</dd></dl>
 <div id="last-sent" class="history">拡張からの送信記録はありません。</div>
 <p class="hint">「送信確認済み」は投稿できたことの確認です。Figma取得や案件実装の成功は含みません。</p>
+<div class="actions"><button id="close-dups" type="button">重複タブを片付ける</button></div><p id="dup-help" class="hint">同じ送信先のタブが複数あると送れません。いま見ているタブ（無ければ左端）を残し、送信先と同じチャットのタブだけを閉じます。</p>
 <div class="actions"><button id="start" type="button" disabled>保存して定期送信を開始</button><button id="stop" class="danger" type="button">定期送信を停止</button></div>
 <p class="hint">開始時の即送信はありません。Chromeが終了している間は動作しません。</p></section>
 <section class="card"><div class="section-heading"><h2>結果を共有</h2><button id="copy-result" type="button">結果をコピー</button></div><p id="copy-feedback" role="status"></p><textarea id="report" readonly aria-label="コピー用の結果" rows="6"></textarea><details><summary>技術情報（診断用）</summary><pre id="technical"></pre></details></section>

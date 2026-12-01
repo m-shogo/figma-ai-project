@@ -6,25 +6,42 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.6.0';
+const WORKER_BUILD='0.7.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
+// Profiles (案件): each has its own config, state, alarms and stop flag.
+// "default" keeps the original unprefixed keys, so existing data needs no migration.
+let current='default';
+const GLOBAL_KEYS=['slackToken','profiles'];
+const nsOf=pid=>pid==='default'?'':`p:${pid}:`;
+const ns=()=>nsOf(current);
+const key=k=>GLOBAL_KEYS.includes(k)?k:ns()+k;
+const S={
+  async get(keys){
+    const list=typeof keys==='string'?[keys]:keys;
+    const raw=await chrome.storage.local.get(list.map(key));
+    return Object.fromEntries(list.filter(k=>key(k) in raw).map(k=>[k,raw[key(k)]]));
+  },
+  set:values=>chrome.storage.local.set(Object.fromEntries(Object.entries(values).map(([k,v])=>[key(k),v]))),
+  remove:k=>chrome.storage.local.remove(key(k)),
+};
+const A=base=>current==='default'?base:`${base}:${current}`;
+const flags={};
+const F=()=>flags[current]??={halted:false,cancellation:0};
 let queue=Promise.resolve();
-let cancellation=0;
-let halted=false;
 function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; }
 // slackToken is deliberately absent: status, reports and diagnostics never carry it.
-const read=()=>chrome.storage.local.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft']);
+const read=()=>S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed']);
 async function notify(kind,text,{force=false}={}){
   const {config:c}=await read();
   if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
-  const {slackToken}=await chrome.storage.local.get('slackToken');
+  const {slackToken}=await S.get('slackToken');
   let result;
   try{result=await postSlack({token:slackToken,userId:c?.slack?.userId,text});}
   catch{result={status:'NETWORK_OR_RESPONSE_ERROR',stage:'UNKNOWN'};}
   // No automatic resend: a notice that may have arrived must not be duplicated.
-  await chrome.storage.local.set({lastSlack:{at:Date.now(),kind,status:result.status,stage:result.stage??null,error:result.error??null}});
+  await S.set({lastSlack:{at:Date.now(),kind,status:result.status,stage:result.stage??null,error:result.error??null}});
   return result;
 }
 async function notifyStop(reason){
@@ -38,37 +55,37 @@ async function observeAfterPost(){
   if(!c?.github)return;
   const head=await fetchBranchHead(c.github);
   const at=Date.now();
-  if(head.status!=='OK'){await chrome.storage.local.set({evidence:{...(evidence??{}),lastCheck:{at,status:head.status,error:head.error??null}}});return;}
+  if(head.status!=='OK'){await S.set({evidence:{...(evidence??{}),lastCheck:{at,status:head.status,error:head.error??null}}});return;}
   const z=nextZeroOutput(zeroOutput,head);
-  await chrome.storage.local.set({evidence:{sha:head.sha,url:head.url,committedAt:head.committedAt,observedAt:at,changed:z.changed,repo:c.github.repo,branch:c.github.branch,lastCheck:{at,status:'OK'}}});
+  await S.set({evidence:{sha:head.sha,url:head.url,committedAt:head.committedAt,observedAt:at,changed:z.changed,repo:c.github.repo,branch:c.github.branch,lastCheck:{at,status:'OK'}}});
   let notifiedForSha=z.notifiedForSha;
   if(z.notify){await notify('zero-output',zeroOutputNotice(c,z.count,head));notifiedForSha=head.sha;}
-  await chrome.storage.local.set({zeroOutput:{sha:z.sha,count:z.count,notifiedForSha,at}});
+  await S.set({zeroOutput:{sha:z.sha,count:z.count,notifiedForSha,at}});
   if(c.github.stopOnPr){
     const pr=await fetchPullState({repo:c.github.repo,number:c.github.stopOnPr});
-    await chrome.storage.local.set({prStop:{at,number:c.github.stopOnPr,status:pr.status,merged:pr.merged??null,state:pr.state??null,url:pr.url??null}});
+    await S.set({prStop:{at,number:c.github.stopOnPr,status:pr.status,merged:pr.merged??null,state:pr.state??null,url:pr.url??null}});
     if(pr.status==='OK'&&pr.merged){await stop('PR_MERGED');await notify('pr-merged',prMergedNotice(c,pr));return 'PR_MERGED';}
   }
   return null;
 }
 async function scheduleSummary(){
   const {config:c}=await read();
-  await chrome.alarms.clear(SUMMARY_ALARM);
-  if(c?.slack?.enabled&&c.slack.summaryTime)await chrome.alarms.create(SUMMARY_ALARM,{when:nextSummaryAt(c.slack.summaryTime,Date.now())});
+  await chrome.alarms.clear(A(SUMMARY_ALARM));
+  if(c?.slack?.enabled&&c.slack.summaryTime)await chrome.alarms.create(A(SUMMARY_ALARM),{when:nextSummaryAt(c.slack.summaryTime,Date.now())});
 }
 const record=async event=>{
   const result={...event,at:Date.now()};
   const fields={lastResult:result};
   // Reconciliation and reload messages must not erase the original failure.
   if(event.event==='STOPPED'&&!['RECONCILE_REQUIRED','RESULT_UNKNOWN','USER_STOP','ROLLOVER_RECONCILE_REQUIRED','CANCELLED'].includes(event.reason))fields.lastFailure=result;
-  await chrome.storage.local.set(fields);
+  await S.set(fields);
 };
 async function settleKnownPreSendStop(){
   const {state:s,attemptDetails:d}=await read();
   if(!validState(s)||!s.pending||d?.attempt!==s.pending||d.kind==='ROLLOVER'||d.outcome?.clickAttempted!==false||
     !d.outcome.event||['CONFIRMED','RESULT_UNKNOWN'].includes(d.outcome.event))return false;
-  await chrome.alarms.clear(ALARM);
-  await chrome.storage.local.set({lastResolution:{at:Date.now(),attempt:s.pending,outcome:'ADAPTER_CONFIRMED_NOT_CLICKED',attemptDetails:d,clearedCooldown:s.nextDue},lastFailure:{...d.outcome,at:Date.now()}});
+  await chrome.alarms.clear(A(ALARM));
+  await S.set({lastResolution:{at:Date.now(),attempt:s.pending,outcome:'ADAPTER_CONFIRMED_NOT_CLICKED',attemptDetails:d,clearedCooldown:s.nextDue},lastFailure:{...d.outcome,at:Date.now()}});
   await save({...s,pending:null,nextDue:null,enabled:false,reason:'PRE_SEND_STOP',lastOutputAt:Date.now()});
   await record({event:'PRE_SEND_STOP'});
   return true;
@@ -81,18 +98,18 @@ async function releaseVerifiedUnsentCooldown(){
     (lastSent?.confirmedAt>=s.lastAttempt))return;
   // Only an explicit resolution of the latest unposted attempt permits this.
   // No alarm or send is started; retain the prior deadline in the audit record.
-  await chrome.storage.local.set({lastResolution:{...r,clearedCooldown:s.nextDue}});
+  await S.set({lastResolution:{...r,clearedCooldown:s.nextDue}});
   await save({...s,nextDue:null});
 }
 async function save(state) {
-  await chrome.storage.local.set({state});
+  await S.set({state});
   await chrome.action.setBadgeText({text:state.enabled?'ON':'OFF'});
 }
 async function schedule(c,s) {
-  await chrome.alarms.clear(ALARM);
-  if(s.enabled && !s.pending && !halted) {
-    await chrome.alarms.create(ALARM,{when:Math.max(Date.now()+60000,s.nextDue??Date.now()+c.intervalMinutes*60000)});
-    if(halted)await chrome.alarms.clear(ALARM);
+  await chrome.alarms.clear(A(ALARM));
+  if(s.enabled && !s.pending && !F().halted) {
+    await chrome.alarms.create(A(ALARM),{when:Math.max(Date.now()+60000,s.nextDue??Date.now()+c.intervalMinutes*60000)});
+    if(F().halted)await chrome.alarms.clear(A(ALARM));
   }
 }
 // Same chat = same origin + path. A landing query (?model=…) is the same chat.
@@ -104,7 +121,7 @@ async function tabFor(c) {
   return matches[0];
 }
 async function invoke(c,tab,mode,attempt) {
-  const r=await chrome.scripting.executeScript({target:{tabId:tab.id},func:operate,args:[{...c,mode,attempt}]});
+  const r=await chrome.scripting.executeScript({target:{tabId:tab.id},func:operate,args:[{...c,mode,attempt,ns:ns()}]});
   if(r.length!==1 || !r[0].result?.event) throw Error('ADAPTER_NO_RESULT');
   return r[0].result;
 }
@@ -120,8 +137,8 @@ const STOP_CAUSES=['AUTH_REQUIRED','LIMIT','CONVERSATION_FULL','DRAFT_EXISTS','D
 // Causes we have seen and know to clear up: tell a human only if they persist.
 const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','PRE_SEND_FAILED','OFFLINE'];
 const UNKNOWN_VERIFY_LIMIT=3;
-const getRecovery=async()=>(await chrome.storage.local.get('recovery')).recovery??{};
-const setRecovery=r=>chrome.storage.local.set({recovery:r});
+const getRecovery=async()=>(await S.get('recovery')).recovery??{};
+const setRecovery=r=>S.set({recovery:r});
 async function skip(c,s,cause,detail={},{soon=false}={}){
   const now=Date.now(),r=await getRecovery();
   const entry={at:now,cause,alertText:detail.alertText??null,phase:detail.phase??null};
@@ -204,7 +221,7 @@ async function probeWithRepair(c,t){
   }
   if(probe.event==='DRAFT_EXISTS'&&probe.ownDraft){
     const cleared=await invoke(c,t,'clear-own-draft');
-    await chrome.storage.local.set({lastClearedDraft:{at:Date.now(),event:cleared.event}});
+    await S.set({lastClearedDraft:{at:Date.now(),event:cleared.event}});
     probe=cleared.event==='CLEARED_OWN_DRAFT'||cleared.event==='IDLE_EMPTY'?await invoke(c,t,'probe'):{...probe,event:cleared.event};
   }
   return probe;
@@ -219,7 +236,7 @@ async function autoVerify(c,s){
   catch(e){v={event:e.message};}
   if(v.event==='POSTED_VERIFIED'){
     const now=Date.now();
-    await chrome.storage.local.set({lastSent:{...(d??{}),confirmedAt:now,attemptedAt:d?.at??s.lastAttempt,receipt:'EXTENSION_VERIFIED',turnKey:v.turnKey},lastResolution:{at:now,attempt:s.pending,outcome:'EXTENSION_VERIFIED_POSTED'}});
+    await S.set({lastSent:{...(d??{}),confirmedAt:now,attemptedAt:d?.at??s.lastAttempt,receipt:'EXTENSION_VERIFIED',turnKey:v.turnKey},lastResolution:{at:now,attempt:s.pending,outcome:'EXTENSION_VERIFIED_POSTED'}});
     await setRecovery({...r,unknownVerify:null});
     const next={...s,pending:null,sent:s.sent+1,lastOutputAt:now,nextDue:Math.max((s.lastAttempt??now)+c.intervalMinutes*60000,now+60000),reason:'CONFIRMED_BY_EXTENSION'};
     await save(next);await schedule(c,next);await succeeded();
@@ -231,21 +248,21 @@ async function autoVerify(c,s){
     throw Error('RECONCILE_REQUIRED');
   }
   await setRecovery({...r,unknownVerify:{attempt:s.pending,tries,at:Date.now(),event:v.event}});
-  await chrome.alarms.create(ALARM,{when:Date.now()+SOON});
+  await chrome.alarms.create(A(ALARM),{when:Date.now()+SOON});
   return {event:'RESULT_UNKNOWN_AUTO',tries};
 }
 async function sendOnce(c,s,t,now,generation){
   const pending={...s,pending:crypto.randomUUID(),lastAttempt:now,lastOutputAt:now,nextDue:now+c.intervalMinutes*60000,reason:'ATTEMPTING'};
   const details={at:now,url:c.url,connector:c.connector,prompt:c.prompt,attempt:pending.pending};
-  await chrome.storage.local.set({attemptDetails:details});
+  await S.set({attemptDetails:details});
   await save(pending);
-  if(generation!==cancellation||halted) throw Error('CANCELLED');
+  if(generation!==F().cancellation||F().halted) throw Error('CANCELLED');
   const outcome=await invoke(c,t,'send',pending.pending);
-  await chrome.storage.local.set({attemptDetails:{...details,outcome}});
+  await S.set({attemptDetails:{...details,outcome}});
   return {pending,details,outcome};
 }
 async function run(manual=false) {
-  const generation=cancellation;
+  const generation=F().cancellation;
   // While a rollover is unresolved nothing is sent; its own alarm re-checks it.
   if((await read()).rollover)return {event:'ROLLOVER_IN_PROGRESS'};
   {
@@ -261,12 +278,21 @@ async function run(manual=false) {
   if(decision==='NOT_DUE'&&!manual&&s.enabled&&!s.pending)await schedule(c,s);
   if(decision==='NOT_DUE'||decision==='DISABLED') return {event:decision};
   if(decision!=='READY') throw Error(decision);
-  if(manual)halted=false;
+  if(manual)F().halted=false;
   let t;
   if(manual)t=await tabFor(c);
   else{
     try{t=await ensureTab(c);}
-    catch(e){if(['TARGET_TAB_MISSING','MULTIPLE_TARGET_TABS','ROLLOVER_TAB_UNAVAILABLE','ROLLOVER_NEW_CHAT_TIMEOUT'].includes(e.message))return skip(c,s,e.message);throw e;}
+    catch(e){
+      if(e.message==='MULTIPLE_TARGET_TABS'){
+        // Close only tabs this extension opened itself; never a person's tab.
+        const own=(await getRecovery()).ownTabs??[],tabs=await targetTabs(c),mine=tabs.filter(x=>own.includes(x.id));
+        if(mine.length&&tabs.length-mine.length>=1){for(const x of mine)await closeTab(x.id);await S.set({lastOwnTabsClosed:{at:Date.now(),count:mine.length}});t=await tabFor(c).catch(()=>null);}
+        if(!t){await S.set({lastDuplicateTabs:{at:Date.now(),count:tabs.length,windows:new Set(tabs.map(x=>x.windowId)).size,locations:tabs.map(x=>({windowId:x.windowId,index:x.index,active:!!x.active}))}});return skip(c,s,e.message);}
+      }
+      else if(['TARGET_TAB_MISSING','ROLLOVER_TAB_UNAVAILABLE','ROLLOVER_NEW_CHAT_TIMEOUT'].includes(e.message))return skip(c,s,e.message);
+      else throw e;
+    }
   }
   const probe=manual?await invoke(c,t,'probe'):await probeWithRepair(c,t);
   if(probe.event==='BUSY'){
@@ -278,12 +304,12 @@ async function run(manual=false) {
     if(manual||STOP_CAUSES.includes(probe.event))throw Error(probe.event);
     return skip(c,s,probe.event,probe);
   }
-  if(generation!==cancellation) throw Error('CANCELLED');
+  if(generation!==F().cancellation) throw Error('CANCELLED');
   let {pending,details,outcome}=await sendOnce(c,s,t,now,generation);
   if(!manual&&outcome.clickAttempted===false&&outcome.event!=='CANCELLED'){
     // Nothing was clicked. Clear the intent, never stop the schedule for it.
     const r=await getRecovery(),fails=(r.preSendFails??0)+1;
-    await chrome.storage.local.set({lastFailure:{...outcome,at:Date.now()}});
+    await S.set({lastFailure:{...outcome,at:Date.now()}});
     const cleared={...(await read()).state,pending:null,lastOutputAt:Date.now()};
     await save(cleared);
     await setRecovery({...r,preSendFails:fails});
@@ -293,7 +319,7 @@ async function run(manual=false) {
       await invoke(c,t,'clear-own-draft').catch(()=>{});
       await reloadTab(t.id);
       const again=await probeWithRepair(c,t);
-      if(again.event==='IDLE_EMPTY'&&generation===cancellation&&!halted){
+      if(again.event==='IDLE_EMPTY'&&generation===F().cancellation&&!F().halted){
         ({pending,details,outcome}=await sendOnce(c,cleared,t,Date.now(),generation));
         if(outcome.clickAttempted===false){
           await save({...(await read()).state,pending:null});
@@ -304,23 +330,23 @@ async function run(manual=false) {
   }
   if(outcome.clickAttempted===false&&await settleKnownPreSendStop())return {event:'PRE_SEND_STOP'};
   if(outcome.event==='RESULT_UNKNOWN'){
-    await chrome.storage.local.set({lastFailure:{...outcome,at:Date.now()}});
-    if(!manual&&!halted){
+    await S.set({lastFailure:{...outcome,at:Date.now()}});
+    if(!manual&&!F().halted){
       // Keep the intent (no send can happen), keep the schedule, re-read soon.
       const cur=(await read()).state;
       await save({...cur,reason:'RESULT_UNKNOWN_AUTO',lastOutputAt:Date.now()});
-      await chrome.alarms.create(ALARM,{when:Date.now()+SOON});
+      await chrome.alarms.create(A(ALARM),{when:Date.now()+SOON});
       return {event:'RESULT_UNKNOWN_AUTO',cause:outcome.cause??null};
     }
   }
   if(outcome.event!=='CONFIRMED') throw Error(outcome.event);
-  const current=(await read()).state;
-  const stopped=current.reason!=='ATTEMPTING';
-  const next={...pending,enabled:current.enabled&&!halted,pending:null,sent:current.sent+1,lastOutputAt:Date.now(),reason:stopped?'CONFIRMED_AFTER_STOP':'CONFIRMED'};
-  await chrome.storage.local.set({lastSent:{...details,confirmedAt:Date.now(),receipt:'USER_MESSAGE_CONFIRMED',turnKey:outcome.turnKey??null}});
+  const latest=(await read()).state;
+  const stopped=latest.reason!=='ATTEMPTING';
+  const next={...pending,enabled:latest.enabled&&!F().halted,pending:null,sent:latest.sent+1,lastOutputAt:Date.now(),reason:stopped?'CONFIRMED_AFTER_STOP':'CONFIRMED'};
+  await S.set({lastSent:{...details,confirmedAt:Date.now(),receipt:'USER_MESSAGE_CONFIRMED',turnKey:outcome.turnKey??null}});
   await save(next);
   await succeeded();
-  if(halted)await stop('CONFIRMED_AFTER_STOP');
+  if(F().halted)await stop('CONFIRMED_AFTER_STOP');
   else await schedule(c,next);
   let observed=null;
   try{observed=await observeAfterPost();}catch{}
@@ -355,31 +381,31 @@ async function beginRollover(trigger){
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
   const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:trigger==='CONVERSATION_FULL'&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
-  await chrome.alarms.clear(ALARM);
-  await chrome.storage.local.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
+  await chrome.alarms.clear(A(ALARM));
+  await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});
   let tabId=null,outcome;
   try{
     const tab=await chrome.tabs.create({url:'https://chatgpt.com'+projectPath,active:false});
     tabId=tab.id;
-    await chrome.storage.local.set({rollover:{...txn,tabId,phase:'WAIT_NEW_CHAT'}});
+    await S.set({rollover:{...txn,tabId,phase:'WAIT_NEW_CHAT'}});
     await waitTabComplete(tabId);
     outcome=await invoke({...c,prompt:text,projectPath},{id:tabId},'send-initial',attempt);
   }catch(e){outcome={event:e.message,phase:'OPEN_NEW_CHAT',clickAttempted:false};}
-  await chrome.storage.local.set({attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER',outcome}});
+  await S.set({attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER',outcome}});
   if(outcome.event==='CONFIRMED')return completeRollover({...txn,tabId},outcome.newUrl,outcome.turnKey,'RECEIPT_CONFIRMED');
   if(outcome.clickAttempted!==true){
     // Proven not posted: close only the tab this rollover opened and fail closed.
     await closeTab(tabId);
-    await chrome.storage.local.remove('rollover');
+    await S.remove('rollover');
     const cur=(await read()).state;
     await save({...cur,pending:null,enabled:false,reason:outcome.event,lastOutputAt:Date.now()});
     throw Error(outcome.event==='CANCELLED'?'CANCELLED':outcome.event);
   }
-  await chrome.storage.local.set({rollover:{...txn,tabId,phase:'VERIFY',newUrl:outcome.newUrl??null,cause:outcome.cause??null}});
+  await S.set({rollover:{...txn,tabId,phase:'VERIFY',newUrl:outcome.newUrl??null,cause:outcome.cause??null}});
   const cur=(await read()).state;
   await save({...cur,reason:'ROLLOVER_RESULT_UNKNOWN',lastOutputAt:Date.now()});
-  await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});
+  await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+60000});
   return {event:'ROLLOVER_RESULT_UNKNOWN',cause:outcome.cause??null};
 }
 async function completeRollover(txn,newUrl,turnKey,how){
@@ -394,19 +420,19 @@ async function completeRollover(txn,newUrl,turnKey,how){
     for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'}))if(sameChat(t.url,txn.fromUrl)&&t.id!==txn.tabId){await closeTab(t.id);closed++;}
   }
   const {text:_text,...summary}=txn;
-  await chrome.storage.local.set({config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
+  await S.set({config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
     lastSent:{at:txn.startedAt,url:newUrl,connector:c.connector,prompt:txn.text,attempt:txn.attempt,confirmedAt:now,receipt:how,turnKey:turnKey??null,kind:'ROLLOVER'}});
-  await chrome.storage.local.remove('rollover');
-  await chrome.alarms.clear(ROLLOVER_ALARM);
-  const next={...s,pending:null,sent:s.sent+1,lastOutputAt:now,reason:'ROLLOVER_COMPLETE',enabled:txn.continueAfter&&!halted,nextDue:now+c.intervalMinutes*60000};
+  await S.remove('rollover');
+  await chrome.alarms.clear(A(ROLLOVER_ALARM));
+  const next={...s,pending:null,sent:s.sent+1,lastOutputAt:now,reason:'ROLLOVER_COMPLETE',enabled:txn.continueAfter&&!F().halted,nextDue:now+c.intervalMinutes*60000};
   await save(next);
   if(next.enabled)await schedule(config,next);
   await notify('rollover',rolloverNotice(config,txn,newUrl,closed));
   return {event:'ROLLOVER_COMPLETE',newUrl,number:txn.number,closedOldTabs:closed};
 }
 async function toHuman(txn,cause){
-  await chrome.storage.local.set({rollover:{...txn,phase:'RECONCILE',cause}});
-  await chrome.alarms.clear(ROLLOVER_ALARM);
+  await S.set({rollover:{...txn,phase:'RECONCILE',cause}});
+  await chrome.alarms.clear(A(ROLLOVER_ALARM));
   const cur=(await read()).state;
   await save({...cur,enabled:false,reason:'ROLLOVER_RECONCILE_REQUIRED',lastOutputAt:Date.now()});
   const {config:c}=await read();
@@ -435,33 +461,33 @@ async function verifyRollover(){
   if(r.event==='INITIAL_VERIFIED')return completeRollover(t2,r.newUrl,r.turnKey,'EXTENSION_VERIFIED');
   const tries=txn.verifyTries+1;
   if(tries>=ROLLOVER_VERIFY_LIMIT)return toHuman({...t2,verifyTries:tries},r.reason??r.event);
-  await chrome.storage.local.set({rollover:{...t2,verifyTries:tries,newUrl:txn.newUrl??r.newUrl??null,lastVerify:{at:Date.now(),event:r.event,opened}}});
-  await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});
+  await S.set({rollover:{...t2,verifyTries:tries,newUrl:txn.newUrl??r.newUrl??null,lastVerify:{at:Date.now(),event:r.event,opened}}});
+  await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+60000});
   return {event:'ROLLOVER_RESULT_UNKNOWN',verifyTries:tries};
 }
 async function stop(reason='USER_STOP') {
-  cancellation++;
-  halted=true;
-  await chrome.alarms.clear(ALARM);
+  F().cancellation++;
+  F().halted=true;
+  await chrome.alarms.clear(A(ALARM));
   const {state,lastFailure}=await read();
   if(state?.pending&&!lastFailure&&!['ATTEMPTING','RECONCILE_REQUIRED','INSTALLED_OR_UPDATED','USER_STOP','ROLLOVER_RECONCILE_REQUIRED','ROLLOVER_RESULT_UNKNOWN','CANCELLED'].includes(state.reason))
-    await chrome.storage.local.set({lastFailure:{event:'STOPPED',reason:state.reason,at:state.lastOutputAt}});
-  await chrome.storage.local.set({cancelledAttempt:state?.pending??null});
+    await S.set({lastFailure:{event:'STOPPED',reason:state.reason,at:state.lastOutputAt}});
+  await S.set({cancelledAttempt:state?.pending??null});
   if(validState(state)) await save({...state,enabled:false,reason,lastOutputAt:Date.now()});
 }
 async function dispatch(msg) {
   if(msg.action==='status') {
     await settleKnownPreSendStop();await releaseVerifiedUnsentCooldown();
-    const {slackToken}=await chrome.storage.local.get('slackToken');
+    const {slackToken}=await S.get('slackToken');
     const {slackToken:_never,...data}=await read();
-    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(ALARM),summaryAlarm:await chrome.alarms.get(SUMMARY_ALARM)??null,hasSlackToken:!!slackToken};
+    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,hasSlackToken:!!slackToken};
   }
   if(msg.action==='set-slack-token') {
     // Write-only: the token is never echoed back to the page.
-    if(msg.token===null){await chrome.storage.local.remove('slackToken');return {event:'SLACK_TOKEN_CLEARED'};}
+    if(msg.token===null){await S.remove('slackToken');return {event:'SLACK_TOKEN_CLEARED'};}
     // A typo here must not stop a running schedule, so report instead of throwing.
     if(typeof msg.token!=='string'||!/^xox[bp]-[A-Za-z0-9-]{10,}$/.test(msg.token))return {event:'SLACK_TOKEN_INVALID'};
-    await chrome.storage.local.set({slackToken:msg.token});return {event:'SLACK_TOKEN_SAVED'};
+    await S.set({slackToken:msg.token});return {event:'SLACK_TOKEN_SAVED'};
   }
   if(msg.action==='slack-test') {
     const {config:c}=await read();validateConfig(c);
@@ -479,7 +505,7 @@ async function dispatch(msg) {
     if(!validState(s)||s.enabled||!s.pending||msg.expectedAttempt!==s.pending||msg.confirmed!==true)throw Error('RECONCILE_REQUIRED');
     const probe=await invoke(c,await tabFor(c),'probe');
     if(probe.event!=='IDLE_EMPTY')throw Error(probe.event);
-    await chrome.storage.local.set({lastResolution:{at:Date.now(),attempt:s.pending,outcome:'HUMAN_CONFIRMED_NOT_POSTED',attemptDetails:attemptDetails??null,clearedCooldown:s.nextDue}});
+    await S.set({lastResolution:{at:Date.now(),attempt:s.pending,outcome:'HUMAN_CONFIRMED_NOT_POSTED',attemptDetails:attemptDetails??null,clearedCooldown:s.nextDue}});
     await save({...s,pending:null,nextDue:null,enabled:false,reason:'HUMAN_CONFIRMED_NOT_POSTED',lastOutputAt:Date.now()});
     return {event:'HUMAN_CONFIRMED_NOT_POSTED'};
   }
@@ -494,7 +520,7 @@ async function dispatch(msg) {
     if(verified.event!=='POSTED_VERIFIED')throw Error(verified.event);
     const now=Date.now();
     // confirmedAt is when the post was re-checked, not when it was posted.
-    await chrome.storage.local.set({
+    await S.set({
       lastSent:{...details,confirmedAt:now,attemptedAt:details.at??s.lastAttempt,receipt:'HUMAN_CONFIRMED_POSTED',turnKey:verified.turnKey},
       lastResolution:{at:now,attempt:s.pending,outcome:'HUMAN_CONFIRMED_POSTED',attemptDetails:attemptDetails??null}
     });
@@ -506,7 +532,7 @@ async function dispatch(msg) {
   if(msg.action==='rollover') {
     const {state:s}=await read();
     if(s?.enabled)throw Error('STOP_BEFORE_CONFIGURE');
-    halted=false;
+    F().halted=false;
     return beginRollover('MANUAL');
   }
   if(msg.action==='rollover-verify-url') {
@@ -517,7 +543,7 @@ async function dispatch(msg) {
     let plain;try{const u=new URL(url);plain=u.origin+u.pathname;}catch{return {event:'ROLLOVER_URL_INVALID'};}
     if(projectPathOf(plain)!==txn.projectPath||chatIdOf(plain)===chatIdOf(txn.fromUrl))return {event:'ROLLOVER_URL_INVALID'};
     const open=(await chrome.tabs.query({url:'https://chatgpt.com/*'})).find(t=>sameChat(t.url,plain));
-    await chrome.storage.local.set({rollover:{...txn,phase:'VERIFY',newUrl:plain,tabId:open?.id??null,verifyTries:0}});
+    await S.set({rollover:{...txn,phase:'VERIFY',newUrl:plain,tabId:open?.id??null,verifyTries:0}});
     return verifyRollover();
   }
   if(msg.action==='rollover-abandon') {
@@ -525,10 +551,10 @@ async function dispatch(msg) {
     const {rollover:txn,state:s}=await read();
     if(!txn||msg.expectedAttempt!==txn.attempt||msg.confirmed!==true)throw Error('ROLLOVER_RECONCILE_REQUIRED');
     await closeTab(txn.tabId);
-    await chrome.alarms.clear(ROLLOVER_ALARM);
+    await chrome.alarms.clear(A(ROLLOVER_ALARM));
     const {text:_t,...summary}=txn;
-    await chrome.storage.local.set({lastRollover:{...summary,abandonedAt:Date.now(),how:'HUMAN_CONFIRMED_NOT_POSTED'}});
-    await chrome.storage.local.remove('rollover');
+    await S.set({lastRollover:{...summary,abandonedAt:Date.now(),how:'HUMAN_CONFIRMED_NOT_POSTED'}});
+    await S.remove('rollover');
     await save({...s,pending:null,enabled:false,reason:'ROLLOVER_ABANDONED',lastOutputAt:Date.now()});
     return {event:'ROLLOVER_ABANDONED'};
   }
@@ -537,7 +563,7 @@ async function dispatch(msg) {
     if(state && (!validState(state)||state.pending)) throw Error('RECONCILE_REQUIRED');
     if(state?.enabled) throw Error('STOP_BEFORE_CONFIGURE');
     // Saving config cannot reset cooldown, counters or an uncertain attempt.
-    await chrome.storage.local.set({config:c,state:state??initialState()});
+    await S.set({config:c,state:state??initialState()});
     await scheduleSummary();
     return {event:'CONFIGURED'};
   }
@@ -546,7 +572,7 @@ async function dispatch(msg) {
   if(msg.action==='start') {
     const {config:c,state:s}=await read();validateConfig(c);
     if(!validState(s)||s.pending||!c.exclusiveOwnerConfirmed) throw Error('RECONCILE_OR_OWNER_REQUIRED');
-    halted=false;
+    F().halted=false;
     // Look soon if the last post is already older than the interval; never
     // earlier than the saved deadline, so starting cannot double-post.
     const {lastSent}=await read();
@@ -557,46 +583,111 @@ async function dispatch(msg) {
   }
   throw Error('ACTION_INVALID');
 }
-chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
-  if(sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html')) return false;
-  // Emergency stop must not queue behind a slow adapter.
-  if(msg.action==='stop'){stop().then(async()=>{const r={event:'STOPPED',reason:'USER_STOP'};await record(r);reply(r);},()=>reply({event:'STOP_FAILED'}));return true;}
-  serial(async()=>{const result=await dispatch(msg);if(msg.action!=='status')await record({...result,action:msg.action});return result;})
-    .then(reply,async e=>{await stop(e.message);const result={event:'STOPPED',reason:e.message};await record({...result,action:msg.action});reply(result);});
-  return true;
-});
-chrome.alarms.onAlarm.addListener(a=>{
-  // The failure path stays inside the single-writer queue as well.
-  if(a.name===ALARM)serial(async()=>{
-    try{const r=await run();await record({...r,action:'alarm'});}
-    catch(e){await stop(e.message);await record({event:'STOPPED',reason:e.message,action:'alarm'});await notifyStop(e.message);}
-  }).catch(()=>{});
-  if(a.name===ROLLOVER_ALARM)serial(async()=>{const r=await verifyRollover();await record({...r,action:'rollover-verify'});}).catch(()=>{});
-  if(a.name===SUMMARY_ALARM)serial(async()=>{const data=await read();await notify('summary',summaryText(data));await scheduleSummary();}).catch(()=>{});
-});
-chrome.runtime.onStartup.addListener(()=>{serial(async()=>{
-  const {config:c,state:s}=await read();
-  if(!c||!s)return;
-  validateConfig(c);
-  const {rollover:txn}=await read();
-  if(txn){if(txn.phase==='VERIFY'&&!await chrome.alarms.get(ROLLOVER_ALARM))await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});return;}
-  if(s.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'){if(!await chrome.alarms.get(ALARM))await chrome.alarms.create(ALARM,{when:Date.now()+60000});return;}
-  if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
-  if(s.enabled){const next={...s,nextDue:Date.now()+c.intervalMinutes*60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
-}).catch(async e=>{await stop(e.message);await notifyStop(e.message);});});
-chrome.runtime.onInstalled.addListener(()=>{serial(()=>stop('INSTALLED_OR_UPDATED')).catch(()=>{});});
-// A service-worker restart may happen without a browser startup event.
-serial(async()=>{
+// --- Profiles and tabs (R5) -------------------------------------------------
+const listProfiles=async()=>{const {profiles}=await chrome.storage.local.get('profiles');return [{id:'default',name:'案件1'},...(profiles??[])];};
+const withProfile=(pid,fn)=>serial(async()=>{current=pid;return fn();});
+async function bootProfile(){
   const {config:c,state:s}=await read();
   if(!c&&!s)return;
   validateConfig(c);
   const {rollover:txn}=await read();
-  if(txn){if(txn.phase==='VERIFY'&&!await chrome.alarms.get(ROLLOVER_ALARM))await chrome.alarms.create(ROLLOVER_ALARM,{when:Date.now()+60000});return;}
-  if(s.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'){if(!await chrome.alarms.get(ALARM))await chrome.alarms.create(ALARM,{when:Date.now()+60000});return;}
+  if(txn){if(txn.phase==='VERIFY'&&!await chrome.alarms.get(A(ROLLOVER_ALARM)))await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+60000});return;}
+  if(s.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'){if(!await chrome.alarms.get(A(ALARM)))await chrome.alarms.create(A(ALARM),{when:Date.now()+60000});return;}
   if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
-  if(s.enabled&&!await chrome.alarms.get(ALARM)) {
+  if(s.enabled&&!await chrome.alarms.get(A(ALARM))) {
     const next={...s,nextDue:recoveredDue(s,Date.now(),c.intervalMinutes),reason:'ALARM_RECOVERED'};
     await save(next);await schedule(c,next);
   }
-  if(c.slack?.enabled&&c.slack.summaryTime&&!await chrome.alarms.get(SUMMARY_ALARM))await scheduleSummary();
-}).catch(e=>stop(e.message));
+  if(c.slack?.enabled&&c.slack.summaryTime&&!await chrome.alarms.get(A(SUMMARY_ALARM)))await scheduleSummary();
+}
+async function targetTabs(c){
+  return (await chrome.tabs.query({url:'https://chatgpt.com/*'})).filter(t=>sameChat(t.url,c.url));
+}
+// Close duplicates of the target chat only: keep the focused one (or the
+// left-most), never touch other tabs. Nothing to do is not an error.
+async function closeDuplicateTabs(c){
+  const tabs=await targetTabs(c);
+  if(tabs.length<=1)return {event:'NO_DUPLICATES',count:tabs.length};
+  const keep=tabs.find(t=>t.active)??[...tabs].sort((a,b)=>a.windowId-b.windowId||a.index-b.index)[0];
+  let closed=0;for(const t of tabs)if(t.id!==keep.id){await closeTab(t.id);closed++;}
+  return {event:'CLOSED_DUPLICATE_TABS',closed,kept:keep.id};
+}
+async function profileAction(msg){
+  const profiles=await listProfiles();
+  if(msg.action==='profiles')return {event:'PROFILES',profiles};
+  if(msg.action==='add-profile'){
+    const name=String(msg.name??'').trim().slice(0,40)||`案件${profiles.length+1}`;
+    const id=crypto.randomUUID().slice(0,8);
+    const extra=profiles.filter(p=>p.id!=='default');
+    await chrome.storage.local.set({profiles:[...extra,{id,name}]});
+    return {event:'PROFILE_ADDED',id,name};
+  }
+  if(msg.action==='remove-profile'){
+    if(msg.profile==='default'||!profiles.some(p=>p.id===msg.profile))return {event:'PROFILE_INVALID'};
+    current=msg.profile;
+    const {state:s,rollover}=await read();
+    if(s?.enabled||s?.pending||rollover)return {event:'PROFILE_BUSY'};
+    for(const base of [ALARM,ROLLOVER_ALARM,SUMMARY_ALARM])await chrome.alarms.clear(A(base));
+    const all=await chrome.storage.local.get(null);
+    await chrome.storage.local.remove(Object.keys(all).filter(k=>k.startsWith(nsOf(msg.profile))));
+    await chrome.storage.local.set({profiles:profiles.filter(p=>p.id!=='default'&&p.id!==msg.profile)});
+    return {event:'PROFILE_REMOVED'};
+  }
+  return null;
+}
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(sender.id!==chrome.runtime.id || sender.url!==chrome.runtime.getURL('popup.html')) return false;
+  const pid=typeof msg.profile==='string'?msg.profile:'default';
+  if(msg.action==='stop'){
+    // Emergency stop must not wait behind a slow adapter: cancel at once, then
+    // record the stop in the queue so it cannot race other writes.
+    const f=flags[pid]??={halted:false,cancellation:0};
+    f.cancellation++;f.halted=true;
+    (async()=>{
+      const k=nsOf(pid);
+      await chrome.alarms.clear(pid==='default'?ALARM:`${ALARM}:${pid}`);
+      const st=(await chrome.storage.local.get(k+'state'))[k+'state'];
+      await chrome.storage.local.set({[k+'cancelledAttempt']:st?.pending??null});
+      if(validState(st))await chrome.storage.local.set({[k+'state']:{...st,enabled:false,reason:'USER_STOP',lastOutputAt:Date.now()}});
+      await chrome.action.setBadgeText({text:'OFF'});
+      reply({event:'STOPPED',reason:'USER_STOP'});
+    })().catch(()=>reply({event:'STOP_FAILED'}));
+    // The full record (original failure, last result) follows in the queue.
+    withProfile(pid,async()=>{await stop();await record({event:'STOPPED',reason:'USER_STOP'});}).catch(()=>{});
+    return true;
+  }
+  withProfile(pid,async()=>{
+    const known=await listProfiles();
+    if(!known.some(p=>p.id===pid))return {event:'PROFILE_INVALID'};
+    const p=await profileAction(msg);if(p)return p;
+    if(msg.action==='close-duplicate-tabs'){const {config:c}=await read();validateConfig(c);const r=await closeDuplicateTabs(c);await record({...r,action:msg.action});return r;}
+    try{const result=await dispatch(msg);if(msg.action!=='status')await record({...result,action:msg.action});return result;}
+    catch(e){await stop(e.message);const result={event:'STOPPED',reason:e.message};await record({...result,action:msg.action});return result;}
+  }).then(reply,()=>reply({event:'STOPPED',reason:'UNEXPECTED'}));
+  return true;
+});
+chrome.alarms.onAlarm.addListener(a=>{
+  const [base,pid='default']=a.name.split(':');
+  // The failure path stays inside the single-writer queue as well.
+  if(base===ALARM)withProfile(pid,async()=>{
+    try{const r=await run();await record({...r,action:'alarm'});}
+    catch(e){await stop(e.message);await record({event:'STOPPED',reason:e.message,action:'alarm'});await notifyStop(e.message);}
+  }).catch(()=>{});
+  if(base===ROLLOVER_ALARM)withProfile(pid,async()=>{const r=await verifyRollover();await record({...r,action:'rollover-verify'});}).catch(()=>{});
+  if(base===SUMMARY_ALARM)withProfile(pid,async()=>{const data=await read();await notify('summary',summaryText(data));await scheduleSummary();}).catch(()=>{});
+});
+chrome.runtime.onStartup.addListener(()=>{(async()=>{
+  for(const {id} of await listProfiles())withProfile(id,async()=>{try{
+    const {config:c,state:s,rollover:txn}=await read();
+    if(!c||!s)return;
+    validateConfig(c);
+    if(txn||s.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO')return bootProfile();
+    if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
+    // After a browser restart, wait one interval instead of firing at once.
+    if(s.enabled){const next={...s,nextDue:Date.now()+c.intervalMinutes*60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
+  }catch(e){await stop(e.message);await notifyStop(e.message);}}).catch(()=>{});
+})();});
+chrome.runtime.onInstalled.addListener(()=>{(async()=>{for(const {id} of await listProfiles())withProfile(id,()=>stop('INSTALLED_OR_UPDATED')).catch(()=>{});})();});
+// A service-worker restart may happen without a browser startup event.
+// The failure path stays inside the queue so it cannot race a status read.
+const booted=(async()=>{for(const {id} of await listProfiles())await withProfile(id,async()=>{try{await bootProfile();}catch(e){await stop(e.message);}}).catch(()=>{});})();

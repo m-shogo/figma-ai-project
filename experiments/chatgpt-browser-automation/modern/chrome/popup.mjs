@@ -1,9 +1,10 @@
 import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf} from './policy.mjs';
 import {describe,report,time} from './presentation.mjs';
 const el=id=>document.getElementById(id);
-const send=msg=>chrome.runtime.sendMessage(msg);
+let profile=sessionStorage.getItem('profile')||'default';
+const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.6.0';
+const UI_BUILD='0.7.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -67,11 +68,30 @@ async function saveDraft(){
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
 }
 el('initial-prompt').value=DEFAULT_INITIAL_PROMPT;
-try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('project-name').value=data.config.projectName??'';el('slack-enabled').checked=!!data.config.slack?.enabled;el('slack-user').value=data.config.slack?.userId??'';el('summary-time').value=data.config.slack?.summaryTime??'';el('gh-repo').value=data.config.github?.repo??'';el('gh-branch').value=data.config.github?.branch??'';el('gh-pr').value=data.config.github?.stopOnPr??'';el('rollover-auto').checked=!!data.config.rollover?.auto;el('asap').checked=!!data.config.asap;el('stop-dead').checked=data.config.recovery?.stopDeadStream!==false;el('rollover-close').checked=data.config.rollover?.closeOldTab!==false;el('initial-prompt').value=data.config.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
+function fillForm(){
+ const c=data.config;
+ el('url').value=c?.url??'';el('interval').value=c?.intervalMinutes??60;el('prompt').value=c?.prompt??'';el('project-name').value=c?.projectName??'';
+ el('slack-enabled').checked=!!c?.slack?.enabled;el('slack-user').value=c?.slack?.userId??'';el('summary-time').value=c?.slack?.summaryTime??'';
+ el('gh-repo').value=c?.github?.repo??'';el('gh-branch').value=c?.github?.branch??'';el('gh-pr').value=c?.github?.stopOnPr??'';
+ el('rollover-auto').checked=!!c?.rollover?.auto;el('asap').checked=!!c?.asap;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
+ el('rollover-close').checked=c?.rollover?.closeOldTab!==false;el('initial-prompt').value=c?.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=!!c?.exclusiveOwnerConfirmed;
+}
+async function loadProfiles(){
+ const r=await chrome.runtime.sendMessage({action:'profiles',profile:'default'});
+ const list=r?.profiles??[{id:'default',name:'案件1'}];
+ if(!list.some(p=>p.id===profile))profile='default';
+ el('profile').replaceChildren(...list.map(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;o.selected=p.id===profile;return o;}));
+ el('remove-profile').disabled=profile==='default';
+}
+el('profile').onchange=async()=>{profile=el('profile').value;sessionStorage.setItem('profile',profile);try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}};
+el('add-profile').onclick=async()=>{const name=el('new-profile').value.trim();if(!name){el('new-profile').focus();return;}el('new-profile').value='';const r=await chrome.runtime.sendMessage({action:'add-profile',profile:'default',name});if(r?.id){profile=r.id;sessionStorage.setItem('profile',profile);}await loadProfiles();await refresh();fillForm();controls();};
+el('remove-profile').onclick=async()=>{if(profile==='default')return;const r=await send({action:'remove-profile'});if(r?.event!=='PROFILE_REMOVED'){showError(Error(r?.event==='PROFILE_BUSY'?'定期送信中・未確定の送信・引継ぎ中の案件は削除できません。先に停止して片付けてください。':'削除できませんでした。'));return;}profile='default';sessionStorage.setItem('profile',profile);await loadProfiles();await refresh();fillForm();controls();};
+try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}
 for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
 for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
 for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();};
+el('close-dups').onclick=async()=>{busy=true;controls();try{const r=await send({action:'close-duplicate-tabs'});el('dup-help').textContent=r?.event==='CLOSED_DUPLICATE_TABS'?`重複タブを${r.closed}枚閉じました。`:r?.event==='NO_DUPLICATES'?'重複はありませんでした（何も閉じていません）。':'片付けられませんでした。';await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
 for(const id of ['save','probe','once','start','stop','refresh','resolve','resolve-posted','rollover','rollover-verify','rollover-abandon'])el(id).onclick=async()=>{
  busy=true;controls();
  try{

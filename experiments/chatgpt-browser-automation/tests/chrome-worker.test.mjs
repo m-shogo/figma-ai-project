@@ -15,7 +15,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   const hold=new Promise(resolve=>release=resolve);
   globalThis.chrome={
     // Like Chrome: only the requested keys come back.
-    storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{delete db[k];}}},
+    storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{for(const x of Array.isArray(k)?k:[k])delete db[x];}}},
     permissions:{contains:async()=>granted},
     action:{setBadgeText:async()=>{}},
     tabs:{query:async()=>structuredClone(tabs),
@@ -34,8 +34,9 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       if(args[0].mode==='verify-posted'){verifies++;verifyPostedArgs.push(args[0]);return [{result:typeof verify==='function'?verify(verifies):verify}];}
       if(args[0].mode==='verify-initial'){verifyCalls.push(args[0]);return [{result:verifyInitial(verifyCalls.length)}];}
       if(args[0].mode==='send-initial'){initialCalls.push(args[0]);assert.equal(db.state.pending,args[0].attempt,'rollover intent persisted before UI');const r=initial(args[0]);if(r.clickAttempted&&r.newUrl){const t=tabs.find(x=>x.url.endsWith('/project'));if(t)t.url=r.newUrl;}return [{result:r}];}
-      calls++;assert.ok(db.state.pending,'intent must be persisted before any UI send');
-      if(outcome==='HOLD'){ready();await hold;return [{result:{event:db.state.reason==='ATTEMPTING'?'CONFIRMED':'CANCELLED'}}];}
+      const own=db[(args[0].ns??'')+'state'];
+      calls++;assert.ok(own.pending,'intent must be persisted before any UI send');
+      if(outcome==='HOLD'){ready();await hold;return [{result:{event:db[(args[0].ns??'')+'state'].reason==='ATTEMPTING'?'CONFIRMED':'CANCELLED'}}];}
       return [{result:typeof outcome==='string'?{event:outcome}:outcome}];
     }},
     runtime:{id:'test',getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener(fn){listener=fn;}},onStartup:{addListener(){}},onInstalled:{addListener(){}}}
@@ -112,7 +113,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.6.0');
+ assert.equal(result.workerBuild,'0.7.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -463,4 +464,51 @@ test('start looks soon when the last post is old but never before the saved dead
  const d=Date.now()+30*60000;
  const k=await harness({state:{...initialState(),nextDue:d},stored:{lastSent:{confirmedAt:Date.now()-3*3600000}}});
  await k.message({action:'start'});assert.equal(k.alarm.when,d);
+});
+
+test('profiles keep separate settings, schedules and stops while sharing one Slack token',async()=>{
+ const h=await harness({state:running()});
+ const added=await h.message({action:'add-profile',name:'案件B'});
+ assert.equal(added.event,'PROFILE_ADDED');const pid=added.id;
+ const urlB='https://chatgpt.com/c/33333333-3333-4333-8333-333333333333';
+ h.tabs.push({id:7,url:urlB,status:'complete'});
+ assert.equal((await h.message({action:'configure',profile:pid,config:{...config,url:urlB,prompt:'B本文'}})).event,'CONFIGURED');
+ assert.equal(h.db[`p:${pid}:config`].prompt,'B本文');assert.equal(h.db.config.prompt,config.prompt,'first profile untouched');
+ assert.equal((await h.message({action:'start',profile:pid})).event,'SCHEDULED');
+ assert.ok(h.alarms[`figma-continuation:${pid}`],'own alarm name');
+ h.db[`p:${pid}:state`].nextDue=Date.now()-1000;
+ await h.fireAlarm(`figma-continuation:${pid}`);
+ assert.equal(h.db[`p:${pid}:state`].sent,1);assert.equal(h.db.state.sent,0);assert.equal(h.db[`p:${pid}:lastSent`].prompt,'B本文');
+ await h.fireAlarm();assert.equal(h.db.state.sent,1);
+ await h.message({action:'stop',profile:pid});
+ assert.equal(h.db[`p:${pid}:state`].enabled,false);assert.equal(h.db.state.enabled,true,'stopping B leaves A running');
+ const st=await h.message({action:'status',profile:pid});assert.equal(st.config.url,urlB);
+ assert.equal((await h.message({action:'status',profile:'nope'})).event,'PROFILE_INVALID');
+ const list=(await h.message({action:'profiles'})).profiles;assert.deepEqual(list.map(p=>p.name),['案件1','案件B']);
+});
+test('a running or pending profile cannot be removed; an idle one is removed with all its keys',async()=>{
+ const h=await harness();
+ const {id}=await h.message({action:'add-profile',name:'消す案件'});
+ await h.message({action:'configure',profile:id,config});
+ h.db[`p:${id}:state`].enabled=true;
+ assert.equal((await h.message({action:'remove-profile',profile:id})).event,'PROFILE_BUSY');
+ h.db[`p:${id}:state`].enabled=false;
+ assert.equal((await h.message({action:'remove-profile',profile:id})).event,'PROFILE_REMOVED');
+ assert.equal(Object.keys(h.db).some(k=>k.startsWith(`p:${id}:`)),false);
+ assert.equal((await h.message({action:'remove-profile',profile:'default'})).event,'PROFILE_INVALID');
+});
+test('duplicate target tabs close down to the focused one with one button, and nothing else is touched',async()=>{
+ const other='https://chatgpt.com/c/44444444-4444-4444-8444-444444444444';
+ const h=await harness({extraTabs:[{id:2,url:config.url+'?x=1',status:'complete',active:true,windowId:1,index:3},{id:3,url:other,status:'complete'}]});
+ const r=await h.message({action:'close-duplicate-tabs'});
+ assert.equal(r.event,'CLOSED_DUPLICATE_TABS');assert.deepEqual(h.removed,[1]);assert.equal(r.kept,2);
+ assert.equal((await h.message({action:'close-duplicate-tabs'})).event,'NO_DUPLICATES');
+});
+test('duplicates caused by a tab the extension reopened are cleaned up by the extension itself',async()=>{
+ const h=await harness({state:running(),stored:{recovery:{ownTabs:[9]}},extraTabs:[{id:9,url:config.url,status:'complete'}]});
+ await h.fireAlarm();
+ assert.deepEqual(h.removed,[9]);assert.equal(h.db.state.sent,1);assert.equal(h.db.lastOwnTabsClosed.count,1);
+ const p=await harness({state:running(),extraTabs:[{id:2,url:config.url,status:'complete',windowId:5,index:0}]});
+ await p.fireAlarm();
+ assert.deepEqual(p.removed,[],'a person\'s duplicate is never closed automatically');assert.equal(p.db.lastDuplicateTabs.count,2);
 });
