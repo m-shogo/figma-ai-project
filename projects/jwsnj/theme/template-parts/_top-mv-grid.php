@@ -109,13 +109,14 @@ if ($complete) {
         </ul>
       </div>
     </div>
-    <div class="jwsnj_topMv_visit">
+    <!-- Destination pending Human/CMS connection; no fabricated href or focusable control. -->
+    <a class="jwsnj_topMv_visit">
       <span class="jwsnj_topMv_visitFace">
         <img src="<?php echo esc_url(get_theme_file_uri('images/common/ico_school.svg')); ?>" width="40" height="37" alt="">
         <span class="jwsnj_topMv_visitLabel">編入・学校見学は<br>こちら</span>
         <span class="jwsnj_topMv_visitArrow" aria-hidden="true"></span>
       </span>
-    </div>
+    </a>
   </div>
   <?php if ($complete) : ?>
     <button type="button" class="jwsnj_topMv_toggle" aria-controls="jwsnj_topMv_track" hidden>写真の動きを停止</button>

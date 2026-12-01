@@ -96,6 +96,9 @@
     }
   }
   .jwsnj_topMv_visit {
+    --_face-inset: calc(10 * var(--to-rem-func));
+    --_face-hover-inset: calc(8 * var(--to-rem-func));
+    --_face-color: var(--color-text);
     position: absolute;
     z-index: 2;
     right: calc(20 * var(--to-rem-func));
@@ -107,10 +110,25 @@
     border-radius: 50%;
     background: conic-gradient(from 20deg, #8fd18a, #28ac5f, #1f8a4c, #b7e38a, #3cba6e, #28ac5f);
     pointer-events: auto;
+    text-decoration: none;
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      --_face-inset: calc(20 * var(--to-rem-func));
+      --_face-hover-inset: calc(10 * var(--to-rem-func));
       right: calc(48 * var(--to-rem-func));
       bottom: calc(-14 * var(--to-rem-func));
       width: calc(180 * var(--to-rem-func));
+    }
+    /* PC Figma 294:1142 / 294:1083: 160 → 170px and green label.
+       Keep the existing SP hover size, but not sticky touch-only hover. */
+    @media (any-hover: hover) {
+      &:hover {
+        --_face-inset: var(--_face-hover-inset);
+        --_face-color: var(--color-primary);
+      }
+    }
+    &:focus-visible {
+      --_face-inset: var(--_face-hover-inset);
+      --_face-color: var(--color-primary);
     }
   }
   .jwsnj_topMv_visitFace {
@@ -118,11 +136,11 @@
     justify-items: center;
     align-content: center;
     gap: calc(8 * var(--to-rem-func));
-    width: calc(100% - 10 * var(--to-rem-func));
+    width: calc(100% - var(--_face-inset));
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--color-secondary);
-    color: var(--color-text);
+    color: var(--_face-color);
     text-align: center;
     transition: width var(--transition-duration), color var(--transition-duration);
     img {
@@ -133,19 +151,10 @@
       object-fit: contain;
     }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      gap: calc(8 * var(--to-rem-func));
-      width: calc(100% - 20 * var(--to-rem-func));
       img { width: calc(40 * var(--to-rem-func)); }
     }
-    @media (any-hover: hover) and (prefers-reduced-motion: reduce) {
+    @media (prefers-reduced-motion: reduce) {
       transition: none;
-    }
-  }
-  .jwsnj_topMv_visit:hover .jwsnj_topMv_visitFace {
-    width: calc(100% - 8 * var(--to-rem-func));
-    color: var(--color-primary);
-    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      width: calc(100% - 10 * var(--to-rem-func));
     }
   }
   .jwsnj_topMv_visitLabel {
@@ -165,15 +174,17 @@
   .jwsnj_topMv_visitArrow {
     display: grid;
     place-items: center;
+    /* Face grid gap is 8px; the label-to-arrow gap is 10px. */
+    margin-block-start: calc(2 * var(--to-rem-func));
     width: calc(20 * var(--to-rem-func));
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--color-primary);
     color: var(--color-secondary);
-    &::before { content: '\f061' / ''; font: 400 calc(9 * var(--to-rem-func))/1 var(--font-awesome); }
+    &::before { content: '\f061' / ''; font: 400 calc(10 * var(--to-rem-func))/1 var(--font-awesome); }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
       width: calc(24 * var(--to-rem-func));
-      &::before { font-size: calc(10 * var(--to-rem-func)); }
+      &::before { font-size: calc(12 * var(--to-rem-func)); }
     }
   }
   .jwsnj_topMv_toggle {
