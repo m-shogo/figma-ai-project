@@ -171,3 +171,7 @@ Human「top全然出来てなかった、たくさんやってもらったなぜ
 | T21 | 報告は「実装済み」「通常URLで表示済み」「QAデータ入り全体表示済み」「操作・境界検証済み」「正式CMS/実機受入済み」を区別。各未完をFAIL/NOT_VERIFIED/BLOCKEDと理由で示す。Git変更件数・CI件数を完成率に変換しない。 |
 
 既存パーツ優先・owner・#523/#524/#664/#785・534:1706の条件は維持。すでに合格した部品を一律再検査するのではなく、実ページの欠落・変更された依存境界・未受入条件へ作業を集中する。
+
+### P06 検証記録 — 2026-12-02
+
+- Human提供 `qa/fixtures/parts-catalog-owner-reference.html` に href 未設定の標準/outlineボタンが実在。Figma PC344:968/344:969・SP442:2842/442:2833 の通常/hover色を確認。未設定aを操作可能に見せないため frontend hover のみ href有無で制御し、既存 editor preview、native focus、0.3s、色・geometry・glyph を保持。隔離Chromium簡略DOMで5幅×大/小×標準/outline×href有無40/40候補確認。実Theme CSS・3engineの新規検査/画像と実WPは未受入。#880/#872/#664/#785と非競合、正式URL/CMS変更なし。

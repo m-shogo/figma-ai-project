@@ -1,0 +1,108 @@
+// P06: actual checked-in Theme CSS, native button markup. Not actual WP acceptance.
+import { createServer } from 'node:http';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { resolve, extname, sep } from 'node:path';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const require = createRequire(process.env.CSS_QA_MODULE_ROOT + '/package.json');
+const { chromium, firefox, webkit } = require('playwright');
+const root = resolve('projects/jwsnj/theme');
+const out = resolve('css-qa-results');
+mkdirSync(out, { recursive: true });
+const groups = [false, true].flatMap(small => [false, true].map(outline => {
+  const name = (small ? 'small' : 'large') + '-' + (outline ? 'outline' : 'fill');
+  return '<div class="wp-block-buttons' + (small ? ' small' : '') + '">' +
+    [false, true].map(linked => '<div class="wp-block-button' +
+      (outline ? ' is-style-outline' : '') + '"><a id="' + name + '-' + linked +
+      '" class="wp-block-button__link wp-element-button"' + (linked ? ' href="#end"' : '') +
+      '>長いボタンのテキスト LongEditableLabelWithoutSpaces1234567890</a></div>').join('') + '</div>';
+})).join('');
+const html = '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/all.min.css"><link rel="stylesheet" href="/css/style.css"><body><main class="global_contents"><div class="global_inner block-editor_wrap"><button id="before">前</button>' + groups + '<button id="end">次</button></div></main></body></html>';
+const types = { '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+const server = createServer((req, res) => {
+  try {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    if (pathname === '/') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.end(html);
+      return;
+    }
+    const file = resolve(root, '.' + decodeURIComponent(pathname));
+    if (!file.startsWith(root + sep)) throw Error('path');
+    res.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
+    res.end(readFileSync(file));
+  } catch {
+    res.statusCode = 404;
+    res.end();
+  }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = 'http://127.0.0.1:' + server.address().port;
+const state = el => {
+  const style = getComputedStyle(el);
+  return [style.backgroundColor, style.color, getComputedStyle(el, '::before').backgroundColor];
+};
+const failures = [];
+try {
+  for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
+    const browser = await engine.launch();
+    try {
+      for (const width of [320, 375, 768, 1080, 1380]) {
+        const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'no-preference' });
+        try {
+          await page.route('**/*', route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
+          await page.goto(url);
+          await page.evaluate(() => document.fonts.ready);
+          assert.equal(await page.evaluate(() => matchMedia('(any-hover: hover)').matches), true);
+          const anchors = page.locator('.wp-block-button__link');
+          assert.equal(await anchors.count(), 8);
+          for (const link of await anchors.all()) {
+            const id = await link.getAttribute('id');
+            const linked = await link.getAttribute('href') !== null;
+            await page.mouse.move(0, 0);
+            const rest = await link.evaluate(state);
+            const initial = await link.boundingBox();
+            assert.ok(initial && initial.width > 0 && initial.height > 0, id);
+            assert.ok(await link.evaluate(el => el.scrollWidth <= el.clientWidth + 1), id + ' text overflow');
+            assert.equal(await link.evaluate(el => getComputedStyle(el).transitionDuration), '0.3s, 0.3s');
+            await link.hover();
+            assert.equal(await link.evaluate(el => el.matches(':hover')), true, id + ' pointer target');
+            await page.waitForTimeout(350);
+            const hovered = await link.evaluate(state);
+            if (linked) assert.notDeepEqual(hovered, rest, id + ' active hover');
+            else assert.deepEqual(hovered, rest, id + ' unlinked hover');
+            const end = await link.boundingBox();
+            assert.ok(Math.abs(initial.width - end.width) < 1 && Math.abs(initial.height - end.height) < 1, id + ' stable geometry');
+            await page.mouse.move(0, 0);
+            await page.waitForTimeout(350);
+            assert.deepEqual(await link.evaluate(state), rest, id + ' leave');
+            await page.locator('#before').focus();
+            await link.focus();
+            assert.equal(await link.evaluate(el => el === document.activeElement), linked, id + ' native focus');
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            assert.equal(await link.evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+          }
+          await page.locator('#before').focus();
+          await page.keyboard.press('Tab');
+          assert.equal(await page.evaluate(() => document.activeElement.id), 'large-fill-true');
+          await page.evaluate(() => document.activeElement.blur());
+          if (width === 375 || width === 1380) {
+            await page.locator('.block-editor_wrap').screenshot({ path: out + '/button-link-state-' + name + '-' + width + '.png' });
+          }
+          console.log(JSON.stringify({ buttonLinkState: 'PASS', engine: name, width, cases: 8 }));
+        } catch (error) {
+          failures.push({ engine: name, width, error: String(error.stack || error) });
+          console.log(JSON.stringify({ buttonLinkState: 'FAIL', engine: name, width, error: String(error.stack || error) }));
+        } finally {
+          await page.close();
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.close();
+}
+assert.deepEqual(failures, []);

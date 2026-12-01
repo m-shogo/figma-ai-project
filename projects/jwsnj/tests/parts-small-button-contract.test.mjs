@@ -29,9 +29,9 @@ test('small icons distinguish file kinds and preserve focus handling in shared l
 test('small button hover retains dark label on transparent background after generic hover rules',()=>{
   const hover=css.slice(css.indexOf('  /* ホバー時のスタイル */'));
   assert.match(hover,/\.wp-block-buttons\.small \.wp-block-button/);
-  assert.match(hover,/\.wp-block-button__link:hover\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
-  assert.match(hover,/&\.is-style-outline \.wp-block-button__link:hover\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
-  assert.ok(hover.lastIndexOf('.wp-block-buttons.small')>hover.indexOf('&:has(.wp-block-button__link:hover)'), 'specific small hover rule follows generic hover rule');
+  assert.match(hover,/\.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
+  assert.match(hover,/&\.is-style-outline \.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
+  assert.ok(hover.lastIndexOf('.wp-block-buttons.small')>hover.indexOf('&:has(.wp-block-button__link:hover:where([href], :not(a)))'), 'specific small hover rule follows generic hover rule');
 });
 
 test('small circle and glyph are independently centered for every icon and wrap state', () => {
@@ -131,4 +131,11 @@ test('frontend-only generic and small button hover are owner-local and ordered',
   const hover=css.slice(css.indexOf('/* ホバー時のスタイル */'));
   assert.match(hover,/\.wp-block-button\s*\{\s*@media \(any-hover: hover\)/);
   assert.match(hover,/\.wp-block-buttons\.small \.wp-block-button\s*\{\s*@media \(any-hover: hover\)/);
+});
+
+test('href-less native anchors keep neutral frontend state without changing editor preview', () => {
+  assert.match(small, /&:hover:where\(\[href\], :not\(a\), \.editor-styles-wrapper \*\)\s*\{/);
+  const hover = css.slice(css.indexOf('/* ホバー時のスタイル */'));
+  assert.equal((hover.match(/\.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)/g) || []).length, 3);
+  assert.doesNotMatch(hover, /\.wp-block-button__link:hover(?!:where\()/);
 });

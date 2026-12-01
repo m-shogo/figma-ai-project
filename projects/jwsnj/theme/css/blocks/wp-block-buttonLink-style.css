@@ -232,7 +232,7 @@
           content: '\f15b';
         }
         @media (any-hover: hover) {
-          &:hover {
+          &:hover:where([href], :not(a), .editor-styles-wrapper *) {
             --_small-icon-color: var(--jwsnj-color-sec);
             &::before {
               background-color: var(--color-secondary);
@@ -254,7 +254,7 @@
   /* Frontend only: keep generic hover before small variant override. */
   .wp-block-button {
     @media (any-hover: hover) {
-      &:has(.wp-block-button__link:hover) {
+      &:has(.wp-block-button__link:hover:where([href], :not(a))) {
         .wp-block-button__link {
           background-color: var(--color-secondary);
           color: var(--color-primary);
@@ -270,11 +270,11 @@
   }
   .wp-block-buttons.small .wp-block-button {
     @media (any-hover: hover) {
-      .wp-block-button__link:hover {
+      .wp-block-button__link:hover:where([href], :not(a)) {
         background: none;
         color: var(--color-text);
       }
-      &.is-style-outline .wp-block-button__link:hover {
+      &.is-style-outline .wp-block-button__link:hover:where([href], :not(a)) {
         background: none;
         color: var(--color-text);
       }
