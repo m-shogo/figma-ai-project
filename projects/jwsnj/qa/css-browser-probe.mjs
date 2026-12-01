@@ -105,7 +105,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        const space=el.nextElementSibling;
        return {bar:box(el),space:box(space),display:getComputedStyle(el).display,spaceDisplay:getComputedStyle(space).display,
          position:getComputedStyle(el).position,spaceVisibility:getComputedStyle(space).visibility,
-         width:innerWidth,height:innerHeight,docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,
+         width:innerWidth,clientWidth:document.documentElement.clientWidth,height:innerHeight,docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,
          cells:[...el.children].map(a=>({box:box(a),icon:box(a.querySelector('.jwsnj_spCta-icon')),
            label:box(a.querySelector('.jwsnj_spCta-label')),fits:a.scrollWidth<=a.clientWidth+1,
            tabIndex:a.tabIndex,decoded:a.querySelector('img').naturalWidth>0}))};
@@ -114,15 +114,31 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        assert.equal(metrics.display,'grid');
        assert.equal(metrics.position,'fixed');
        assert.equal(metrics.spaceVisibility,'hidden');
-       assert.ok(Math.abs(metrics.bar.left)<=1&&Math.abs(metrics.bar.right-width)<=1&&Math.abs(metrics.bar.bottom-900)<=1,JSON.stringify(metrics));
+       assert.ok(Math.abs(metrics.bar.left)<=1&&Math.abs(metrics.bar.right-metrics.clientWidth)<=1&&Math.abs(metrics.bar.bottom-900)<=1,JSON.stringify(metrics));
        assert.ok(metrics.bar.height>=59&&Math.abs(metrics.bar.height-metrics.space.height)<=1&&metrics.docFits,JSON.stringify(metrics));
-       assert.ok(metrics.cells.every(x=>x.fits&&x.decoded&&x.tabIndex===-1&&Math.abs(x.box.width-width/3)<=1&&Math.abs(x.icon.width-20)<=1),JSON.stringify(metrics));
+       assert.ok(metrics.cells.every(x=>x.fits&&x.decoded&&Math.abs(x.box.width-metrics.bar.width/3)<=1&&Math.abs(x.icon.width-20)<=1),JSON.stringify(metrics));
        await page.evaluate(()=>document.body.classList.add('_open-menu'));
        assert.equal(await cta.isVisible(),false);
        assert.equal(await reserve.evaluate(el=>getComputedStyle(el).display),'grid');
        await page.evaluate(()=>document.body.classList.remove('_open-menu'));
        assert.equal(await cta.isVisible(),true);
        if(width===375){
+         // Some engines report a default anchor tabIndex of 0 even without href.
+         // Prove sequential focus behavior rather than infer it from that IDL value.
+         await page.evaluate(()=>{
+           const host=document.querySelector('#sp-fixed-cta-qa');
+           for(const [id,side] of [['sp-qa-before','before'],['sp-qa-after','after']]){
+             const button=document.createElement('button');button.id=id;button.textContent=id;
+             button.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;overflow:hidden';
+             host[side](button);
+           }
+         });
+         await page.locator('#sp-qa-before').focus();
+         await page.keyboard.press('Tab');
+         assert.equal(await page.evaluate(()=>document.activeElement.id),'sp-qa-after');
+         await page.keyboard.press('Shift+Tab');
+         assert.equal(await page.evaluate(()=>document.activeElement.id),'sp-qa-before');
+         await page.evaluate(()=>{document.querySelector('#sp-qa-before').remove();document.querySelector('#sp-qa-after').remove();});
          await page.emulateMedia({reducedMotion:'no-preference'});
          const first=cta.locator('.jwsnj_spCta-link').first();
          assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s');
