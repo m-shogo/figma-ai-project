@@ -12,7 +12,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const alert = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible).map(el => norm(el.textContent)).find(Boolean);
     const replies = document.querySelectorAll('[data-message-author-role="assistant"], [data-conversation-role="assistant"]');
     const last = replies[replies.length-1];
-    return {alertText: alert ? alert.slice(0,200) : null, assistantLength: last ? (last.textContent || '').length : null};
+    return {alertText: alert ? alert.slice(0,200) : null, assistantLength: last ? (last.textContent || '').length : null, tabHidden: document.hidden};
   };
   const visible = el => !!el && el.getClientRects().length > 0;
   const controls = () => [...document.querySelectorAll('button')].filter(visible);
@@ -143,17 +143,34 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   document.addEventListener('keydown',intervene,true);
   document.addEventListener('pointerdown',intervene,true);
   let navigationAllowed = false;
-  const wait = async (predicate, ms = 8000) => {
-    const deadline = Date.now()+ms;
-    while (Date.now() < deadline) {
-      if (interrupted) throw Error('USER_OR_NAVIGATION');
-      if (!navigationAllowed && (initial ? !onProjectPage() : location.href !== url)) throw Error('USER_OR_NAVIGATION');
-      const result = predicate();
-      if (result) return result;
-      await new Promise(resolve => setTimeout(resolve,100));
-    }
-    throw Error('UI_TIMEOUT');
-  };
+  // The target tab usually runs in the background. Chrome throttles chained
+  // timers there (after ~5 minutes hidden, to about once a minute), which would
+  // turn an 8-second poll into a timeout. DOM mutations are not throttled: check
+  // on every change, keep one plain timer for the deadline, and a slow backup
+  // poll. Checks are coalesced so a streaming reply cannot flood them.
+  const watch = (predicate, ms, onTimeout) => new Promise((resolve, reject) => {
+    let done = false, queued = false;
+    const finish = (fn, v) => { if (done) return; done = true; observer.disconnect(); clearTimeout(timer); clearInterval(poll); fn(v); };
+    const tick = () => {
+      queued = false;
+      if (done) return;
+      try {
+        if (interrupted) throw Error('USER_OR_NAVIGATION');
+        if (!navigationAllowed && (initial ? !onProjectPage() : location.href !== url)) throw Error('USER_OR_NAVIGATION');
+        const result = predicate();
+        if (result) finish(resolve, result);
+      } catch (e) { finish(reject, e); }
+    };
+    const schedule = () => { if (!queued) { queued = true; queueMicrotask(tick); } };
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true, characterData:true});
+    const timer = setTimeout(() => { tick(); if (!done) onTimeout(v => finish(resolve, v), e => finish(reject, e)); }, ms);
+    const poll = setInterval(schedule, 250);
+    tick();
+  });
+  const wait = (predicate, ms = 8000) => watch(predicate, ms, (_ok, fail) => fail(Error('UI_TIMEOUT')));
+  // Resolves with the predicate's value, or null when nothing happened in time.
+  const settle = (predicate, ms) => watch(predicate, ms, ok => ok(null));
   const insert = text => {
     if (!/\n/.test(text)) return document.execCommand('insertText',false,text);
     // A synthetic paste lets the editor split lines into its own paragraphs.
@@ -226,13 +243,13 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // for this conversation" appeared and no reply started. Settle briefly and
     // only then call it confirmed.
     phase = 'SETTLE_RECEIPT';
-    const settleUntil = Date.now()+3000;
-    while (Date.now() < settleUntil) {
-      if (conversationFull()) return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
+    const refusal = await settle(() => {
+      if (conversationFull()) return 'CONVERSATION_FULL';
       const after = check({allowBusy:true});
-      if (after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG') return {event:'RESULT_UNKNOWN',cause:after,phase,clickAttempted:true,turnKey:posted.key,...detail()};
-      await new Promise(resolve => setTimeout(resolve,200));
-    }
+      return after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG' ? after : null;
+    }, 3000);
+    if (refusal === 'CONVERSATION_FULL') return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
+    if (refusal) return {event:'RESULT_UNKNOWN',cause:refusal,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key};
   } catch(e) {
     // Keep partial draft for inspection. Never automatically clear/retry it.

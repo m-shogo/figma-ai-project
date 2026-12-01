@@ -42,6 +42,8 @@ input.addEventListener('input',()=>{
     // Simulate a re-render of the old turn before the new one arrives.
     sent.firstChild.replaceWith(sent.firstChild.cloneNode(true));
     setTimeout(()=>postTurn(prompt.split('\n')),300);
+    // ?full=1: the post is drawn, then the conversation-length alert appears.
+    if(new URLSearchParams(location.search).has('full'))setTimeout(()=>{const a=document.createElement('div');a.setAttribute('role','alert');a.textContent="You've reached the maximum length for this conversation, but you can keep talking by starting a new chat.";document.body.append(a);},900);
     input.replaceChildren();send.remove();
    };
    document.body.append(send);
@@ -54,6 +56,8 @@ document.getElementById('run').onclick=async()=>{
  const outcome=await operate({...args,mode:'send'});
  const verify=await operate({...args,mode:'verify-posted'});
  const wrong=await operate({...args,prompt:'別の本文',mode:'verify-posted'});
+ const full=new URLSearchParams(location.search).has('full');
+ if(full){document.getElementById('result').textContent=JSON.stringify({pass:outcome.event==='CONVERSATION_FULL'&&outcome.afterSend===true&&outcome.clickAttempted===true,outcome},null,2);return;}
  const pass=outcome.event==='CONFIRMED'&&outcome.turnKey==='turn-2'&&
   verify.event==='POSTED_VERIFIED'&&verify.turnKey==='turn-2'&&wrong.event==='POSTED_NOT_FOUND'&&
   candidateText.textContent==='FigmaCreate designs, ship to code';
