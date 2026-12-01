@@ -240,7 +240,17 @@ test('existing TOP banner owner escapes title, ignores invalid rows and only lin
   const css=read('css/project/top_banner.css');
   assert.match(css,/focus-visible/);
   assert.match(css,/overflow-wrap: anywhere/);
-  assert.doesNotMatch(css,/white-space:\s*nowrap|position:\s*absolute/);
+  // Editor rows contain dynamic text; the existing no-absolute constraint
+  // still applies to them. Only the image-only, clipped stand-in may crop.
+  const [editorCss,standinCss,...extra]=css.split('  &.is-standin {');
+  assert.equal(extra.length,0);
+  assert.ok(standinCss);
+  assert.doesNotMatch(css,/white-space:\s*nowrap/);
+  assert.doesNotMatch(editorCss,/position:\s*absolute/);
+  assert.match(standinCss,/^\s*position:\s*relative;\s*padding:\s*0;\s*aspect-ratio:\s*375\s*\/\s*200;\s*overflow:\s*hidden;/);
+  assert.match(standinCss,/img\s*\{\s*position:\s*absolute;/);
+  assert.equal((standinCss.match(/position:\s*absolute/g)||[]).length,1);
+  assert.match(standinCss,/aspect-ratio:\s*1380\s*\/\s*340/);
   execFileSync('php',['-l',new URL('../theme/template-parts/_top-banner.php',import.meta.url).pathname]);
 });
 
