@@ -42,7 +42,8 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   };
   const projectId = projectPath ? projectPath.split('/')[2] : null;
   const onProjectPage = () => location.origin+location.pathname === 'https://chatgpt.com'+projectPath;
-  const placeholder = () => /\/c\/local-chatgpt:/.test(location.pathname);
+  // Observed 2026-12-01: the colon arrives percent-encoded (local-chatgpt%3A…).
+  const placeholder = () => /\/c\/local-chatgpt(:|%3A)/i.test(location.pathname);
   const expected = norm(`Figma ${prompt}`);
   const pluginHref = '/plugins/plugin_'+connector.slice(6);
   // Only read the user's posted messages. Never traverse assistant response text.
