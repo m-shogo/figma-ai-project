@@ -57,7 +57,7 @@ const bannerRows=[
 ];
 const renderBanner=rows=>{
   const encoded=Buffer.from(JSON.stringify(rows)).toString('base64');
-  const stub='$rows=json_decode(base64_decode("'+encoded+'"),true); function get_field($n){global $rows;return $rows;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_url($s){return str_starts_with($s,"#")?esc_html($s):"";} function wp_attachment_is_image($id){return in_array($id,[1,2],true);} function get_post_meta($id,$key,$single){return $id===1?"QA image label":"";} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\"/images/top/img_applicants.webp\" alt=\"".esc_html(get_post_meta($id,"",true))."\" width=\"400\" height=\"500\">";} ';
+  const stub=String.raw`$rows=json_decode(base64_decode("${encoded}"),true); function get_field($n){global $rows;return $rows;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_url($s){return str_starts_with($s,"#")?esc_html($s):"";} function wp_attachment_is_image($id){return in_array($id,[1,2],true);} function get_post_meta($id,$key,$single){return $id===1?"QA image label":"";} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\"/images/top/img_applicants.webp\" alt=\"".esc_html(get_post_meta($id,"",true))."\" width=\"400\" height=\"500\">";} `;
   return execFileSync('php',['-r',stub+'include '+JSON.stringify(bannerPath)+';'],{encoding:'utf8'}).trim();
 };
 assert.equal(renderBanner([]),'');
