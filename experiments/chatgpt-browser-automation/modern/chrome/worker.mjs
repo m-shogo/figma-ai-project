@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.7.0';
+const WORKER_BUILD='0.8.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -103,7 +103,10 @@ async function releaseVerifiedUnsentCooldown(){
 }
 async function save(state) {
   await S.set({state});
-  await chrome.action.setBadgeText({text:state.enabled?'ON':'OFF'});
+  // ON = green, OFF = grey, ! = red (an uncertain send or a stop that needs a person).
+  const attention=!!state.pending||['AUTH_REQUIRED','LIMIT','DRAFT_EXISTS','DRAFT_NOT_OWN','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL'].includes(state.reason);
+  await chrome.action.setBadgeText({text:attention?'!':state.enabled?'ON':'OFF'});
+  await chrome.action.setBadgeBackgroundColor?.({color:attention?'#c4302b':state.enabled?'#248a3d':'#8e8e93'});
 }
 async function schedule(c,s) {
   await chrome.alarms.clear(A(ALARM));

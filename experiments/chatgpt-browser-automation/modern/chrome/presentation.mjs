@@ -112,3 +112,31 @@ export function skipNotice(c,cause,entry,streak,episode){
 export function stallNotice(c,since){
  return [prefix(c),`ChatGPTの生成が ${time(since)} から1時間以上続いています。`,'拡張は送らずに見送り続けています（定期送信は止めていません）。返答が止まっている場合は対象チャットを確認してください。'].join('\n');
 }
+// "いま必要なこと": what a person must do now (required) or may want to do
+// (advice), each with the fix. Empty when the extension needs nothing.
+export function todo(data={}){
+ const s=data.state??{},c=data.config??{},r=data.lastResult??{},rec=data.recovery??{},items=[];
+ const code=r.reason||r.event||s.reason;
+ const add=(level,title,how,action=null)=>items.push({level,title,how,action});
+ if(data.versionMismatch)add('required','拡張の再読み込みが必要です','Chromeの拡張機能管理で本拡張の🔄を押し、この画面を開き直してください。未確定の送信は解除されません。');
+ const v=describe(data);
+ if(v.slack)add('required',v.slack.title,v.slack.help,'slack-test');
+ if(data.rollover?.phase==='RECONCILE')add('required','引継ぎの投稿を確認してください','「引継ぎ」タブで、投稿があればそのチャットのURLで確認し、無ければ未投稿を確認して中止してください。再送はしません。','tab:rollover');
+ else if(s.pending&&!data.rollover&&s.reason!=='RESULT_UNKNOWN_AUTO')add('required','送信結果を確認してください','対象チャットで今回の投稿の有無を確かめ、下の「未確定の送信を確認する」で投稿済みか未投稿かを選んでください。再送はしません。','recovery');
+ const dup=code==='MULTIPLE_TARGET_TABS'||rec.streak?.cause==='MULTIPLE_TARGET_TABS';
+ if(dup){const d=data.lastDuplicateTabs;add('required','同じチャットのタブが複数あります',`${d?`${d.count}枚（${d.windows}ウィンドウ）。位置: ${d.locations.map(l=>`ウィンドウ${l.windowId} の${l.index+1}番目${l.active?'（前面）':''}`).join(' / ')}。`:''}ボタンで1枚に片付けられます。`,'close-dups');}
+ const stopHelp={AUTH_REQUIRED:['ChatGPTにログインしてください','ログインし直してから「定期送信を開始」を押してください。認証は自動操作しません。'],
+  LIMIT:['利用上限で止まっています','上限が回復したら「定期送信を開始」を押してください。上限に当たらない想定なら、誤検出の可能性があるので画面の文言を確認してください。'],
+  DRAFT_EXISTS:['入力欄に人の下書きがあります','対象チャットの入力欄を片付けてから「定期送信を開始」を押してください。拡張は上書きしません。'],
+  DRAFT_NOT_OWN:['入力欄に人の下書きがあります','対象チャットの入力欄を片付けてから「定期送信を開始」を押してください。拡張は上書きしません。'],
+  CONVERSATION_FULL:['会話の長さの上限です','「引継ぎ」タブの「保存して新チャットへ引継ぐ」で引き継げます。自動引継ぎをオンにすると次からは自動です。','tab:rollover'],
+  TARGET_TAB_MISSING:['対象チャットのタブがありません','送信先のチャットをChromeで1枚開いてください。'],
+  PROJECT_NEW_CHAT_UNAVAILABLE:['新チャットを作れません','送信先がプロジェクト内のチャット（/g/…/c/…）か確認してください。'],
+  RECONCILE_REQUIRED:['送信結果を確認してください','拡張だけでは投稿を確認できませんでした。対象チャットを見て、未確定の送信を確認してください。','recovery']};
+ if(!s.enabled&&!s.pending&&stopHelp[code]){const [t,h,a]=stopHelp[code];add('required',t,h,a??null);}
+ if(!s.enabled&&!s.pending&&['INSTALLED_OR_UPDATED','PRE_SEND_STOP','HUMAN_CONFIRMED_NOT_POSTED','HUMAN_CONFIRMED_POSTED','ROLLOVER_COMPLETE','ROLLOVER_ABANDONED'].includes(code)&&c.url)
+  add('advice','定期送信は止まっています','続ける場合は「送信」タブで「保存して定期送信を開始」を押してください。','tab:send');
+ // A long streak of the same skip is not "nothing to do" (0.20.0).
+ if(s.enabled&&rec.streak&&rec.streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
+ return items;
+}

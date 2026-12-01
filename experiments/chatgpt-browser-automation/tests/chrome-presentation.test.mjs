@@ -45,3 +45,19 @@ test('posted reconciliation explains that the time is the re-check time and fail
  const miss=describe({state:{pending:'x',reason:'POSTED_NOT_FOUND'},lastResult:{event:'STOPPED',reason:'POSTED_NOT_FOUND'}});
  assert.equal(miss.code,'POSTED_NOT_FOUND');assert.equal(miss.tone,'warning');assert.match(miss.help,/再送せず/);
 });
+test('いま必要なこと lists only what a person must do, with the fix, and stays empty during automatic checks',async()=>{
+ const {todo}=await import('../modern/chrome/presentation.mjs');
+ assert.deepEqual(todo({state:{enabled:true,pending:'p',reason:'RESULT_UNKNOWN_AUTO'},config:{url:'u'}}),[],'no human action while the extension re-checks');
+ const auth=todo({state:{enabled:false,reason:'AUTH_REQUIRED'},lastResult:{event:'STOPPED',reason:'AUTH_REQUIRED'},config:{url:'u'}});
+ assert.equal(auth[0].level,'required');assert.match(auth[0].how,/ログイン/);
+ const dup=todo({state:{enabled:true,reason:'MULTIPLE_TARGET_TABS'},lastResult:{event:'SKIPPED',reason:'MULTIPLE_TARGET_TABS'},lastDuplicateTabs:{count:2,windows:1,locations:[{windowId:4,index:0,active:true},{windowId:4,index:2,active:false}]},config:{url:'u'}});
+ assert.equal(dup[0].action,'close-dups');assert.match(dup[0].how,/3番目/);
+ const streak=todo({state:{enabled:true,reason:'TRANSIENT_PAGE_ERROR'},recovery:{streak:{cause:'TRANSIENT_PAGE_ERROR',count:5,since:0}},lastSent:{confirmedAt:0},config:{url:'u'}});
+ assert.equal(streak[0].level,'advice');assert.match(streak[0].title,/5回/);
+ const four=todo({state:{enabled:true},recovery:{streak:{cause:'BUSY',count:4,since:0}},config:{url:'u'}});
+ assert.deepEqual(four,[]);
+ const slack=todo({state:{enabled:true},config:{url:'u',slack:{enabled:true}},lastSlack:{status:'PERMISSION_MISSING',stage:'SETTINGS',at:0}});
+ assert.equal(slack[0].title,'Slack通知が届いていません');assert.match(slack[0].how,/サイト権限/);
+ const updated=todo({state:{enabled:false,reason:'INSTALLED_OR_UPDATED'},config:{url:'u'}});
+ assert.equal(updated[0].level,'advice');assert.equal(updated[0].action,'tab:send');
+});

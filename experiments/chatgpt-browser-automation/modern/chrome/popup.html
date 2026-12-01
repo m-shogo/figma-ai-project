@@ -2,49 +2,149 @@
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma継続送信</title>
 <link rel="stylesheet" href="popup.css">
 <main>
-<header><div><span class="eyebrow">CHROMEだけで実行</span><h1>Figma継続送信</h1></div><span id="schedule" class="pill">定期送信オフ</span></header>
-<section class="card profiles"><label for="profile">案件</label><div class="actions"><select id="profile" aria-label="案件を選ぶ"></select><input id="new-profile" type="text" maxlength="40" placeholder="新しい案件名" aria-label="新しい案件名" autocomplete="off"><button id="add-profile" class="text-button" type="button">案件を追加</button><button id="remove-profile" class="text-button" type="button">この案件を削除</button></div><p class="hint">案件ごとに送信先・本文・定期送信・通知を別々に持ちます。Slack Bot Tokenは全案件で共通です。</p></section>
-<section id="outcome" class="card outcome" aria-live="polite" aria-atomic="true"><span class="eyebrow">現在の状態</span><h2 id="headline">状態を確認しています…</h2><p id="guidance"></p></section>
-<section id="recovery" class="card" hidden><h2>未確定の送信を確認する</h2><p class="hint">今回の試行より後の投稿と下書きを、対象チャットで確認してください。以前の同じ本文の投稿とは区別してください。</p><label class="confirmation"><input id="not-posted" type="checkbox"><span>今回の投稿がなく、入力欄が空であることを確認しました</span></label><button id="resolve" type="button" disabled>保留を解除する（送信しない）</button><p class="hint">試行記録を残し、未投稿を確認した試行の待機は解除します。投稿がある場合や不明な場合は解除しないでください。</p><label class="confirmation"><input id="posted" type="checkbox"><span>今回の投稿が対象チャットの最新の投稿として届いていることを確認しました</span></label><button id="resolve-posted" type="button" disabled>投稿済みとして再確認する（再送なし）</button><p class="hint">拡張が最新の投稿を読み直し、今回の内容と一致したときだけ送信確認済みとして1回記録します。定期送信はオフのままです。</p></section>
-<section class="card"><h2>送信する内容</h2><div class="prompt"><span class="app">Figma</span><span>＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button">本文をコピー</button></div>
-<label for="prompt">本文（複数行可・2万字まで）</label><textarea id="prompt" rows="8" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
-<label for="url">送信先チャット</label><input id="url" type="url" placeholder="https://chatgpt.com/g/…/c/…" autocomplete="off"><p class="hint">このURLのチャットだけに送ります。対象タブをChromeで開いておいてください。</p>
-<label for="interval">送信間隔（分）</label><div class="presets" role="group" aria-label="送信間隔のプリセット"><button type="button" class="text-button preset" data-minutes="10">10分</button><button type="button" class="text-button preset" data-minutes="30">30分</button><button type="button" class="text-button preset" data-minutes="60">60分</button></div><input id="interval" type="number" min="10" max="60" value="60"><p class="hint">10〜60分。生成中の回は見送り、次の間隔で確かめます。</p>
-<label class="confirmation"><input id="asap" type="checkbox"><span>空いたらすぐ送る（生成中なら2分ごとに確かめ、終わっていて間隔を過ぎていれば送る。間隔は「最短」の意味になります）</span></label>
-<label class="confirmation"><input id="stop-dead" type="checkbox" checked><span>固まった返答を止める（30分まったく伸びず、再読み込みでも直らないときだけ、チャットの停止ボタンを押してから送る）</span></label>
-<label class="confirmation"><input id="owner" type="checkbox"><span>別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました</span></label>
-<p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
-<div class="actions"><button id="once" class="primary" type="button" disabled>この内容を保存して送信</button><button id="probe" type="button">保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div></section>
-<section class="card"><h2>新チャットへの引継ぎ</h2>
-<p class="hint">送信先がプロジェクト内のチャット（/g/…/c/…）のときだけ使えます。同じプロジェクトに新しいチャットを作り、Figma付きで「番号＋初回だけの引継ぎ文＋確認したGit＋前のチャットURL＋通常本文」を投稿します。投稿を確認できてから送信先を切り替えます。</p>
-<label class="confirmation"><input id="rollover-auto" type="checkbox"><span>会話の長さの上限を検出したら、自動で新チャットへ引き継ぐ</span></label>
-<label class="confirmation"><input id="rollover-close" type="checkbox" checked><span>引継ぎを確認できたら、前のチャットのタブを閉じる</span></label>
-<label for="initial-prompt">初回だけ追加する引継ぎ文</label><textarea id="initial-prompt" rows="4" maxlength="20000" autocomplete="off"></textarea>
-<div class="actions"><button id="rollover" type="button" disabled>保存して新チャットへ引継ぐ</button></div><p id="rollover-help" class="hint"></p>
-<div id="rollover-active" hidden><h2>引継ぎの確認</h2><p id="rollover-state" class="history"></p>
-<label for="rollover-url">投稿が届いたチャットのURL（分かる場合）</label><input id="rollover-url" type="url" autocomplete="off" placeholder="https://chatgpt.com/g/…/c/…">
-<div class="actions"><button id="rollover-verify" type="button">このURLで投稿を確認（再送なし）</button></div>
-<label class="confirmation"><input id="rollover-none" type="checkbox"><span>移行先に初回投稿がなく、下書きもないことを確認しました</span></label>
-<div class="actions"><button id="rollover-abandon" class="danger" type="button" disabled>未投稿を確認して移行を中止</button></div></div></section>
-<section class="card"><h2>通知とGitHub</h2>
-<label for="project-name">案件名（通知の先頭に出ます）</label><input id="project-name" type="text" maxlength="40" autocomplete="off">
-<label class="confirmation"><input id="slack-enabled" type="checkbox"><span>止まったとき・成果ゼロのときにSlackへ通知する</span></label>
-<label for="slack-user">SlackのユーザーID（Uで始まる）</label><input id="slack-user" type="text" autocomplete="off" spellcheck="false" placeholder="U0123ABCD">
-<label for="slack-token">Slack Bot Token</label><input id="slack-token" type="password" autocomplete="off" spellcheck="false" placeholder="xoxb-…"><p id="slack-token-state" class="hint"></p>
-<label for="summary-time">朝のまとめの時刻（任意）</label><input id="summary-time" type="time">
-<div class="actions"><button id="slack-test" type="button">Slackテスト</button><button id="slack-summary" type="button">まとめを今すぐ送る</button></div><p id="slack-feedback" class="hint" role="status"></p>
-<label for="gh-repo">監視するGitHubリポジトリ（owner/name・任意）</label><input id="gh-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
-<label for="gh-branch">監視するブランチ</label><input id="gh-branch" type="text" autocomplete="off" spellcheck="false" placeholder="so">
-<label for="gh-pr">このPRがmergeされたら終了（PR番号・任意）</label><input id="gh-pr" type="number" min="1">
-<p class="hint">Tokenは保存後に表示しません。診断・コピー結果にも含めません。Gitの変化は他者の変更も含み、案件の完成の証明ではありません。</p></section>
-<section class="card"><div class="section-heading"><h2>送信履歴と実行予定</h2><button id="refresh" class="text-button" type="button">更新</button></div>
-<dl class="metrics"><div><dt>送信確認済み</dt><dd id="sent">0件</dd></div><div><dt>生成中の見送り</dt><dd id="skipped">0件</dd></div></dl>
-<dl class="facts"><dt>次回の定期送信</dt><dd id="next">予定なし</dd><dt>次に送信できる時刻</dt><dd id="cooldown">なし</dd></dl>
-<div id="last-sent" class="history">拡張からの送信記録はありません。</div>
-<p class="hint">「送信確認済み」は投稿できたことの確認です。Figma取得や案件実装の成功は含みません。</p>
-<div class="actions"><button id="close-dups" type="button">重複タブを片付ける</button></div><p id="dup-help" class="hint">同じ送信先のタブが複数あると送れません。いま見ているタブ（無ければ左端）を残し、送信先と同じチャットのタブだけを閉じます。</p>
-<div class="actions"><button id="start" type="button" disabled>保存して定期送信を開始</button><button id="stop" class="danger" type="button">定期送信を停止</button></div>
-<p class="hint">開始時の即送信はありません。Chromeが終了している間は動作しません。</p></section>
-<section class="card"><div class="section-heading"><h2>結果を共有</h2><button id="copy-result" type="button">結果をコピー</button></div><p id="copy-feedback" role="status"></p><textarea id="report" readonly aria-label="コピー用の結果" rows="6"></textarea><details><summary>技術情報（診断用）</summary><pre id="technical"></pre></details></section>
-<footer>結果不明では自動再送しません。下書きや認証要求がある場合は停止します。設定と実行結果はこの端末内に保存し、回答本文・Cookieは収集しません。</footer>
+<header class="topbar">
+  <div class="brand"><span class="eyebrow">Chromeだけで実行</span><h1>Figma継続送信</h1></div>
+  <div class="topbar-right">
+    <span id="schedule" class="pill"><span class="dot" aria-hidden="true"></span><span id="schedule-text">定期送信オフ</span></span>
+    <select id="theme" aria-label="表示テーマ"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
+  </div>
+</header>
+
+<section class="group profiles" aria-label="案件">
+  <div class="row"><label for="profile" class="row-label">案件</label><select id="profile" aria-label="案件を選ぶ"></select></div>
+  <div class="row"><input id="new-profile" type="text" maxlength="40" placeholder="新しい案件名" aria-label="新しい案件名" autocomplete="off"><button id="add-profile" type="button">追加</button><button id="remove-profile" class="text-button danger-text" type="button">この案件を削除</button></div>
+  <p class="hint">案件ごとに送信先・本文・定期送信・通知を別々に持ちます。Slack Bot Tokenは全案件で共通です。</p>
+</section>
+
+<section id="outcome" class="group outcome" aria-live="polite" aria-atomic="true">
+  <span class="eyebrow">現在の状態</span><h2 id="headline">状態を確認しています…</h2><p id="guidance"></p>
+</section>
+
+<section id="todo-card" class="group todo" hidden aria-live="polite">
+  <h2>いま必要なこと</h2><ol id="todo-list"></ol>
+</section>
+
+<nav class="segmented" role="tablist" aria-label="設定の切り替え">
+  <button role="tab" id="tab-status" aria-controls="panel-status" aria-selected="true" type="button">状態</button>
+  <button role="tab" id="tab-send" aria-controls="panel-send" aria-selected="false" type="button">送信</button>
+  <button role="tab" id="tab-rollover" aria-controls="panel-rollover" aria-selected="false" type="button">引継ぎ</button>
+  <button role="tab" id="tab-notify" aria-controls="panel-notify" aria-selected="false" type="button">通知</button>
+  <button role="tab" id="tab-help" aria-controls="panel-help" aria-selected="false" type="button">使い方</button>
+</nav>
+
+<div id="panel-status" role="tabpanel" aria-labelledby="tab-status" class="panel">
+  <section id="recovery" class="group" hidden>
+    <h2>未確定の送信を確認する</h2>
+    <p class="hint">今回の試行より後の投稿と下書きを、対象チャットで確認してください。以前の同じ本文の投稿とは区別してください。</p>
+    <label class="confirmation"><input id="not-posted" type="checkbox"><span>今回の投稿がなく、入力欄が空であることを確認しました</span></label>
+    <div class="actions"><button id="resolve" type="button" disabled>保留を解除する（送信しない）</button></div>
+    <p class="hint">試行記録を残し、未投稿を確認した試行の待機は解除します。投稿がある場合や不明な場合は解除しないでください。</p>
+    <label class="confirmation"><input id="posted" type="checkbox"><span>今回の投稿が対象チャットの最新の投稿として届いていることを確認しました</span></label>
+    <div class="actions"><button id="resolve-posted" type="button" disabled>投稿済みとして再確認する（再送なし）</button></div>
+    <p class="hint">拡張が最新の投稿を読み直し、今回の内容と一致したときだけ送信確認済みとして1回記録します。定期送信はオフのままです。</p>
+  </section>
+  <section class="group">
+    <div class="section-heading"><h2>送信履歴と実行予定</h2><button id="refresh" class="text-button" type="button">更新</button></div>
+    <dl class="metrics"><div><dt>送信確認済み</dt><dd id="sent">0件</dd></div><div><dt>見送り</dt><dd id="skipped">0件</dd></div></dl>
+    <dl class="facts"><dt>次回の定期送信</dt><dd id="next">予定なし</dd><dt>次に送信できる時刻</dt><dd id="cooldown">なし</dd></dl>
+    <div id="last-sent" class="history">拡張からの送信記録はありません。</div>
+    <p class="hint">「送信確認済み」は投稿できたことの確認です。Figma取得や案件実装の成功は含みません。</p>
+    <div class="actions"><button id="start" class="primary" type="button" disabled>保存して定期送信を開始</button><button id="stop" class="danger" type="button">定期送信を停止</button></div>
+    <p class="hint">開始時、最後の投稿から間隔が空いていれば1分ほどで最初の確認をします。Chromeが終了している間・Macがスリープ中は動きません。</p>
+    <div class="actions"><button id="close-dups" type="button">重複タブを片付ける</button></div>
+    <p id="dup-help" class="hint">同じ送信先のタブが複数あると送れません。いま見ているタブ（無ければ左端）を残し、送信先と同じチャットのタブだけを閉じます。</p>
+  </section>
+  <section class="group">
+    <div class="section-heading"><h2>結果を共有</h2><button id="copy-result" type="button">結果をコピー</button></div>
+    <p id="copy-feedback" role="status"></p>
+    <textarea id="report" readonly aria-label="コピー用の結果" rows="6"></textarea>
+    <details><summary>技術情報（診断用）</summary><pre id="technical"></pre></details>
+  </section>
+</div>
+
+<div id="panel-send" role="tabpanel" aria-labelledby="tab-send" class="panel" hidden>
+  <section class="group">
+    <h2>送信する内容</h2>
+    <div class="prompt"><span class="app">Figma</span><span>＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button">本文をコピー</button></div>
+    <label for="prompt">本文（複数行可・2万字まで）</label><textarea id="prompt" rows="8" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
+    <label for="url">送信先チャット</label><input id="url" type="url" placeholder="https://chatgpt.com/g/…/c/…" autocomplete="off">
+    <p class="hint">このURLのチャットだけに送ります。対象タブをChromeで1枚だけ開いておいてください。</p>
+    <label for="interval">送信間隔（分）</label>
+    <div class="presets" role="group" aria-label="送信間隔のプリセット"><button type="button" class="preset" data-minutes="10">10分</button><button type="button" class="preset" data-minutes="30">30分</button><button type="button" class="preset" data-minutes="60">60分</button></div>
+    <input id="interval" type="number" min="10" max="60" value="60">
+    <p class="hint">10〜60分。生成中の回は見送り、次の間隔で確かめます。</p>
+    <label class="confirmation"><input id="asap" type="checkbox"><span>空いたらすぐ送る（生成中なら2分ごとに確かめ、終わっていて間隔を過ぎていれば送る。間隔は「最短」の意味になります）</span></label>
+    <label class="confirmation"><input id="stop-dead" type="checkbox" checked><span>固まった返答を止める（30分まったく伸びず、再読み込みでも直らないときだけ、チャットの停止ボタンを押してから送る）</span></label>
+    <label class="confirmation"><input id="owner" type="checkbox"><span>別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました</span></label>
+    <p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
+    <div class="actions"><button id="once" class="primary" type="button" disabled>この内容を保存して送信</button><button id="probe" type="button">保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div>
+  </section>
+</div>
+
+<div id="panel-rollover" role="tabpanel" aria-labelledby="tab-rollover" class="panel" hidden>
+  <section class="group">
+    <h2>新チャットへの引継ぎ</h2>
+    <p class="hint">送信先がプロジェクト内のチャット（/g/…/c/…）のときだけ使えます。同じプロジェクトに新しいチャットを作り、Figma付きで「番号＋初回だけの引継ぎ文＋確認したGit＋前のチャットURL＋通常本文」を投稿します。投稿を確認できてから送信先を切り替えます。</p>
+    <label class="confirmation"><input id="rollover-auto" type="checkbox"><span>会話の長さの上限を検出したら、自動で新チャットへ引き継ぐ</span></label>
+    <label class="confirmation"><input id="rollover-close" type="checkbox" checked><span>引継ぎを確認できたら、前のチャットのタブを閉じる</span></label>
+    <label for="initial-prompt">初回だけ追加する引継ぎ文</label><textarea id="initial-prompt" rows="4" maxlength="20000" autocomplete="off"></textarea>
+    <div class="actions"><button id="rollover" class="primary" type="button" disabled>保存して新チャットへ引継ぐ</button></div><p id="rollover-help" class="hint"></p>
+  </section>
+  <section id="rollover-active" class="group" hidden>
+    <h2>引継ぎの確認</h2><p id="rollover-state" class="history"></p>
+    <label for="rollover-url">投稿が届いたチャットのURL（分かる場合）</label><input id="rollover-url" type="url" autocomplete="off" placeholder="https://chatgpt.com/g/…/c/…">
+    <div class="actions"><button id="rollover-verify" type="button">このURLで投稿を確認（再送なし）</button></div>
+    <label class="confirmation"><input id="rollover-none" type="checkbox"><span>移行先に初回投稿がなく、下書きもないことを確認しました</span></label>
+    <div class="actions"><button id="rollover-abandon" class="danger" type="button" disabled>未投稿を確認して移行を中止</button></div>
+  </section>
+  <section class="group"><h2>引継ぎ履歴</h2><ol id="rollover-history" class="history-list"></ol></section>
+</div>
+
+<div id="panel-notify" role="tabpanel" aria-labelledby="tab-notify" class="panel" hidden>
+  <section class="group">
+    <h2>Slack通知</h2>
+    <label for="project-name">案件名（通知の先頭に出ます）</label><input id="project-name" type="text" maxlength="40" autocomplete="off">
+    <label class="confirmation"><input id="slack-enabled" type="checkbox"><span>止まったとき・成果ゼロのときにSlackへ通知する</span></label>
+    <label for="slack-user">SlackのユーザーID（Uで始まる）</label><input id="slack-user" type="text" autocomplete="off" spellcheck="false" placeholder="U0123ABCD">
+    <label for="slack-token">Slack Bot Token</label><input id="slack-token" type="password" autocomplete="off" spellcheck="false" placeholder="xoxb-…"><p id="slack-token-state" class="hint"></p>
+    <label for="summary-time">朝のまとめの時刻（任意）</label><input id="summary-time" type="time">
+    <div class="actions"><button id="slack-test" type="button">Slackテスト</button><button id="slack-summary" type="button">まとめを今すぐ送る</button></div><p id="slack-feedback" class="hint" role="status"></p>
+    <p class="hint">Tokenは保存後に表示しません。診断・コピー結果にも含めません。テストはSlackへ1件送るだけで、ChatGPTには何も送りません。</p>
+  </section>
+  <section class="group">
+    <h2>GitHubの成果確認</h2>
+    <label for="gh-repo">監視するGitHubリポジトリ（owner/name・任意）</label><input id="gh-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
+    <label for="gh-branch">監視するブランチ</label><input id="gh-branch" type="text" autocomplete="off" spellcheck="false" placeholder="so">
+    <label for="gh-pr">このPRがmergeされたら終了（PR番号・任意）</label><input id="gh-pr" type="number" min="1">
+    <p class="hint">投稿を確認するたびに最新commitを読みます。投稿が3件続いてもブランチが動かなければSlackへ1回知らせます（止めません）。Gitの変化は他者の変更も含み、案件の完成の証明ではありません。</p>
+  </section>
+</div>
+
+<div id="panel-help" role="tabpanel" aria-labelledby="tab-help" class="panel" hidden>
+  <section class="group">
+    <h2>使い方</h2>
+    <ol class="steps">
+      <li>「送信」タブで本文・送信先チャットのURL・間隔を入れ、並行実装がないことを確認します。</li>
+      <li>送信先のチャットをChromeで1枚だけ開いておきます。</li>
+      <li>「この内容を保存して送信」で1回試し、「状態」タブの結果を確認します。</li>
+      <li>問題なければ「保存して定期送信を開始」。拡張の更新後は安全のため止まるので、もう一度押します。</li>
+    </ol>
+  </section>
+  <details class="group" open>
+    <summary><h2 class="inline">困ったらCodexに渡す</h2></summary>
+    <p>「状態」タブの「結果をコピー」を押し、そのまま貼って「この診断を見て、原因と次にやることを教えて」と頼んでください。Tokenやパスワードは含まれません。</p>
+  </details>
+  <details class="group">
+    <summary><h2 class="inline">フタを閉じたまま動かす</h2></summary>
+    <p>Macはフタを閉じるとスリープし、その間は1回も送れません。caffeinateでは防げません。外部ディスプレイと電源につないでフタを閉じる（クラムシェル）か、次の設定を使います。電源につないだ状態で使ってください。</p>
+    <ol class="steps">
+      <li>ターミナルで次を実行（パスワードを求められます）<div class="code"><code id="cmd-sleep-off">sudo pmset -a disablesleep 1</code><button type="button" class="text-button copy-code" data-target="cmd-sleep-off">コピー</button></div></li>
+      <li>フタを閉じても動くことを、「状態」タブの次回予定と送信確認済みで確かめます。</li>
+      <li>使い終わったら元に戻します<div class="code"><code id="cmd-sleep-on">sudo pmset -a disablesleep 0</code><button type="button" class="text-button copy-code" data-target="cmd-sleep-on">コピー</button></div></li>
+      <li>バッグに入れる前は必ず戻してください（熱がこもります）。</li>
+    </ol>
+  </details>
+</div>
+
+<footer>結果不明では自動再送しません。人の下書きや認証要求がある場合は停止します。設定と実行結果はこの端末内に保存し、回答本文・Cookieは収集しません。</footer>
 </main><script type="module" src="popup.mjs"></script></html>

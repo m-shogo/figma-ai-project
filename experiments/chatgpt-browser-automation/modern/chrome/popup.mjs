@@ -1,10 +1,10 @@
 import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf} from './policy.mjs';
-import {describe,report,time} from './presentation.mjs';
+import {describe,report,time,todo} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.7.0';
+const UI_BUILD='0.8.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -43,13 +43,14 @@ function controls(){
 function render(){
  const v=describe(data);
  el('headline').textContent=v.title;el('guidance').textContent=v.help;el('outcome').dataset.tone=v.tone;
- el('schedule').textContent=v.schedule;
+ el('schedule-text').textContent=v.schedule;
+ el('schedule').dataset.state=data.state?.pending||v.slack||todo(data).some(i=>i.level==='required')?'attention':data.state?.enabled?'on':'off';
  if(v.slack){el('headline').textContent=v.slack.title+' / '+v.title;el('guidance').textContent=v.slack.help+' '+v.help;el('outcome').dataset.tone='warning';}el('sent').textContent=v.sent+'件';el('skipped').textContent=v.skipped+'件';
  el('next').textContent=v.next;el('cooldown').textContent=v.cooldown;
  const last=v.lastSent;
  el('last-sent').textContent=last?`最後に確認できた送信\n${time(last.confirmedAt)}\n送信先: ${last.url}\nFigma +「${last.prompt}」`:'拡張からの送信確認記録はありません。更新前の投稿はここには復元されません。';
  if(v.unknown)el('last-sent').textContent+='\n⚠ 結果未確定の試行があります。対象チャットを確認してください。';
- el('report').value=report(data);el('technical').textContent=JSON.stringify(data,null,2);controls();
+ el('report').value=report(data);el('technical').textContent=JSON.stringify(data,null,2);renderTodo();controls();
 }
 async function refresh(){
  const result=await send({action:'status'});
@@ -86,6 +87,44 @@ async function loadProfiles(){
 el('profile').onchange=async()=>{profile=el('profile').value;sessionStorage.setItem('profile',profile);try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}};
 el('add-profile').onclick=async()=>{const name=el('new-profile').value.trim();if(!name){el('new-profile').focus();return;}el('new-profile').value='';const r=await chrome.runtime.sendMessage({action:'add-profile',profile:'default',name});if(r?.id){profile=r.id;sessionStorage.setItem('profile',profile);}await loadProfiles();await refresh();fillForm();controls();};
 el('remove-profile').onclick=async()=>{if(profile==='default')return;const r=await send({action:'remove-profile'});if(r?.event!=='PROFILE_REMOVED'){showError(Error(r?.event==='PROFILE_BUSY'?'定期送信中・未確定の送信・引継ぎ中の案件は削除できません。先に停止して片付けてください。':'削除できませんでした。'));return;}profile='default';sessionStorage.setItem('profile',profile);await loadProfiles();await refresh();fillForm();controls();};
+// --- Layout (R6): tabs, theme, "いま必要なこと" ---------------------------------
+const TABS=['status','send','rollover','notify','help'];
+function showTab(name){
+ for(const t of TABS){const on=t===name;el('tab-'+t).setAttribute('aria-selected',String(on));el('tab-'+t).tabIndex=on?0:-1;el('panel-'+t).hidden=!on;}
+ sessionStorage.setItem('tab',name);
+}
+for(const t of TABS)el('tab-'+t).onclick=()=>showTab(t);
+el('tab-status').parentElement.addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ const i=TABS.findIndex(t=>el('tab-'+t).getAttribute('aria-selected')==='true');
+ const next=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length];showTab(next);el('tab-'+next).focus();e.preventDefault();
+});
+showTab(TABS.includes(sessionStorage.getItem('tab'))?sessionStorage.getItem('tab'):'status');
+function applyTheme(v){if(v==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=v;}
+el('theme').value=localStorage.getItem('theme')||'auto';applyTheme(el('theme').value);
+el('theme').onchange=()=>{localStorage.setItem('theme',el('theme').value);applyTheme(el('theme').value);};
+for(const b of document.querySelectorAll('.copy-code'))b.onclick=()=>copy(el(b.dataset.target).textContent);
+function runTodoAction(action){
+ if(action.startsWith('tab:'))return showTab(action.slice(4));
+ if(action==='recovery'){showTab('status');el('recovery').scrollIntoView({block:'start'});return;}
+ if(action==='slack-test'){showTab('notify');el('slack-test').focus();return;}
+ if(el(action))el(action).click();
+}
+function renderTodo(){
+ const items=todo(data);
+ el('todo-card').hidden=!items.length;
+ el('todo-list').replaceChildren(...items.map(it=>{
+  const li=document.createElement('li');
+  const tag=document.createElement('span');tag.className='level'+(it.level==='advice'?' advice':'');tag.textContent=it.level==='advice'?'助言':'必須';
+  const strong=document.createElement('strong');strong.textContent=it.title;
+  const p=document.createElement('p');p.textContent=it.how;
+  li.append(tag,strong,p);
+  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
+  return li;
+ }));
+ const hist=data.rolloverHistory??[];
+ el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${h.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
+}
 try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}
 for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
