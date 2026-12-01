@@ -2,7 +2,7 @@
 // No browser UI simulation or live-send claim.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONNECTOR,initialState,validateConfig,normalizeText,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
+import {CONNECTOR,initialState,validateConfig,normalizeText,normalizeChatUrl,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
 import {report,describe} from '../modern/chrome/presentation.mjs';
 const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-000000000000',connector:CONNECTOR,prompt:'慎重に進んで',intervalMinutes:60,owner:'this-mac',exclusiveOwnerConfirmed:true};
 async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false}}={}){
@@ -113,7 +113,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.9.3');
+ assert.equal(result.workerBuild,'0.9.4');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -169,6 +169,14 @@ test('project chat URLs are accepted while other paths and decorations are rejec
   assert.doesNotThrow(()=>validateConfig({...config,url}),url);
  for(const url of [`https://chatgpt.com/g/${gp}-example/project`,`https://chatgpt.com/g/${gp}-example/c/${id}?model=x`,`https://chatgpt.com/g/${gp}-x/c/${id}#a`,`https://chatgpt.com/g/g-abc/c/${id}`,`https://chatgpt.com/c/not-a-chat-id-000000000000000000000`,`https://example.com/c/${id}`])
   assert.throws(()=>validateConfig({...config,url}),/TARGET_INVALID/,url);
+});
+test('pasted chat URLs with a trailing slash, query, fragment or no scheme are reduced to the chat URL',()=>{
+ const want='https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/12345678-90ab-cdef-1234-567890abcdef';
+ for(const raw of [want,' '+want+' ',want+'/',want+'?model=gpt-5',want+'#x','chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/12345678-90ab-cdef-1234-567890abcdef'])
+  assert.equal(normalizeChatUrl(raw),want,raw);
+ assert.doesNotThrow(()=>validateConfig({...config,url:normalizeChatUrl(want+'?model=gpt-5')}));
+ for(const raw of ['https://example.com/c/12345678-90ab-cdef-1234-567890abcdef','https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef/project'])
+  assert.throws(()=>validateConfig({...config,url:normalizeChatUrl(raw)}),/TARGET_INVALID/);
 });
 test('rendered text comparison folds only whitespace, never real characters',()=>{
  assert.equal(normalizeText('Figma 【見出し】\n\n本文1行目\n本文2行目 '),normalizeText('Figma 【見出し】 本文1行目 本文2行目'));

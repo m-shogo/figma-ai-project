@@ -1,13 +1,13 @@
-import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf} from './policy.mjs';
+import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl} from './policy.mjs';
 import {describe,report,time,todo} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.9.3';
+const UI_BUILD='0.9.4';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
- return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
+ return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
   projectName:el('project-name').value.trim(),
   github:repo?{repo,branch:el('gh-branch').value.trim()||'so',stopOnPr:pr?Number(pr):null}:null,
   asap:el('asap').checked,recovery:{stopDeadStream:el('stop-dead').checked},
@@ -108,6 +108,7 @@ async function saveDraft(){
  if(!await chrome.permissions.contains({origins})&&!await chrome.permissions.request({origins}))throw Error('必要なサイト権限（'+origins.map(o=>new URL(o.replace('*','')).host).join(' / ')+'）が許可されていません。');
  const token=el('slack-token').value.trim();
  if(token){const t=await send({action:'set-slack-token',token});if(t?.event!=='SLACK_TOKEN_SAVED')throw Error('Slack Bot Tokenの形式が違います（xoxb- で始まる値）。');el('slack-token').value='';}
+ el('url').value=config.url;
  const result=await send({action:'configure',config});
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
 }
@@ -193,7 +194,7 @@ for(const id of ['save','probe','once','start','stop','refresh','resolve','resol
    await send({action:'reconcile-not-posted',expectedAttempt:data.state.pending,confirmed:el('not-posted').checked});
    el('not-posted').checked=false;
   }else if(id==='rollover-verify'){
-   await send({action:'rollover-verify-url',expectedAttempt:data.rollover.attempt,url:el('rollover-url').value.trim()});
+   await send({action:'rollover-verify-url',expectedAttempt:data.rollover.attempt,url:normalizeChatUrl(el('rollover-url').value)});
   }else if(id==='rollover-abandon'){
    await send({action:'rollover-abandon',expectedAttempt:data.rollover.attempt,confirmed:el('rollover-none').checked});
    el('rollover-none').checked=false;

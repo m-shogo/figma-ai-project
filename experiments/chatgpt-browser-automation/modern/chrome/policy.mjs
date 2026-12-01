@@ -8,6 +8,21 @@ export const CHAT_PATH = /^(?:\/g\/g-p-[0-9a-f]{32}(?:-[a-z0-9-]+)?)?\/c\/[0-9a-
 // The composer turns line breaks into <p> elements, so textContent joins
 // paragraphs. Compare rendered text with whitespace collapsed instead.
 export const normalizeText = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+// What people paste from the address bar: missing scheme, a landing query
+// (?model=…), a fragment or a trailing slash. Reduce it to the plain chat URL;
+// anything that is still not a chat URL is rejected by validateConfig.
+export function normalizeChatUrl(raw) {
+  let s = String(raw ?? '').trim();
+  if (!s) return s;
+  if (/^chatgpt\.com\//i.test(s)) s = 'https://' + s;
+  try {
+    const u = new URL(s);
+    if (u.origin !== 'https://chatgpt.com') return s;
+    return u.origin + u.pathname.replace(/\/+$/, '');
+  } catch {
+    return s;
+  }
+}
 export function validateConfig(c) {
   if (!c || c.version !== 1) throw Error('CONFIG_INVALID');
   const u = new URL(c.url);
