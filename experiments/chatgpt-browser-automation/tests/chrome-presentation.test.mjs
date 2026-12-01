@@ -37,3 +37,11 @@ test('old worker paired with new settings is explicitly blocked',()=>{
  assert.match(report(data),/内部処理の版: 未記録/);
  assert.match(describe(data).help,/未確定の送信は解除されません/);
 });
+test('posted reconciliation explains that the time is the re-check time and failures keep the hold',()=>{
+ const done=describe({state:{sent:1,pending:null},lastResult:{event:'HUMAN_CONFIRMED_POSTED'}});
+ assert.match(done.help,/再確認した時刻/);assert.match(done.help,/定期送信はオフ/);
+ const text=report({state:{sent:1},lastSent:{url:'u',prompt:'p',confirmedAt:0,receipt:'HUMAN_CONFIRMED_POSTED'}});
+ assert.match(text,/投稿済みとして再確認した時刻/);
+ const miss=describe({state:{pending:'x',reason:'POSTED_NOT_FOUND'},lastResult:{event:'STOPPED',reason:'POSTED_NOT_FOUND'}});
+ assert.equal(miss.code,'POSTED_NOT_FOUND');assert.equal(miss.tone,'warning');assert.match(miss.help,/再送せず/);
+});

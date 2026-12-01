@@ -1,10 +1,18 @@
 export const CONNECTOR = 'app://connector_68df038e0ba48191908c8434991bbac2';
+export const PROMPT_MAX = 20000;
+export const INTERVAL_MIN = 10;
+export const INTERVAL_MAX = 60;
+export const INTERVAL_PRESETS = [10, 30, 60];
+// The composer turns line breaks into <p> elements, so textContent joins
+// paragraphs. Compare rendered text with whitespace collapsed instead.
+export const normalizeText = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 export function validateConfig(c) {
   if (!c || c.version !== 1) throw Error('CONFIG_INVALID');
   const u = new URL(c.url);
   if (u.origin !== 'https://chatgpt.com' || !/^\/c\/[0-9a-f-]{36}$/.test(u.pathname) || u.search || u.hash || u.username || u.password) throw Error('TARGET_INVALID');
-  if (c.connector !== CONNECTOR || c.prompt !== '慎重に進んで') throw Error('PROMPT_INVALID');
-  if (!Number.isInteger(c.intervalMinutes) || c.intervalMinutes < 60 || c.intervalMinutes > 10080) throw Error('INTERVAL_INVALID');
+  if (c.connector !== CONNECTOR) throw Error('PROMPT_INVALID');
+  if (typeof c.prompt !== 'string' || !normalizeText(c.prompt) || c.prompt.length > PROMPT_MAX) throw Error('PROMPT_INVALID');
+  if (!Number.isInteger(c.intervalMinutes) || c.intervalMinutes < INTERVAL_MIN || c.intervalMinutes > INTERVAL_MAX) throw Error('INTERVAL_INVALID');
   if (c.owner !== 'this-mac' || typeof c.exclusiveOwnerConfirmed !== 'boolean') throw Error('OWNER_INVALID');
   return c;
 }
@@ -16,6 +24,11 @@ export function validState(s) {
     [s.nextDue,s.lastAttempt,s.lastOutputAt].every(v => v === null || Number.isSafeInteger(v) && v >= 0) &&
     (s.pending === null || typeof s.pending === 'string' && s.pending.length > 0) &&
     [s.sent,s.skipped].every(v => Number.isSafeInteger(v) && v >= 0) && typeof s.reason === 'string';
+}
+// A missing alarm is recreated from the saved deadline. Pushing it to
+// now + interval on every worker wake-up postponed sends indefinitely.
+export function recoveredDue(s, now, intervalMinutes) {
+  return s.nextDue ?? now + intervalMinutes * 60000;
 }
 export function gate(c, s, now, manual) {
   validateConfig(c);

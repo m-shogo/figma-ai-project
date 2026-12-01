@@ -1,12 +1,16 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
+// chrome.scripting serializes this function, so every helper must live inside it.
 export async function operate({url,connector,prompt,mode,attempt}) {
   const fail = reason => ({event:reason,phase:'PREFLIGHT',clickAttempted:false});
   const visible = el => !!el && el.getClientRects().length > 0;
   const controls = () => [...document.querySelectorAll('button')].filter(visible);
+  // Paragraphs become <p> elements; textContent would join them without a gap.
+  const norm = s => String(s ?? '').replace(/\s+/g,' ').trim();
+  const rendered = el => norm(el?.innerText ?? el?.textContent);
   // textContent concatenates sibling labels ("FigmaCreate..."). The visible
   // button has a line break between the name and description; use rendered text.
-  const name = el => (el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\s+/g,' ').trim();
+  const name = el => norm(el.getAttribute('aria-label') || el.innerText || el.textContent);
   const button = label => {
     const matches = controls().filter(el => name(el) === label);
     return matches.length === 1 ? matches[0] : null;
@@ -15,20 +19,41 @@ export async function operate({url,connector,prompt,mode,attempt}) {
     const all = [...document.querySelectorAll('[role="textbox"][aria-label="Ask ChatGPT"][contenteditable="true"]')].filter(visible);
     return all.length === 1 ? all[0] : null;
   };
-  const check = () => {
+  const expected = norm(`Figma ${prompt}`);
+  const pluginHref = '/plugins/plugin_'+connector.slice(6);
+  // Only read the user's posted messages. Never traverse assistant response text.
+  // Long chats virtualize old turns out of the DOM, so counts are not evidence.
+  const userTurns = () => [...document.querySelectorAll('.rich-text-user-turn')].map(body => ({
+    body,
+    turn: body.closest('[data-turn-key]'),
+    key: body.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null
+  }));
+  const matchesPayload = t => rendered(t.body) === expected &&
+    [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref);
+  const check = ({allowBusy=false}={}) => {
     if (location.href !== url) return 'WRONG_CHAT';
     if (!navigator.onLine) return 'OFFLINE';
-    if (button('Stop')) return 'BUSY';
+    if (!allowBusy && button('Stop')) return 'BUSY';
     if (button('Log in') || button('Sign in')) return 'AUTH_REQUIRED';
     const alerts = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible);
     if (alerts.some(el => /limit|上限|too many|try again later/i.test(el.textContent))) return 'LIMIT';
     if (alerts.length) return 'ALERT_OR_DIALOG';
     return composer() ? null : 'UI_UNRECOGNIZED';
   };
+  if (mode === 'verify-posted') {
+    // Human says the uncertain attempt landed. Confirm only the newest user
+    // turn: our payload, a real Figma mention link, a turn key, empty composer.
+    const issue = check({allowBusy:true});
+    if (issue) return fail(issue);
+    const turns = userTurns();
+    const last = turns[turns.length-1];
+    if (!last || !last.key || !matchesPayload(last) || rendered(composer())) return {event:'POSTED_NOT_FOUND',phase:'VERIFY_POSTED',clickAttempted:false};
+    return {event:'POSTED_VERIFIED',phase:'VERIFY_POSTED',clickAttempted:false,turnKey:last.key};
+  }
   const issue = check();
   if (issue) return fail(issue);
   const input = composer();
-  if (input.textContent.trim() || input.querySelector('[app-mention-path],img')) return fail('DRAFT_EXISTS');
+  if (rendered(input) || input.querySelector('[app-mention-path],img')) return fail('DRAFT_EXISTS');
   // Unknown attachment controls are not guessed away. The composer must contain
   // no attachment remove buttons before we touch it.
   const region = input.closest('fieldset');
@@ -50,17 +75,32 @@ export async function operate({url,connector,prompt,mode,attempt}) {
     }
     throw Error('UI_TIMEOUT');
   };
-  // Only read the user's posted message. Never traverse assistant response text.
-  const receiptCount = () => [...document.querySelectorAll('.rich-text-user-turn')].filter(el =>
-    el.textContent.replace(/\s+/g,' ').trim() === `Figma ${prompt}` &&
-    [...el.querySelectorAll('a')].some(a => a.getAttribute('href') === '/plugins/plugin_'+connector.slice(6))).length;
-  const before = receiptCount();
+  const insert = text => {
+    if (!/\n/.test(text)) return document.execCommand('insertText',false,text);
+    // A synthetic paste lets the editor split lines into its own paragraphs.
+    const data = new DataTransfer();
+    data.setData('text/plain',text);
+    const event = new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true});
+    input.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const before = userTurns();
+  const beforeKeys = new Set(before.map(t => t.key).filter(Boolean));
+  const lastBefore = before[before.length-1]?.body ?? null;
+  // A receipt is a NEW turn key, placed after the previous user turn, with our
+  // exact payload and a real Figma link, and the composer is empty again.
+  // A re-render of an older identical message never satisfies this.
+  const receipt = () => {
+    if (rendered(composer())) return null;
+    return userTurns().find(t => t.key && !beforeKeys.has(t.key) && matchesPayload(t) &&
+      (!lastBefore || !!(lastBefore.compareDocumentPosition(t.body) & Node.DOCUMENT_POSITION_FOLLOWING))) ?? null;
+  };
   let clicked = false;
   let phase = 'PREPARE_INPUT';
   try {
     input.focus();
     if (!document.execCommand('insertText',false,'@Figma')) throw Error('INPUT_UNSUPPORTED');
-    if (input.textContent !== '@Figma') throw Error('INPUT_CHANGED');
+    if (rendered(input) !== '@Figma') throw Error('INPUT_CHANGED');
     phase = 'SELECT_FIGMA';
     const candidate = await wait(() => button('Figma Create designs, ship to code'));
     candidate.click();
@@ -72,8 +112,9 @@ export async function operate({url,connector,prompt,mode,attempt}) {
     const selection = getSelection();
     const range = document.createRange(); range.selectNodeContents(input); range.collapse(false);
     selection.removeAllRanges(); selection.addRange(range);
-    if (!document.execCommand('insertText',false,' '+prompt)) throw Error('INPUT_UNSUPPORTED');
-    if (input.textContent.replace(/\s+/g,' ').trim() !== `Figma ${prompt}`) throw Error('INPUT_CHANGED');
+    if (!insert(' '+prompt)) throw Error('INPUT_UNSUPPORTED');
+    // Real character differences are still rejected; only whitespace is folded.
+    if (rendered(input) !== expected) throw Error('INPUT_CHANGED');
     phase = 'FIND_SEND';
     const send = await wait(() => { const b=button('Send'); return b && !b.disabled && b; });
     if (interrupted || check() || composer() !== input || mentions[0].getAttribute('app-mention-path') !== connector) throw Error('PRE_SEND_CHANGED');
@@ -83,8 +124,8 @@ export async function operate({url,connector,prompt,mode,attempt}) {
     phase = 'CLICK_SEND';
     clicked = true; send.click();
     phase = 'VERIFY_RECEIPT';
-    await wait(() => receiptCount() === before+1 && composer()?.textContent.trim() === '');
-    return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true};
+    const posted = await wait(receipt);
+    return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key};
   } catch(e) {
     // Keep partial draft for inspection. Never automatically clear/retry it.
     return {event:clicked ? 'RESULT_UNKNOWN' : String(e.message),phase,clickAttempted:clicked};

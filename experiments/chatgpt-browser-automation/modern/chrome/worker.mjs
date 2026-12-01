@@ -1,7 +1,7 @@
-import {validateConfig,initialState,validState,gate} from './policy.mjs';
+import {validateConfig,initialState,validState,gate,recoveredDue} from './policy.mjs';
 import {operate} from './adapter.mjs';
 const ALARM='figma-continuation';
-const WORKER_BUILD='0.2.3';
+const WORKER_BUILD='0.3.0';
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
 let queue=Promise.resolve();
 let cancellation=0;
@@ -64,6 +64,9 @@ async function run(manual=false) {
   await releaseVerifiedUnsentCooldown();
   const {config:c,state:s}=await read(); const now=Date.now();
   const decision=gate(c,s,now,manual);
+  // An alarm that fires before the saved deadline must be re-armed, or the
+  // schedule silently ends.
+  if(decision==='NOT_DUE'&&!manual&&s.enabled&&!s.pending)await schedule(c,s);
   if(decision==='NOT_DUE'||decision==='DISABLED') return {event:decision};
   if(decision!=='READY') throw Error(decision);
   if(manual)halted=false;
@@ -88,7 +91,7 @@ async function run(manual=false) {
   const current=(await read()).state;
   const stopped=current.reason!=='ATTEMPTING';
   const next={...pending,enabled:current.enabled&&!halted,pending:null,sent:s.sent+1,lastOutputAt:Date.now(),reason:stopped?'CONFIRMED_AFTER_STOP':'CONFIRMED'};
-  await chrome.storage.local.set({lastSent:{...details,confirmedAt:Date.now(),receipt:'USER_MESSAGE_CONFIRMED'}});
+  await chrome.storage.local.set({lastSent:{...details,confirmedAt:Date.now(),receipt:'USER_MESSAGE_CONFIRMED',turnKey:outcome.turnKey??null}});
   await save(next);
   if(halted)await stop('CONFIRMED_AFTER_STOP');
   else await schedule(c,next);
@@ -114,6 +117,23 @@ async function dispatch(msg) {
     await chrome.storage.local.set({lastResolution:{at:Date.now(),attempt:s.pending,outcome:'HUMAN_CONFIRMED_NOT_POSTED',attemptDetails:attemptDetails??null,clearedCooldown:s.nextDue}});
     await save({...s,pending:null,nextDue:null,enabled:false,reason:'HUMAN_CONFIRMED_NOT_POSTED',lastOutputAt:Date.now()});
     return {event:'HUMAN_CONFIRMED_NOT_POSTED'};
+  }
+  if(msg.action==='reconcile-posted') {
+    // The uncertain attempt did land. Releasing it as "not posted" would cause
+    // a duplicate send, so record it once as sent and keep the schedule off.
+    const {config:c,state:s,attemptDetails}=await read();validateConfig(c);
+    if(!validState(s)||s.enabled||!s.pending||msg.expectedAttempt!==s.pending||msg.confirmed!==true)throw Error('RECONCILE_REQUIRED');
+    const details=attemptDetails?.attempt===s.pending?attemptDetails:{at:s.lastAttempt,url:c.url,connector:c.connector,prompt:c.prompt,attempt:s.pending};
+    const verified=await invoke({...c,prompt:details.prompt},await tabFor(c),'verify-posted');
+    if(verified.event!=='POSTED_VERIFIED')throw Error(verified.event);
+    const now=Date.now();
+    // confirmedAt is when the post was re-checked, not when it was posted.
+    await chrome.storage.local.set({
+      lastSent:{...details,confirmedAt:now,attemptedAt:details.at??s.lastAttempt,receipt:'HUMAN_CONFIRMED_POSTED',turnKey:verified.turnKey},
+      lastResolution:{at:now,attempt:s.pending,outcome:'HUMAN_CONFIRMED_POSTED',attemptDetails:attemptDetails??null}
+    });
+    await save({...s,pending:null,enabled:false,sent:s.sent+1,reason:'HUMAN_CONFIRMED_POSTED',lastOutputAt:now});
+    return {event:'HUMAN_CONFIRMED_POSTED'};
   }
   if(msg.action==='stop') {await stop();return {event:'STOPPED'};}
   if(msg.action==='configure') {
@@ -158,7 +178,7 @@ serial(async()=>{
   validateConfig(c);
   if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
   if(s.enabled&&!await chrome.alarms.get(ALARM)) {
-    const next={...s,nextDue:Math.max(s.nextDue??0,Date.now()+c.intervalMinutes*60000),reason:'ALARM_RECOVERED'};
+    const next={...s,nextDue:recoveredDue(s,Date.now(),c.intervalMinutes),reason:'ALARM_RECOVERED'};
     await save(next);await schedule(c,next);
   }
 }).catch(e=>stop(e.message));
