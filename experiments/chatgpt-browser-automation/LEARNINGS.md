@@ -274,4 +274,4 @@ Human明示確認によるnot-posted保留解除を追加。expectedAttemptとco
 - 実画面で確認（プロジェクトページ、送信なし、入力は消去）: 文字だけの貼り付けでは「[$figma](app://connector_…)」も「[@figma](…)」も本物のmentionにならない。書式付き（text/html）でmentionの要素（app-mention-name / app-mention-display-name / app-mention-path / contenteditable=false）と文を1回で貼ると、本物のFigma mention（connector一致）になり送信ボタンが出る。アイコンURL（files.openai.comの一時URL）は不要。`<a href>`では本物にならない。
 - 実装: 送信・新チャット初回とも「Figma＋文」を1回の書式付き貼り付けで入れ、mentionと文字の一致を確かめて送る。2秒以内に本物のmentionにならなければ自分の入力だけ消し、従来の@Figmaメニュー選択に切り替える（ChatGPTの仕様変更への備え）。どちらの方法だったかを `method`（PASTE / MENU）として結果に残す。
 - 検証: fixture（通常＝PASTE、mention変換なし＝MENUへ切替、送信後の会話上限）pass。Node 86件PASS。
-- 未検証: 1回貼り付けのmentionで実際に送ったときの投稿（Figmaリンク付きで記録されるか）。実送信で確認が必要。
+- 実送信で確認（2026-12-01、Human許可で1回、送信先 6b0e8894）: 貼り付け1回の方式で送信し `CONFIRMED / method=PASTE`。投稿の先頭に本物のFigmaプラグインのリンク（/plugins/plugin_connector_68df…）が付き、本文1,488文字が一致、返答の生成が始まり、エラー表示なし。
