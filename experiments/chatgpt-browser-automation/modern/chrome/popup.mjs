@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.8.0';
+const UI_BUILD='0.9.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -43,14 +43,53 @@ function controls(){
 function render(){
  const v=describe(data);
  el('headline').textContent=v.title;el('guidance').textContent=v.help;el('outcome').dataset.tone=v.tone;
- el('schedule-text').textContent=v.schedule;
- el('schedule').dataset.state=data.state?.pending||v.slack||todo(data).some(i=>i.level==='required')?'attention':data.state?.enabled?'on':'off';
- if(v.slack){el('headline').textContent=v.slack.title+' / '+v.title;el('guidance').textContent=v.slack.help+' '+v.help;el('outcome').dataset.tone='warning';}el('sent').textContent=v.sent+'件';el('skipped').textContent=v.skipped+'件';
+ const state=data.state?.pending&&data.state?.reason!=='RESULT_UNKNOWN_AUTO'||v.slack||todo(data).some(i=>i.level==='required')?'attention':data.state?.enabled?'on':'off';
+ el('schedule').dataset.state=state;
+ el('schedule-text').textContent=state==='attention'?`対応が必要（${v.schedule}）`:v.schedule;
+ el('schedule-icon').setAttribute('href',state==='attention'?'#i-alert':state==='on'?'#i-play':'#i-pause');
+ if(v.slack){el('headline').textContent=v.slack.title+' / '+v.title;el('guidance').textContent=v.slack.help+' '+v.help;el('outcome').dataset.tone='warning';}
+ // A state that needs a person is never shown in the neutral tone.
+ if(state==='attention'&&el('outcome').dataset.tone==='neutral')el('outcome').dataset.tone='warning';
+ const tone=el('outcome').dataset.tone;
+ el('hero-icon').setAttribute('href',tone==='warning'?'#i-alert':tone==='success'||tone==='ready'?'#i-check':data.state?.enabled?'#i-play':'#i-info');
+ el('sent').textContent=v.sent+'件';el('skipped').textContent=v.skipped+'件';
  el('next').textContent=v.next;el('cooldown').textContent=v.cooldown;
+ renderKpis();
  const last=v.lastSent;
- el('last-sent').textContent=last?`最後に確認できた送信\n${time(last.confirmedAt)}\n送信先: ${last.url}\nFigma +「${last.prompt}」`:'拡張からの送信確認記録はありません。更新前の投稿はここには復元されません。';
- if(v.unknown)el('last-sent').textContent+='\n⚠ 結果未確定の試行があります。対象チャットを確認してください。';
- el('report').value=report(data);el('technical').textContent=JSON.stringify(data,null,2);renderTodo();controls();
+ el('last-sent').textContent=last?`${time(last.confirmedAt)}${last.receipt==='HUMAN_CONFIRMED_POSTED'?'（再確認した時刻）':''}\n送信先: ${last.url}\nFigma +「${String(last.prompt??'').slice(0,160)}${String(last.prompt??'').length>160?'…':''}」`:'拡張からの送信確認記録はありません。更新前の投稿はここには復元されません。';
+ if(v.unknown)el('last-sent').textContent+='\n⚠ 結果未確定の試行があります。';
+ el('build').textContent=`画面 ${UI_BUILD} / 内部処理 ${data.workerBuild??'未確認'}`;
+ el('report').value=report(data);el('technical').textContent=JSON.stringify(data,null,2);renderTodo();renderTimeline();controls();
+}
+function renderKpis(){
+ const c=data.config??{},ev=data.evidence,z=data.zeroOutput,sl=data.lastSlack;
+ el('kpi-chat').textContent='#'+Math.max(data.chatCounter??0,(data.rolloverHistory?.length??0)+1);
+ el('kpi-git').textContent=!c.github?'未設定':ev?.sha?`${ev.sha.slice(0,7)} ${ev.changed?'変更あり':'変化なし'}${z?.count?`・変化なし投稿${z.count}件`:''}`:'未取得';
+ const slackOk=sl?.status==='ACCEPTED';
+ el('kpi-slack').textContent=!c.slack?.enabled?'オフ':!sl?'まだ送っていません':slackOk?`受付済み ${time(sl.at).replace(' JST','')}`:`届いていません（${sl.status}）`;
+ el('kpi-slack-icon').className='kpi-icon '+(!c.slack?.enabled?'muted':!sl||slackOk?'ok':'bad');
+}
+// Recent events from what the worker already records; newest first.
+function renderTimeline(){
+ const ev=[];
+ const add=(at,icon,tone,text)=>{if(Number.isSafeInteger(at))ev.push({at,icon,tone,text});};
+ if(data.lastSent)add(data.lastSent.confirmedAt,'#i-check','ok',data.lastSent.kind==='ROLLOVER'?'新チャットへの初回投稿を確認':'投稿を確認');
+ for(const h of data.rolloverHistory??[])add(h.at,'#i-swap','accent',`#${h.number} へ引継ぎ（${h.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）`);
+ for(const x of (data.recovery?.skipLog??[]).slice(0,12))add(x.at,x.cause==='BUSY'?'#i-skip':'#i-alert',x.cause==='BUSY'?'':'warn',`見送り: ${x.cause}${x.alertText?`「${x.alertText.slice(0,40)}」`:''}`);
+ if(data.lastSlack)add(data.lastSlack.at,'#i-bell',data.lastSlack.status==='ACCEPTED'?'ok':'bad',`Slack ${data.lastSlack.kind??''}: ${data.lastSlack.status}`);
+ if(data.lastFailure)add(data.lastFailure.at,'#i-alert','bad',`停止・失敗: ${data.lastFailure.reason??data.lastFailure.event}`);
+ if(data.evidence?.observedAt)add(data.evidence.observedAt,'#i-git','',`Git ${data.evidence.sha?.slice(0,7)} を確認${data.evidence.changed?'（変更あり）':''}`);
+ ev.sort((a,b)=>b.at-a.at);
+ const items=ev.slice(0,12).map(e=>{
+  const li=document.createElement('li');
+  const ic=document.createElement('span');ic.className='t-icon '+e.tone;
+  ic.innerHTML=`<svg class="ico"><use href="${e.icon}"/></svg>`;
+  const body=document.createElement('div');body.className='t-body';
+  const t=document.createElement('time');t.textContent=time(e.at);
+  body.append(t,document.createTextNode(e.text));
+  li.append(ic,body);return li;
+ });
+ el('timeline').replaceChildren(...(items.length?items:[Object.assign(document.createElement('li'),{innerHTML:'<span></span><span class="empty">まだ記録はありません。</span>'})]));
 }
 async function refresh(){
  const result=await send({action:'status'});
@@ -89,15 +128,17 @@ el('add-profile').onclick=async()=>{const name=el('new-profile').value.trim();if
 el('remove-profile').onclick=async()=>{if(profile==='default')return;const r=await send({action:'remove-profile'});if(r?.event!=='PROFILE_REMOVED'){showError(Error(r?.event==='PROFILE_BUSY'?'定期送信中・未確定の送信・引継ぎ中の案件は削除できません。先に停止して片付けてください。':'削除できませんでした。'));return;}profile='default';sessionStorage.setItem('profile',profile);await loadProfiles();await refresh();fillForm();controls();};
 // --- Layout (R6): tabs, theme, "いま必要なこと" ---------------------------------
 const TABS=['status','send','rollover','notify','help'];
+const TITLES={status:'概要',send:'送信',rollover:'引継ぎ',notify:'通知・GitHub',help:'使い方'};
 function showTab(name){
+ el('page-title').textContent=TITLES[name];
  for(const t of TABS){const on=t===name;el('tab-'+t).setAttribute('aria-selected',String(on));el('tab-'+t).tabIndex=on?0:-1;el('panel-'+t).hidden=!on;}
  sessionStorage.setItem('tab',name);
 }
 for(const t of TABS)el('tab-'+t).onclick=()=>showTab(t);
 el('tab-status').parentElement.addEventListener('keydown',e=>{
- if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
  const i=TABS.findIndex(t=>el('tab-'+t).getAttribute('aria-selected')==='true');
- const next=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length];showTab(next);el('tab-'+next).focus();e.preventDefault();
+ const next=TABS[(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:TABS.length-1))%TABS.length];showTab(next);el('tab-'+next).focus();e.preventDefault();
 });
 showTab(TABS.includes(sessionStorage.getItem('tab'))?sessionStorage.getItem('tab'):'status');
 function applyTheme(v){if(v==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=v;}

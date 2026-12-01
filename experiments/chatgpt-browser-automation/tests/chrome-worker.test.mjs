@@ -8,7 +8,7 @@ const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-00000
 async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false}}={}){
   const db={config:{...structuredClone(config),...structuredClone(configPatch)},state:structuredClone(state),...structuredClone(stored)};
   let listener,alarmListener,alarm=alarmPresent?{when:Date.now()+3600000}:null,calls=0,verifies=0,ready,release;
-  const alarms={};let nextTab=100;
+  const alarms={};let nextTab=100;const icons=[];
   const tabs=[{id:1,url:db.config.url,status:'complete'},...structuredClone(extraTabs)];
   const removed=[],created=[],initialCalls=[],verifyCalls=[],reloads=[],modes=[];let probes=0,verifyPostedArgs=[];
   const entered=new Promise(resolve=>ready=resolve);
@@ -17,7 +17,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
     // Like Chrome: only the requested keys come back.
     storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{for(const x of Array.isArray(k)?k:[k])delete db[x];}}},
     permissions:{contains:async()=>granted},
-    action:{setBadgeText:async()=>{}},
+    action:{setBadgeText:async()=>{},setIcon:async x=>{icons.push(x.path[16]);},setTitle:async()=>{},onClicked:{addListener(){}}},
     tabs:{query:async()=>structuredClone(tabs),
       create:async({url})=>{const t={id:nextTab++,url,status:'complete'};tabs.push(t);created.push(url);return structuredClone(t);},
       get:async id=>{const t=tabs.find(x=>x.id===id);if(!t)throw Error('No tab');return structuredClone(t);},
@@ -46,7 +46,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   const message=msg=>new Promise(resolve=>listener(msg,{id:'test',url:'chrome-extension://test/popup.html',tab:{id:2}},resolve));
   await message({action:'status'}); // Wait for startup recovery.
   const fireAlarm=async(name='figma-continuation')=>{alarmListener({name});await message({action:'status'});};
-  return {db,net,message,fireAlarm,reloads,modes,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
+  return {db,net,message,fireAlarm,icons,reloads,modes,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
 // In-memory Slack / GitHub. Records every request; never touches the network.
 function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
@@ -113,7 +113,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.8.0');
+ assert.equal(result.workerBuild,'0.9.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -523,4 +523,17 @@ test('a post refused with the maximum-length alert is not counted and hands over
  await off.fireAlarm();
  assert.equal(off.db.state.enabled,false);assert.equal(off.db.state.reason,'CONVERSATION_FULL');assert.equal(off.db.state.pending,null);assert.equal(off.db.state.sent,0);
  assert.equal(off.created.length,0);
+});
+
+test('the toolbar icon switches between on, off and attention across profiles',async()=>{
+ const {toolbarState}=await import('../modern/chrome/worker.mjs?icon='+crypto.randomUUID());
+ assert.equal(toolbarState([{enabled:false}]),'off');
+ assert.equal(toolbarState([{enabled:false},{enabled:true}]),'on');
+ assert.equal(toolbarState([{enabled:true},{enabled:false,reason:'AUTH_REQUIRED'}]),'attention');
+ assert.equal(toolbarState([{enabled:true,pending:'p',reason:'RESULT_UNKNOWN_AUTO'}]),'on','automatic checks need no person');
+ assert.equal(toolbarState([{enabled:false,pending:'p',reason:'USER_STOP'}]),'attention');
+ const h=await harness({state:running()});
+ await h.message({action:'stop'});await h.message({action:'status'});
+ assert.equal(h.icons.at(-1),'icons/icon-off-16.png');
+ await h.message({action:'start'});assert.equal(h.icons.at(-1),'icons/icon-on-16.png');
 });

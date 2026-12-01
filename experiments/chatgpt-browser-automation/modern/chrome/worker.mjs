@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.8.0';
+const WORKER_BUILD='0.9.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -103,11 +103,32 @@ async function releaseVerifiedUnsentCooldown(){
 }
 async function save(state) {
   await S.set({state});
-  // ON = green, OFF = grey, ! = red (an uncertain send or a stop that needs a person).
-  const attention=!!state.pending||['AUTH_REQUIRED','LIMIT','DRAFT_EXISTS','DRAFT_NOT_OWN','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL'].includes(state.reason);
-  await chrome.action.setBadgeText({text:attention?'!':state.enabled?'ON':'OFF'});
-  await chrome.action.setBadgeBackgroundColor?.({color:attention?'#c4302b':state.enabled?'#248a3d':'#8e8e93'});
+  await updateToolbar();
 }
+// Toolbar icon across all profiles: red "!" if any needs a person, green plane
+// if any is sending on a schedule, otherwise grey pause. Shape differs per
+// state, so it reads without colour. Automatic re-checks are not "attention".
+const NEEDS_PERSON=['AUTH_REQUIRED','LIMIT','DRAFT_EXISTS','DRAFT_NOT_OWN','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL','PROJECT_NEW_CHAT_UNAVAILABLE','TARGET_TAB_MISSING'];
+export function toolbarState(states){
+  const attention=states.some(s=>s&&(NEEDS_PERSON.includes(s.reason)||s.pending&&!['RESULT_UNKNOWN_AUTO','ROLLOVER_RESULT_UNKNOWN','ATTEMPTING'].includes(s.reason)));
+  return attention?'attention':states.some(s=>s?.enabled)?'on':'off';
+}
+async function updateToolbar(){
+  const all=await chrome.storage.local.get(null);
+  const states=Object.entries(all).filter(([k])=>k==='state'||/^p:[^:]+:state$/.test(k)).map(([,v])=>v);
+  const st=toolbarState(states);
+  const path=Object.fromEntries([16,32].map(n=>[n,`icons/icon-${st}-${n}.png`]));
+  await chrome.action.setIcon?.({path}).catch?.(()=>{});
+  await chrome.action.setBadgeText({text:''});
+  await chrome.action.setTitle?.({title:`Figma継続送信：${st==='attention'?'対応が必要です':st==='on'?'定期送信中':'停止中'}（クリックでダッシュボード）`});
+}
+// The toolbar button opens the dashboard as a tab (reusing an open one).
+chrome.action.onClicked.addListener(()=>{(async()=>{
+  const url=chrome.runtime.getURL('popup.html');
+  const open=(await chrome.runtime.getContexts?.({contextTypes:['TAB'],documentUrls:[url]}).catch(()=>[]))?.find(x=>x.tabId>=0);
+  if(open){await chrome.tabs.update(open.tabId,{active:true});if(open.windowId>=0)await chrome.windows?.update(open.windowId,{focused:true});return;}
+  await chrome.tabs.create({url});
+})().catch(()=>{});});
 async function schedule(c,s) {
   await chrome.alarms.clear(A(ALARM));
   if(s.enabled && !s.pending && !F().halted) {
