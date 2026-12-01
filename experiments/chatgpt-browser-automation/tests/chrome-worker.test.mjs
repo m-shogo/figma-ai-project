@@ -31,6 +31,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       if(args[0].mode==='probe'){probes++;const p=typeof probe==='function'?probe(probes):probe;return [{result:typeof p==='string'?{event:p}:p}];}
       if(args[0].mode==='draft-state')return [{result:draftState}];
       if(args[0].mode==='clear-own-draft')return [{result:{event:'CLEARED_OWN_DRAFT'}}];
+      if(args[0].mode==='clear-draft')return [{result:{event:'CLEARED_DRAFT',ownDraft:false,backup:'人が書いた途中の文'}}];
       if(args[0].mode==='stop-generation')return [{result:{event:'STOP_CLICKED'}}];
       if(args[0].mode==='verify-posted'){verifies++;verifyPostedArgs.push(args[0]);return [{result:typeof verify==='function'?verify(verifies):verify}];}
       if(args[0].mode==='verify-initial'){verifyCalls.push(args[0]);return [{result:verifyInitial(verifyCalls.length)}];}
@@ -116,7 +117,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.10.0');
+ assert.equal(result.workerBuild,'0.11.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -280,10 +281,10 @@ test('a merged stop-condition PR ends the schedule after the post and notifies',
  assert.equal(h.db.state.sent,1);assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.reason,'PR_MERGED');
  assert.equal(h.alarm,null);assert.equal(h.db.lastResult.reason,'PR_MERGED');assert.match(h.net.posts().at(-1),/#7/);
 });
-test('an unattended stop is reported to Slack; a user stop is not',async()=>{
+test('an unattended login problem is reported to Slack at once and keeps the schedule; a user stop is not reported',async()=>{
  const h=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},probe:'AUTH_REQUIRED',state:{...initialState(),enabled:true,nextDue:Date.now()-1000,reason:'SCHEDULED'}});
  await h.fireAlarm();
- assert.equal(h.db.state.enabled,false);assert.equal(h.net.posts().length,1);assert.match(h.net.posts()[0],/AUTH_REQUIRED/);
+ assert.equal(h.db.state.enabled,true);assert.equal(h.net.posts().length,1);assert.match(h.net.posts()[0],/AUTH_REQUIRED/);
  const u=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},state:{...initialState(),enabled:true,nextDue:Date.now()+600000,reason:'SCHEDULED'}});
  await u.message({action:'stop'});assert.equal(u.net.posts().length,0);
 });
@@ -394,11 +395,27 @@ test('a reload that clears the error sends in the same slot',async()=>{
  await h.fireAlarm();
  assert.equal(h.reloads.length,1);assert.equal(h.calls,1);assert.equal(h.db.state.sent,1);assert.equal(h.db.state.enabled,true);
 });
-test('a person\'s draft is never reloaded away and stops the schedule',async()=>{
- const h=await harness({state:running(),probe:{event:'ALERT_OR_DIALOG',alertText:'?'},draftState:{event:'DRAFT_STATE',composer:true,empty:false,ownDraft:false}});
- await h.fireAlarm();assert.equal(h.reloads.length,0,'no reload over a foreign draft');assert.equal(h.db.state.enabled,true);
- const p=await harness({state:running(),probe:{event:'DRAFT_EXISTS',ownDraft:false}});
- await p.fireAlarm();assert.equal(p.db.state.enabled,false);assert.equal(p.db.state.reason,'DRAFT_EXISTS');
+test('a person\'s draft keeps the schedule: waited on while it changes, cleared (and kept locally) once abandoned',async()=>{
+ const p=await harness({state:running(),probe:n=>n===1?{event:'DRAFT_EXISTS',ownDraft:false,draftHash:'5:a',replyState:'DONE'}:n===2?{event:'DRAFT_EXISTS',ownDraft:false,draftHash:'9:b',replyState:'DONE'}:n===3?{event:'DRAFT_EXISTS',ownDraft:false,draftHash:'9:b',replyState:'DONE'}:'IDLE_EMPTY'});
+ await p.fireAlarm();assert.equal(p.db.state.enabled,true);assert.equal(p.db.state.reason,'DRAFT_EXISTS');assert.ok(!p.modes.includes('clear-draft'));
+ p.db.state.nextDue=Date.now()-1000;await p.fireAlarm();assert.ok(!p.modes.includes('clear-draft'),'a changing draft restarts the clock');
+ p.db.recovery.foreignDraft.since=Date.now()-21*60000;p.db.state.nextDue=Date.now()-1000;await p.fireAlarm();
+ assert.ok(p.modes.includes('clear-draft'));assert.equal(p.db.state.sent,1);assert.equal(p.db.lastClearedDraft.why,'STALE');assert.equal(p.db.draftBackup.text,'人が書いた途中の文');
+ assert.equal(p.db.lastObserved.state,'DONE');
+});
+test('error + draft: the draft is cleared at once and the same slot sends',async()=>{
+ const h=await harness({state:running(),probe:n=>n===1?{event:'DRAFT_EXISTS',ownDraft:false,draftHash:'5:a',replyState:'ERROR'}:'IDLE_EMPTY'});
+ await h.fireAlarm();assert.ok(h.modes.includes('clear-draft'));assert.equal(h.db.lastClearedDraft.why,'ERROR');assert.equal(h.db.state.sent,1);assert.equal(h.db.lastObserved.state,'ERROR');
+});
+test('an error notice over a person\'s draft: draft cleared, then one reload, then send',async()=>{
+ let drafted=true;
+ const h=await harness({state:running(),probe:n=>n===1?{event:'TRANSIENT_PAGE_ERROR',alertText:'Something went wrong'}:'IDLE_EMPTY'});
+ const exec=globalThis.chrome.scripting.executeScript;
+ globalThis.chrome.scripting.executeScript=async a=>{const m=a.args[0].mode;if(m==='draft-state')return [{result:{event:'DRAFT_STATE',composer:true,empty:!drafted,ownDraft:false}}];if(m==='clear-draft'){drafted=false;}return exec(a);};
+ await h.fireAlarm();
+ assert.ok(h.modes.includes('clear-draft'));assert.equal(h.reloads.length,1);assert.equal(h.db.state.sent,1);
+ const off=await harness({state:running(),configPatch:{recovery:{stopDeadStream:true,clearStaleDraft:false}},probe:{event:'DRAFT_EXISTS',ownDraft:false,draftHash:'5:a',replyState:'ERROR'}});
+ await off.fireAlarm();assert.ok(off.modes.includes('probe'));assert.equal(off.db.state.sent,0);assert.equal(off.db.state.enabled,true);
 });
 test('the extension clears only its own leftover draft and sends in the same slot',async()=>{
  const h=await harness({state:running(),probe:n=>n===1?{event:'DRAFT_EXISTS',ownDraft:true}:'IDLE_EMPTY'});
@@ -456,8 +473,12 @@ test('known causes are reported only after an hour and then every two hours; bus
  await h.fireAlarm();
  assert.equal(h.net.posts().length,2,'stall notice and skip notice');assert.match(h.net.posts()[0],/1時間以上/);
 });
-test('a dead stream is reloaded once, then stopped, and the slot continues to the send',async()=>{
- const old=Date.now()-31*60000;
+test('a stream that stopped growing is shown as STALLED, reloaded at 20 min, stopped at 40 min, then sent',async()=>{
+ const fresh=await harness({state:running(),stored:{recovery:{stream:{len:50,changedAt:Date.now()-12*60000},busySince:Date.now()-12*60000}},probe:{event:'BUSY',assistantLength:50}});
+ await fresh.fireAlarm();assert.equal(fresh.db.lastObserved.state,'STALLED');assert.equal(fresh.reloads.length,0);
+ const live=await harness({state:running(),probe:{event:'BUSY',assistantLength:10}});
+ await live.fireAlarm();assert.equal(live.db.lastObserved.state,'GENERATING');
+ const old=Date.now()-41*60000;
  const h=await harness({state:running(),stored:{recovery:{stream:{len:50,changedAt:old,reloaded:false,stopped:false},busySince:old}},probe:n=>n<=3?{event:'BUSY',assistantLength:50}:'IDLE_EMPTY'});
  await h.fireAlarm();assert.equal(h.reloads.length,1);assert.equal(h.db.state.sent,0);
  h.db.state.nextDue=Date.now()-1000;
@@ -466,8 +487,8 @@ test('a dead stream is reloaded once, then stopped, and the slot continues to th
  const off=await harness({state:running(),configPatch:{recovery:{stopDeadStream:false}},stored:{recovery:{stream:{len:50,changedAt:old},busySince:old}},probe:{event:'BUSY',assistantLength:50}});
  await off.fireAlarm();assert.equal(off.reloads.length,0);assert.ok(!off.modes.includes('stop-generation'));
 });
-test('login and usage limits still stop the schedule',async()=>{
- for(const p of ['AUTH_REQUIRED','LIMIT']){const h=await harness({state:running(),probe:p});await h.fireAlarm();assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.reason,p);}
+test('login and usage limits keep the schedule and are retried every slot',async()=>{
+ for(const p of ['AUTH_REQUIRED','LIMIT']){const h=await harness({state:running(),probe:p});await h.fireAlarm();assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,p);assert.ok(h.alarm);}
 });
 test('start looks soon when the last post is old but never before the saved deadline',async()=>{
  const h=await harness({stored:{lastSent:{confirmedAt:Date.now()-3*3600000}}});

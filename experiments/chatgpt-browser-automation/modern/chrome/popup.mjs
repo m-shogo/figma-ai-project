@@ -1,10 +1,10 @@
 import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage} from './policy.mjs';
-import {describe,report,time,todo} from './presentation.mjs';
+import {describe,report,time,todo,observedLabel} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.10.0';
+const UI_BUILD='0.11.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -67,6 +67,7 @@ function render(){
 }
 function renderKpis(){
  const c=data.config??{},ev=data.evidence,z=data.zeroOutput,sl=data.lastSlack;
+{const [t,tone]=observedLabel(data.lastObserved);el('kpi-observed').textContent=t;el('kpi-observed-icon').className='kpi-icon '+tone;}
  el('kpi-chat').textContent='#'+Math.max(data.chatCounter??0,(data.rolloverHistory?.length??0)+1);
  el('kpi-git').textContent=!c.github?'未設定':ev?.sha?`${ev.sha.slice(0,7)} ${ev.changed?'変更あり':'変化なし'}${z?.count?`・変化なし投稿${z.count}件`:''}`:'未取得';
  const slackOk=sl?.status==='ACCEPTED';
@@ -81,6 +82,7 @@ function renderTimeline(){
  for(const h of data.rolloverHistory??[])add(h.at,'#i-swap','accent',`#${h.number} へ引継ぎ（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[h.trigger]??'手動'}）`);
  for(const x of (data.recovery?.skipLog??[]).slice(0,12))add(x.at,x.cause==='BUSY'?'#i-skip':'#i-alert',x.cause==='BUSY'?'':'warn',`見送り: ${x.cause}${x.alertText?`「${x.alertText.slice(0,40)}」`:''}`);
  if(data.lastSlack)add(data.lastSlack.at,'#i-bell',data.lastSlack.status==='ACCEPTED'?'ok':'bad',`Slack ${data.lastSlack.kind??''}: ${data.lastSlack.status}`);
+ if(data.lastClearedDraft)add(data.lastClearedDraft.at,'#i-alert','warn',`入力欄の下書きを消去（${data.lastClearedDraft.why??'自分の入れかけ'}）`);
  if(data.lastFailure)add(data.lastFailure.at,'#i-alert','bad',`停止・失敗: ${data.lastFailure.reason??data.lastFailure.event}`);
  if(data.evidence?.observedAt)add(data.evidence.observedAt,'#i-git','',`Git ${data.evidence.sha?.slice(0,7)} を確認${data.evidence.changed?'（変更あり）':''}`);
  ev.sort((a,b)=>b.at-a.at);
@@ -221,6 +223,7 @@ function runTodoAction(action){
  if(action.startsWith('tab:'))return showTab(action.slice(4));
  if(action==='recovery'){showTab('status');el('recovery').scrollIntoView({block:'start'});return;}
  if(action==='slack-test'){showTab('notify');el('slack-test').focus();return;}
+ if(action==='copy-draft'){copy(data.draftBackup?.text??'');return;}
  if(el(action))el(action).click();
 }
 function renderTodo(){
@@ -232,7 +235,7 @@ function renderTodo(){
   const strong=document.createElement('strong');strong.textContent=it.title;
   const p=document.createElement('p');p.textContent=it.how;
   li.append(tag,strong,p);
-  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
+  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ','copy-draft':'消した下書きをコピー'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
   return li;
  }));
  const hist=data.rolloverHistory??[];

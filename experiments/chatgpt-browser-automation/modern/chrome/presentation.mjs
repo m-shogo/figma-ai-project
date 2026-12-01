@@ -16,12 +16,13 @@ const messages={
  RECONCILE_REQUIRED:['前回の結果確認が必要です','自動再送を停止しています。対象チャットと下書きを確認してください。'],
  BUSY:['今回は送信を見送りました','ChatGPTが生成中です。定期実行中なら次の間隔で再確認します。'],
  NOT_DUE:['まだ送信しません','連投を防ぐため待機しています。「次に送信できる時刻」を確認してください。'],
- DRAFT_EXISTS:['送信していません','入力欄に下書きがあります。上書きせず停止しました。'],
+ DRAFT_EXISTS:['入力欄の下書きで見送りました','入力中かもしれないので、この回は送っていません。同じ下書きが20分変わらなければ（エラー表示があればすぐ）、拡張が消して送ります。消した文字は設定画面からコピーで戻せます。'],
+ DRAFT_HAS_ATTACHMENT:['入力欄に添付があり見送りました','添付は拡張が消しません。対象チャットの入力欄から添付を外してください。定期送信は続けています。'],
  TARGET_TAB_MISSING:['送信していません','指定したチャットをChromeで開いてください。'],
  MULTIPLE_TARGET_TABS:['送信していません','同じ対象チャットが複数開いています。対象タブを1枚にしてください。'],
  OFFLINE:['通信が切れています','ネットワークを確認してください。自動再送はしていません。'],
- AUTH_REQUIRED:['ログインが必要です','ChatGPTの正規画面でログインしてください。認証は自動操作しません。'],
- LIMIT:['利用上限のため停止しました','利用枠が回復するまで送信しません。'],
+ AUTH_REQUIRED:['ログインが必要です','ChatGPTの正規画面でログインしてください。認証は自動操作しません。定期送信は止めずに毎回確認し、ログインし直せば自動で再開します。'],
+ LIMIT:['利用上限のため見送っています','利用枠が回復するまで送りません。定期送信は止めずに毎回確認し、回復すれば自動で再開します。'],
  USER_STOP:['停止しました','定期送信はオフです。送信済みの投稿は取り消されません。'],
  CONFIGURED:['設定を保存しました','設定を保存しただけです。メッセージは送信していません。'],
  SCHEDULED:['定期送信を予約しました','今すぐの送信はありません。次回予定からChromeだけで実行します。'],
@@ -45,7 +46,7 @@ const messages={
  ATTACHMENT_OR_UNKNOWN:['入力欄に見慣れない部品があり見送りました','添付などが残っている可能性があります。対象チャットの入力欄を確認してください。'],
  RESULT_UNKNOWN_AUTO:['送信結果を拡張が確認しています','送信ボタンは押しましたが、投稿をまだ確認できていません。約2分ごとに最大3回、拡張が自分で読み直します。再送はしません。あなたの操作は今は不要です。'],
  CONFIRMED_BY_EXTENSION:['投稿を拡張が確認しました','結果不明だった送信が実際に届いていたことを、拡張が読み直して確認しました。再送はしていません。'],
- DRAFT_NOT_OWN:['人の下書きがあるため停止しました','入力欄に拡張以外の文字があります。上書きしません。下書きを片付けてから開始してください。'],
+ DRAFT_NOT_OWN:['人の下書きで見送りました','入力欄に拡張以外の文字があります。20分変わらなければ（エラー表示があればすぐ）拡張が消して送ります。消した文字は設定画面からコピーで戻せます。'],
  DRAFT_NOT_CLEARED:['自分の下書きを消せませんでした','拡張が入力しかけた文字を消せなかったため、この回は送っていません。'],
  CANCELLED:['中断しました','停止の操作などで処理を中断しました。送信ボタンは押していません。'],
  PR_MERGED:['指定PRのmergeで終了しました','終了条件に指定したPRがmergeされたため、定期送信をオフにしました。続ける場合は終了条件を外してから開始してください。'],
@@ -87,6 +88,10 @@ export function report(data={}){
  L.push(`案件: ${label(c)} / いまのチャット #${number}`,`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,
   `定期実行: ${v.schedule} / 次回予定: ${v.next} / 次に送信できる時刻: ${v.cooldown}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,
   s.pending?`結果未確定の試行: ${(attempt?.at??s.lastAttempt)!=null?time(attempt?.at??s.lastAttempt):'時刻不明'} / ${attempt?.prompt?head(attempt.prompt,30):'詳細未記録（投稿の有無は不明）'}`:'結果未確定の送信: なし');
+ const ob=data.lastObserved;
+ L.push(`チャットの様子: ${ob?`${observedLabel(ob)[0]}（${time(ob.at)}に確認）`:'未確認'}`);
+ const cd=data.lastClearedDraft;
+ if(cd)L.push(`直近の下書き消去: ${time(cd.at)} / ${{ERROR:'エラー表示があったため',STALE:'20分変わらなかったため',STALLED:'生成が止まって再読み込みするため'}[cd.why]??'拡張自身の入れかけ'} / ${cd.event}${cd.length?` / ${cd.length}文字を退避（設定画面でコピー可）`:''}`);
  L.push('■ 設定のチェック');
  L.push(`送信先（保存済み）: ${c.url??'未設定'}`);
  if(x.draftUrl!==undefined&&x.draftUrl!==(c.url??''))L.push(`送信先（入力欄・未保存）: ${x.draftUrl||'（空）'}`);
@@ -144,6 +149,14 @@ export function skipNotice(c,cause,entry,streak,episode){
  const m=messages[cause];
  return [prefix(c),`送信を見送っています: ${m?m[0]:cause}`,`原因: ${cause}${entry.alertText?`「${entry.alertText}」`:''}`,`同じ原因が${streak.count}回 / ${time(episode.since)}から投稿できていません`,'定期送信は止めていません。直らない場合は対象チャットを確認してください。'].join('\n');
 }
+// The last look at the chat: [label, tone]. Idle after a finished reply,
+// idle after an error, a live stream, or a stream that stopped growing.
+export function observedLabel(o){
+ if(!o)return ['未確認','muted'];
+ const mins=o.since?Math.round((Date.now()-o.since)/60000):null;
+ return {DONE:['完了して待機中','ok'],NONE:['返答なしで待機中','ok'],ERROR:['エラーで止まっています（次の回で送り直します）','bad'],
+  GENERATING:['生成中（送らずに待ちます）','accent'],STALLED:[`生成が止まっています${mins!=null?`（${mins}分伸びていません）`:''}。20分で再読み込み、40分で停止して送ります`,'warn']}[o.state]??[o.event??'不明','muted'];
+}
 export function stallNotice(c,since){
  return [prefix(c),`ChatGPTの生成が ${time(since)} から1時間以上続いています。`,'拡張は送らずに見送り続けています（定期送信は止めていません）。返答が止まっている場合は対象チャットを確認してください。'].join('\n');
 }
@@ -176,6 +189,7 @@ export function todo(data={}){
  if(!s.enabled&&!s.pending&&stopHelp[code]){const [t,h,a]=stopHelp[code];add('required',t,h,a??null);}
  if(!s.enabled&&!s.pending&&['INSTALLED_OR_UPDATED','PRE_SEND_STOP','HUMAN_CONFIRMED_NOT_POSTED','HUMAN_CONFIRMED_POSTED','ROLLOVER_COMPLETE','ROLLOVER_ABANDONED'].includes(code)&&c.url)
   add('advice','定期送信は止まっています','続ける場合は「送信」タブで「保存して定期送信を開始」を押してください。','tab:send');
+ if(data.draftBackup&&Date.now()-data.draftBackup.at<24*3600000)add('advice','拡張が消した下書きがあります',`${time(data.draftBackup.at)}に入力欄の文字（${data.draftBackup.text.length}文字）を消して送りました。必要ならコピーして戻せます。`,'copy-draft');
  // A long streak of the same skip is not "nothing to do" (0.20.0).
  if(s.enabled&&rec.streak&&rec.streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
  return items;

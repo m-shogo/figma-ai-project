@@ -11,9 +11,31 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const detail = () => {
     const alert = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible).map(el => norm(el.textContent)).find(Boolean);
     const replies = document.querySelectorAll('[data-message-author-role="assistant"], [data-conversation-role="assistant"]');
+    // Observed 2026-12-02: the assistant-role element is only the 20-char
+    // screen-reader label ("ChatGPT said:"), so its length never grows. Measure
+    // the whole turn that holds it (length only; no text is kept).
     const last = replies[replies.length-1];
-    return {alertText: alert ? alert.slice(0,200) : null, assistantLength: last ? (last.textContent || '').length : null, tabHidden: document.hidden};
+    const turn = last ? (last.closest('[data-turn-key]') || last) : null;
+    return {alertText: alert ? alert.slice(0,200) : null, assistantLength: turn ? (turn.textContent || '').length : null, tabHidden: document.hidden, replyState: replyState()};
   };
+  // How the last reply ended, without reading it: GENERATING (Stop shown),
+  // ERROR (a Retry control or a short error notice after our last post),
+  // DONE (a reply exists), NONE. Only controls and short notices are read.
+  const ERROR_TEXT = /something went wrong|network error|error (while )?generating|an error occurred|message delivery timed out|connection (was )?interrupted|問題が発生しました|エラーが発生しました/i;
+  const replyState = () => {
+    if (button('Stop')) return 'GENERATING';
+    const turns = userTurns();
+    const lastUser = turns[turns.length-1]?.turn ?? null;
+    const after = el => !lastUser || !!(lastUser.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const retry = controls().some(el => !el.closest('form, fieldset') && after(el) && /^(retry|再試行)$/i.test(name(el)));
+    const notice = [...document.querySelectorAll('main [class*="text-red"], main [class*="text-token-text-error"], main [class*="border-red"], [role="alert"]')]
+      .filter(visible).some(el => after(el) && (el.textContent || '').length < 400 && ERROR_TEXT.test(el.textContent));
+    if (retry || notice) return 'ERROR';
+    return document.querySelector('[data-message-author-role="assistant"], [data-conversation-role="assistant"]') ? 'DONE' : 'NONE';
+  };
+  // A fingerprint of a draft (length + hash), so the worker can tell an
+  // abandoned draft from one a person is still typing. The text is not kept.
+  const fingerprint = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return `${s.length}:${h.toString(36)}`; };
   const visible = el => !!el && el.getClientRects().length > 0;
   const controls = () => [...document.querySelectorAll('button')].filter(visible);
   // Paragraphs become <p> elements; textContent would join them without a gap.
@@ -117,20 +139,26 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     stopButton.click();
     return {event:'STOP_CLICKED'};
   }
-  const issue = check();
+  // clear-draft runs over an error notice too ("error + draft: clear and resend").
+  const clearing = mode === 'clear-own-draft' || mode === 'clear-draft';
+  const issue = mode === 'clear-draft' ? (location.href !== url ? 'WRONG_CHAT' : composer() ? null : 'UI_UNRECOGNIZED') : check();
   if (issue) return fail(issue);
   const input = composer();
   const {draft, foreignImage, ownDraft} = draftInfo(input);
   if (draft || input.querySelector('[app-mention-path]') || foreignImage) {
-    if (mode !== 'clear-own-draft') return fail('DRAFT_EXISTS', {ownDraft});
-    if (!ownDraft) return fail('DRAFT_NOT_OWN', {ownDraft});
+    if (!clearing) return fail('DRAFT_EXISTS', {ownDraft, draftHash: fingerprint(draft)});
+    if (mode === 'clear-own-draft' && !ownDraft) return fail('DRAFT_NOT_OWN', {ownDraft});
+    // Attachments are not guessed away; only typed text and mention chips.
+    if (foreignImage) return fail('DRAFT_HAS_ATTACHMENT', {ownDraft});
     input.focus();
     const range = document.createRange(); range.selectNodeContents(input);
     const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
     document.execCommand('delete');
-    return rendered(input) || input.querySelector('[app-mention-path]') ? fail('DRAFT_NOT_CLEARED', {ownDraft}) : {event:'CLEARED_OWN_DRAFT'};
+    if (rendered(input) || input.querySelector('[app-mention-path]')) return fail('DRAFT_NOT_CLEARED', {ownDraft});
+    // A person's text is handed back so the worker can keep a local copy.
+    return mode === 'clear-draft' ? {event:'CLEARED_DRAFT', ownDraft, backup: ownDraft ? null : draft.slice(0,4000)} : {event:'CLEARED_OWN_DRAFT'};
   }
-  if (mode === 'clear-own-draft') return {event:'IDLE_EMPTY'};
+  if (clearing) return {event:'IDLE_EMPTY'};
   // Unknown attachment controls are not guessed away. The composer must contain
   // no attachment remove buttons before we touch it.
   const region = input.closest('fieldset');
@@ -288,7 +316,10 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
       if (conversationFull()) return 'CONVERSATION_FULL';
       const after = check({allowBusy:true});
       return after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG' ? after : null;
-    }, 3000);
+    }, 10000);
+    // Observed 2026-12-02: on a full chat the post is drawn and Stop flashes
+    // (~0.3s), then the "maximum length" alert arrives 3-6s later and the post
+    // is gone after a reload. Wait 10s; a Stop flash is not a delivery.
     if (refusal === 'CONVERSATION_FULL') return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     if (refusal) return {event:'RESULT_UNKNOWN',cause:refusal,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key,method};

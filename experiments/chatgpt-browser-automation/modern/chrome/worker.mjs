@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.10.0';
+const WORKER_BUILD='0.11.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -36,7 +36,7 @@ function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); retur
 // ("[$figma](…)", trailing "\\"); the body sent is always the cleaned one.
 const rawConfig=async()=>(await S.get(['config'])).config;
 const read=async()=>{
-  const d=await S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats']);
+  const d=await S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup']);
   // prompt here is the full message posted (always-included text + body).
   // Writers that change the URL re-read the stored config (rawConfig).
   if(d.config?.prompt!=null)d.config={...d.config,prompt:composeMessage(d.config),...(d.config.rollover?{rollover:{...d.config.rollover,initialPrompt:cleanPrompt(d.config.rollover.initialPrompt)}}:{})};
@@ -117,7 +117,7 @@ async function save(state) {
 // Toolbar icon across all profiles: red "!" if any needs a person, green plane
 // if any is sending on a schedule, otherwise grey pause. Shape differs per
 // state, so it reads without colour. Automatic re-checks are not "attention".
-const NEEDS_PERSON=['AUTH_REQUIRED','LIMIT','DRAFT_EXISTS','DRAFT_NOT_OWN','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL','PROJECT_NEW_CHAT_UNAVAILABLE','TARGET_TAB_MISSING'];
+const NEEDS_PERSON=['AUTH_REQUIRED','LIMIT','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL','PROJECT_NEW_CHAT_UNAVAILABLE','TARGET_TAB_MISSING'];
 export function toolbarState(states){
   const attention=states.some(s=>s&&(NEEDS_PERSON.includes(s.reason)||s.pending&&!['RESULT_UNKNOWN_AUTO','ROLLOVER_RESULT_UNKNOWN','ATTEMPTING'].includes(s.reason)));
   return attention?'attention':states.some(s=>s?.enabled)?'on':'off';
@@ -166,9 +166,16 @@ async function invoke(c,tab,mode,attempt) {
 const HOUR=3600000;
 const SKIP_LOG_MAX=40;
 const SOON=2*60000;
-const STOP_CAUSES=['AUTH_REQUIRED','LIMIT','CONVERSATION_FULL','DRAFT_EXISTS','DRAFT_NOT_OWN','STATE_INVALID','CLOCK_ROLLBACK','OWNER_UNCONFIRMED','CONFIG_INVALID','MODE_INVALID','INPUT_UNSUPPORTED'];
+// Human 2026-12-02: keep going. A schedule stops only for broken settings or
+// state; login, usage limits and drafts are skipped and retried every slot
+// (login and limits are reported at once; they resume by themselves).
+const STOP_CAUSES=['CONVERSATION_FULL','STATE_INVALID','CLOCK_ROLLBACK','OWNER_UNCONFIRMED','CONFIG_INVALID','MODE_INVALID','INPUT_UNSUPPORTED'];
 // Causes we have seen and know to clear up: tell a human only if they persist.
-const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','PRE_SEND_FAILED','OFFLINE'];
+const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
+// A person's draft left untouched this long (same fingerprint) is abandoned.
+const DRAFT_GRACE=20*60000;
+// A stream whose reply has not grown this long is shown as STALLED.
+const STALL_SHOWN=10*60000;
 const UNKNOWN_VERIFY_LIMIT=3;
 const getRecovery=async()=>(await S.get('recovery')).recovery??{};
 const setRecovery=r=>S.set({recovery:r});
@@ -218,10 +225,30 @@ async function ensureTab(c){
     return tab;
   }
 }
+// Clears any typed draft (and Figma chip). A person's text is kept locally
+// (draftBackup) so it can be restored from the dashboard; never sent anywhere.
+async function clearDraft(c,t,why){
+  if(c.recovery?.clearStaleDraft===false)return false;
+  const res=await invoke(c,t,'clear-draft').catch(e=>({event:e.message}));
+  const ok=res.event==='CLEARED_DRAFT'||res.event==='IDLE_EMPTY';
+  await S.set({lastClearedDraft:{at:Date.now(),event:res.event,why,own:!!res.ownDraft,length:res.backup?.length??0}});
+  if(res.backup)await S.set({draftBackup:{at:Date.now(),why,text:res.backup}});
+  if(ok){const r=await getRecovery();await setRecovery({...r,foreignDraft:null});}
+  return ok;
+}
+// What the chat looked like on the last check, for the dashboard:
+// DONE / ERROR / NONE (idle), GENERATING, STALLED (Stop shown, reply not growing).
+async function observed(probe,stream){
+  const now=Date.now();
+  let state=probe.replyState??null;
+  if(probe.event==='BUSY')state=stream&&now-stream.changedAt>=STALL_SHOWN?'STALLED':'GENERATING';
+  await S.set({lastObserved:{at:now,state,event:probe.event,since:stream?.changedAt??null}});
+}
 async function probeWithRepair(c,t){
   let probe=await invoke(c,t,'probe');
   const now=Date.now();
   let r=await getRecovery();
+  await observed(probe,probe.event==='BUSY'&&r.stream?.len===probe.assistantLength?r.stream:null);
   if(probe.event==='BUSY'){
     // Live stream or dead stream: only the reply length is compared.
     const len=probe.assistantLength;
@@ -230,11 +257,13 @@ async function probeWithRepair(c,t){
     r={...r,stream,busySince};
     if(now-busySince>=HOUR&&!r.stallNotified){r.stallNotified=true;await setRecovery(r);await notify('stall',stallNotice(c,busySince));}
     await setRecovery(r);
-    if(c.recovery?.stopDeadStream!==false&&now-stream.changedAt>=30*60000){
-      if(!stream.reloaded&&await safeToReload(c,t)){
+    // No growth for 20 min: reload once (a live stream survives a reload).
+    // Still no growth at 40 min after that reload: press Stop, then send.
+    if(c.recovery?.stopDeadStream!==false&&now-stream.changedAt>=20*60000){
+      if(!stream.reloaded&&(await safeToReload(c,t)||await clearDraft(c,t,'STALLED')&&await safeToReload(c,t))){
         await setRecovery({...r,stream:{...stream,reloaded:true}});
         await reloadTab(t.id);probe=await invoke(c,t,'probe');
-      }else if(stream.reloaded&&!stream.stopped){
+      }else if(stream.reloaded&&!stream.stopped&&now-stream.changedAt>=40*60000){
         await setRecovery({...r,stream:{...stream,stopped:true}});
         await invoke(c,t,'stop-generation');await sleep(3000);probe=await invoke(c,t,'probe');
       }
@@ -247,10 +276,21 @@ async function probeWithRepair(c,t){
     // One reload per distinct stage (wording), at most two per episode.
     r=await getRecovery();
     const tr=r.transient??{reloads:0,stages:[]},stage=probe.alertText??probe.event;
+    // Error + draft: the draft goes first (kept locally), then the reload.
+    if(tr.reloads<2&&!tr.stages.includes(stage)&&!await safeToReload(c,t))await clearDraft(c,t,'ERROR');
     if(tr.reloads<2&&!tr.stages.includes(stage)&&await safeToReload(c,t)){
       await setRecovery({...r,transient:{reloads:tr.reloads+1,stages:[...tr.stages,stage]}});
       await reloadTab(t.id);probe=await invoke(c,t,'probe');
     }
+  }
+  if(probe.event==='DRAFT_EXISTS'&&!probe.ownDraft){
+    // A person's draft: clear at once after an error, else once it has sat
+    // unchanged past the grace period. A changing draft restarts the clock.
+    r=await getRecovery();
+    const fd=r.foreignDraft&&r.foreignDraft.hash===probe.draftHash?r.foreignDraft:{hash:probe.draftHash??null,since:now};
+    await setRecovery({...r,foreignDraft:fd});
+    const why=probe.replyState==='ERROR'?'ERROR':now-fd.since>=DRAFT_GRACE?'STALE':null;
+    if(why&&await clearDraft(c,t,why))probe=await invoke(c,t,'probe');
   }
   if(probe.event==='DRAFT_EXISTS'&&probe.ownDraft){
     const cleared=await invoke(c,t,'clear-own-draft');

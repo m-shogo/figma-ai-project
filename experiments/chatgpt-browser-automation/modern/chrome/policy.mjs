@@ -68,7 +68,7 @@ export function validateConfig(c) {
   }
   if (c.asap !== undefined && typeof c.asap !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.followNewChat !== undefined && typeof c.followNewChat !== 'boolean') throw Error('CONFIG_INVALID');
-  if (c.recovery != null && typeof c.recovery.stopDeadStream !== 'boolean') throw Error('CONFIG_INVALID');
+  if (c.recovery != null && (typeof c.recovery.stopDeadStream !== 'boolean' || c.recovery.clearStaleDraft !== undefined && typeof c.recovery.clearStaleDraft !== 'boolean')) throw Error('CONFIG_INVALID');
   if (c.rollover != null) {
     const r = c.rollover;
     if (typeof r.auto !== 'boolean' || typeof r.closeOldTab !== 'boolean' || typeof r.initialPrompt !== 'string' || r.initialPrompt.length > PROMPT_MAX) throw Error('ROLLOVER_INVALID');

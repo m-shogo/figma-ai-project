@@ -124,6 +124,7 @@ p { margin: 6px 0; }
 .kpi-icon.accent { background: var(--accent-soft); color: var(--accent); }
 .kpi-icon.muted { background: var(--off-soft); color: var(--off); }
 .kpi-icon.bad { background: var(--bad-soft); color: var(--bad); }
+.kpi-icon.warn { background: var(--warn-soft); color: var(--warn); }
 
 /* Timeline */
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
