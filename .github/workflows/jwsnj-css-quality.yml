@@ -53,7 +53,15 @@ jobs:
           node --version
           QA_ROOT="$RUNNER_TEMP/css-qa" node -e 'const fs=require("node:fs"); const path=require("node:path"); const {createRequire}=require("node:module"); const req=createRequire(path.join(process.env.QA_ROOT,"package.json")); const pkg=req("playwright/package.json"); if(pkg.version!=="1.65.1") throw Error("Playwright version mismatch: "+pkg.version); const pw=req("playwright"); for(const name of ["chromium","firefox","webkit"]){const executable=pw[name].executablePath(); fs.accessSync(executable,fs.constants.X_OK); console.log(name+": "+executable);} '
       - name: Probe actual CSS in isolated browser fixtures
-        run: CSS_QA_MODULE_ROOT="$RUNNER_TEMP/css-qa" node projects/jwsnj/qa/css-browser-probe.mjs
+        run: |
+          set -euo pipefail
+          # Firefox rejects a HOME owned by a different user in job containers.
+          # Use a disposable home owned by this process, not the mounted GitHub home.
+          probe_home="$(mktemp -d)"
+          trap 'rm -rf -- "$probe_home"' EXIT
+          test -O "$probe_home"
+          HOME="$probe_home" CSS_QA_MODULE_ROOT="$RUNNER_TEMP/css-qa" \
+            node projects/jwsnj/qa/css-browser-probe.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
