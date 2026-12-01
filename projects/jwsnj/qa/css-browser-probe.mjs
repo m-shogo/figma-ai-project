@@ -57,12 +57,23 @@ const bannerRows=[
 ];
 const renderBanner=rows=>{
   const encoded=Buffer.from(JSON.stringify(rows)).toString('base64');
-  const stub=String.raw`$rows=json_decode(base64_decode("${encoded}"),true); function get_field($n){global $rows;return $rows;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_url($s){return str_starts_with($s,"#")?esc_html($s):"";} function wp_attachment_is_image($id){return in_array($id,[1,2],true);} function get_post_meta($id,$key,$single){return $id===1?"QA image label":"";} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\"/images/top/img_applicants.webp\" alt=\"".esc_html(get_post_meta($id,"",true))."\" width=\"400\" height=\"500\">";} `;
+  const stub=String.raw`$rows=json_decode(base64_decode("${encoded}"),true); function get_field($n){global $rows;return $rows;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function get_theme_file_uri($s){return "/".ltrim($s,"/");} function esc_url($s){return str_starts_with($s,"#")||$s==="/images/top/img_banner.webp"?esc_html($s):"";} function wp_attachment_is_image($id){return in_array($id,[1,2],true);} function get_post_meta($id,$key,$single){return $id===1?"QA image label":"";} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\"/images/top/img_applicants.webp\" alt=\"".esc_html(get_post_meta($id,"",true))."\" width=\"400\" height=\"500\">";} `;
   return execFileSync('php',['-r',stub+'include '+JSON.stringify(bannerPath)+';'],{encoding:'utf8'}).trim();
 };
-assert.equal(renderBanner([]),'');
+// Temporary #869 branch only: this is not approval to publish the watermarked file.
+const provisionalBanner=renderBanner([]);
+assert.match(provisionalBanner,/class="top_banner-01 is-standin"/);
+assert.match(provisionalBanner,/<img[^>]*src="\/images\/top\/img_banner\.webp"/);
+assert.doesNotMatch(provisionalBanner,/<a[\s>]|https?:\/\//);
+assert.ok(readFileSync(resolve(root,'images/top/img_banner.webp')).length>0);
 assert.equal(renderBanner([{img:false},{img:[],title:''},{img:-1}]),'');
 const bannerMarkup=[renderBanner([bannerRows[2]]),renderBanner(bannerRows)];
+// SP fixed CTA uses the actual PHP view and its non-interactive reserve copy.
+const ctaPath=resolve(root,'template-parts/_sp-fixed-cta.php');
+const renderCta=space=>execFileSync('php',['-r',
+  'function get_template_directory_uri(){return "";} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} $args='+ (space?'["space"=>true]':'[]')+'; include '+JSON.stringify(ctaPath)+';'
+],{encoding:'utf8'});
+const ctaMarkup=renderCta(false)+renderCta(true);
 const report=[];
 const resizeFailures=[];
 const fixedTopFailures=[];
@@ -73,6 +84,107 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  const browser=await engine.launch();
  try{const page=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
  await page.goto(url);await page.evaluate(()=>document.fonts.ready);
+ // Figma SP510:2300. Real checked-in PHP/CSS in a browser, not actual WP or a physical phone.
+ const ctaHost=await page.evaluateHandle(markup=>{
+   const el=document.createElement('div');el.id='sp-fixed-cta-qa';el.innerHTML=markup;
+   document.body.append(el);return el;
+ },ctaMarkup);
+ const cta=page.locator('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space)');
+ const reserve=page.locator('#sp-fixed-cta-qa .jwsnj_spCta.is-space');
+ try {
+   assert.equal(await cta.locator('.jwsnj_spCta-link').count(),3);
+   assert.deepEqual(await cta.locator('.jwsnj_spCta-label').allTextContents(),['入学案内','保護者専用','採用情報']);
+   assert.equal(await reserve.getAttribute('aria-hidden'),'true');
+   assert.equal(await page.locator('#sp-fixed-cta-qa a[href],#sp-fixed-cta-qa button,#sp-fixed-cta-qa [tabindex]').count(),0);
+   await cta.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+   for(const width of [320,375,767,768,1079,1080,1081,1380]){
+     await page.setViewportSize({width,height:900});
+     const mobile=width<1080;
+     const metrics=await cta.evaluate(el=>{
+       const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+       const space=el.nextElementSibling;
+       return {bar:box(el),space:box(space),display:getComputedStyle(el).display,spaceDisplay:getComputedStyle(space).display,
+         position:getComputedStyle(el).position,spaceVisibility:getComputedStyle(space).visibility,
+         width:innerWidth,clientWidth:document.documentElement.clientWidth,body:box(document.body),scrollbarGutter:getComputedStyle(document.documentElement).scrollbarGutter,height:innerHeight,docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,
+         cells:[...el.children].map(a=>({box:box(a),icon:box(a.querySelector('.jwsnj_spCta-icon')),
+           label:box(a.querySelector('.jwsnj_spCta-label')),fits:a.scrollWidth<=a.clientWidth+1,
+           tabIndex:a.tabIndex,decoded:a.querySelector('img').naturalWidth>0}))};
+     });
+     if(mobile){
+       assert.equal(metrics.display,'grid');
+       assert.equal(metrics.position,'fixed');
+       assert.equal(metrics.spaceVisibility,'hidden');
+       assert.ok(Math.abs(metrics.bar.left-metrics.space.left)<=1&&Math.abs(metrics.bar.right-metrics.space.right)<=1&&Math.abs(metrics.space.left-metrics.body.left)<=1&&Math.abs(metrics.space.right-metrics.body.right)<=1&&Math.abs(metrics.bar.bottom-metrics.height)<=1&&metrics.bar.width>0&&metrics.bar.width<=metrics.width+1,JSON.stringify(metrics));
+       assert.ok(metrics.bar.height>=59&&Math.abs(metrics.bar.height-metrics.space.height)<=1&&metrics.docFits,JSON.stringify(metrics));
+       assert.ok(metrics.cells.every(x=>x.fits&&x.decoded&&Math.abs(x.box.width-metrics.bar.width/3)<=1&&Math.abs(x.icon.width-20)<=1),JSON.stringify(metrics));
+       await page.evaluate(()=>document.body.classList.add('_open-menu'));
+       assert.equal(await cta.isVisible(),false);
+       assert.equal(await reserve.evaluate(el=>getComputedStyle(el).display),'grid');
+       await page.evaluate(()=>document.body.classList.remove('_open-menu'));
+       assert.equal(await cta.isVisible(),true);
+       if(width===375){
+         // Some engines report a default anchor tabIndex of 0 even without href.
+         // Prove sequential focus behavior rather than infer it from that IDL value.
+         await page.evaluate(()=>{
+           const host=document.querySelector('#sp-fixed-cta-qa');
+           for(const [id,side] of [['sp-qa-before','before'],['sp-qa-after','after']]){
+             const button=document.createElement('button');button.id=id;button.textContent=id;
+             button.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;overflow:hidden';
+             host[side](button);
+           }
+         });
+         await page.locator('#sp-qa-before').focus();
+         await page.keyboard.press('Tab');
+         assert.equal(await page.evaluate(()=>document.activeElement.id),'sp-qa-after');
+         await page.keyboard.press('Shift+Tab');
+         assert.equal(await page.evaluate(()=>document.activeElement.id),'sp-qa-before');
+         await page.evaluate(()=>{document.querySelector('#sp-qa-before').remove();document.querySelector('#sp-qa-after').remove();});
+         await page.emulateMedia({reducedMotion:'no-preference'});
+         const first=cta.locator('.jwsnj_spCta-link').first();
+         assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s');
+         if(await page.evaluate(()=>matchMedia('(any-hover: hover)').matches)){
+           await first.hover();
+           await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#sp-fixed-cta-qa .jwsnj_spCta-link')).opacity)<1);
+           await page.mouse.move(1,1);
+           await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#sp-fixed-cta-qa .jwsnj_spCta-link')).opacity)===1);
+         }
+         await page.emulateMedia({reducedMotion:'reduce'});
+         assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+         await cta.screenshot({path:out+'/sp-fixed-cta-'+name+'-375.png'});
+       }
+     } else {
+       assert.equal(metrics.display,'none');
+       assert.equal(metrics.spaceDisplay,'none');
+       assert.equal(await cta.isVisible(),false);
+     }
+     console.log(JSON.stringify({spFixedCta:'PASS',engine:name,width,mobile,metrics}));
+     report.push({name,width,spFixedCta:metrics});
+   }
+   // Long editor-like label and 200% root text in the isolated markup only.
+   for(const width of [320,375]){
+     await page.setViewportSize({width,height:900});
+     const text='長い入学案内 LongEditableLabel';
+     const original=await cta.locator('.jwsnj_spCta-label').first().textContent();
+     await page.evaluate(({text})=>{
+       for(const bar of document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta'))bar.querySelector('.jwsnj_spCta-label').textContent=text;
+       document.documentElement.style.fontSize='32px';
+     },{text});
+     const stress=await cta.evaluate(el=>{
+       const r=el.getBoundingClientRect(),s=el.nextElementSibling.getBoundingClientRect();
+       return {height:r.height,reserveHeight:s.height,barFits:el.scrollWidth<=el.clientWidth+1,
+         cells:[...el.children].map(a=>{const label=a.querySelector('.jwsnj_spCta-label');return {fits:a.scrollWidth<=a.clientWidth+1&&label.scrollWidth<=label.clientWidth+1,height:a.getBoundingClientRect().height};})};
+     });
+     assert.ok(stress.barFits&&stress.height>0&&Math.abs(stress.height-stress.reserveHeight)<=1&&stress.cells.every(x=>x.fits&&x.height>0),JSON.stringify(stress));
+     console.log(JSON.stringify({spFixedCtaStress:'PASS',engine:name,width,stress}));
+     await page.evaluate(original=>{
+       for(const bar of document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta'))bar.querySelector('.jwsnj_spCta-label').textContent=original;
+       document.documentElement.style.removeProperty('font-size');
+     },original);
+   }
+ } finally {
+   await page.evaluate(()=>{document.body.classList.remove('_open-menu');document.documentElement.style.removeProperty('font-size');});
+   await ctaHost.evaluate(el=>el.remove());await ctaHost.dispose();
+ }
  const features=await page.evaluate(()=>({nesting:CSS.supports('selector(&)'),has:CSS.supports('selector(:has(*))'),trig:CSS.supports('width:calc(tan(atan2(1px,16px))*1rem)'),fieldSizing:CSS.supports('field-sizing:content'),container:CSS.supports('container-type:inline-size')}));
  for(const width of [320,375,767,768,1079,1080,1380]){
  await page.setViewportSize({width,height:900});await page.reload();await page.evaluate(()=>document.fonts.ready);
@@ -1142,7 +1254,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        const s = style(selector);
        return {display: s.display, row: s.gridRowStart, column: s.gridColumnStart, ratio: s.aspectRatio};
      });
-     const data = {variants, details: style('.gf_details').display, identity: style('.gf_information').flexBasis, links: style('.gf_links-wrap').flexBasis};
+     const data = {variants, details: style('.gf_details').display, identity: style('.gf_information').flexBasis, links: style('.gf_links-wrap').flexBasis, linksDisplay: style('.gf_links-wrap').display};
      fixture.remove();
      return data;
    });
@@ -1154,12 +1266,13 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    assert.equal(footer.details, desktop ? 'flex' : 'grid');
    assert.equal(footer.identity, desktop ? '308px' : 'auto');
    assert.equal(footer.links, desktop ? '541px' : 'auto');
+   assert.equal(footer.linksDisplay, desktop ? 'block' : 'none');
    report.push({name, width, footer});
  }
   // Footer identity Figma 114:487 / 279:2769; existing site-name owner, exact saved mark.
   // The markup is rendered by the actual template with explicit isolated WP stubs.
   const footerTemplate = resolve(root, 'template-parts/_footer.php');
-  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
+  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} function esc_attr($v){return htmlspecialchars($v,ENT_QUOTES);} function get_template_part($name,$variant=null,$args=[]){if($name!=="template-parts/_sp-fixed-cta" || $args!==["space"=>true]){throw new RuntimeException("unexpected footer template part");} require dirname($GLOBALS["argv"][1])."/_sp-fixed-cta.php";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
   const footerMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校 学校案内'], {encoding:'utf8'});
   const linkedFooterMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校', 'https://example.test/qa-privacy'], {encoding:'utf8'});
   for (const width of [320, 375, 768, 1080, 1380]) {
@@ -1996,7 +2109,22 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
              assert.ok(target,'card '+i+' has no exposed mouse target');
              await page.mouse.click(target.x,target.y);
              assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-pressed'))),[0,1,2,3].map(n=>String(n===i)));
+             // #869 keeps hover in front until the pointer actually leaves the card.
+             assert.equal(await button.evaluate(b=>b.closest('li').matches(':hover')),true);
+             assert.equal(await button.evaluate(b=>getComputedStyle(b.closest('li')).zIndex),pc?'7':'6');
              await button.evaluate(b=>b.blur());
+             const outside=await page.evaluate(()=>{
+               for(const y of [1,innerHeight-2,Math.floor(innerHeight/2)]) {
+                 for(const x of [1,innerWidth-2,Math.floor(innerWidth/2)]) {
+                   const hit=document.elementFromPoint(x,y);
+                   if(hit&&!hit.closest('.jwsnj_topAbout_card'))return {x,y};
+                 }
+               }
+               return null;
+             });
+             assert.ok(outside,'no point outside the cards');
+             await page.mouse.move(outside.x,outside.y);
+             assert.equal(await button.evaluate(b=>b.closest('li').matches(':hover')),false);
              assert.equal(await button.evaluate(b=>getComputedStyle(b.closest('li')).zIndex),'5');
            }
            console.log(JSON.stringify({topAboutMouse:'PASS',engine:name,width}));

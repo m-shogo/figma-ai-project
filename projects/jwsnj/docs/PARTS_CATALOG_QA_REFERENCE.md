@@ -270,3 +270,13 @@ repo直下、Docker Desktop起動済みのWindowsを想定。dirty treeや別own
 
 ### 2026-12-01 — #869 後の回帰受入（観測so 04a2775）
 #869（Cursor、merge 04a2775ab900caed7a1dd0d4bf698a2d5a5c55e6）は別実行の成果。最新変更のCI実ログでは Static 46618430964/job142541501931 のbackdrop抽出とcloseSpDisclosures未定義、CSS 46618431327/job142541503647 のバナー用PHP helper未定義、実WP 46618431125/job142541503588 のナビ非表示timeoutとtopNewsの旧空状態assertionがFAIL。#860/#867の過去PASSはこの新しい基準の合格ではない。新規Figma session 65b4d71d-571d-402f-805c-9a61ec696766で510:2300（375×60、3列、20pxアイコン、8px gap、13px文字）、PC221:335/SP506:1632（PC sitemapあり、SPなし）のcontext/画像を照合。今回の静的QA修正はbackdropの状態ルール限定、closeSpDisclosures実関数の子階層reset/ARIA/focusability検査、footerの現行非表示/PC表示契約とtemplate helperのみ。本番CSS/PHP/JS、既存owner、URL、素材、CMS、#664/#785/#523/#524/scheduleは変更しない。次のREADYは最新CI結果を確認し、実WP navigationとTOP fixture/CSS probeの新旧仕様を切り分ける。#869の仮表示・通常描画へのfallbackの公開受入は未確定とし、Humanの新規承認を推測しない。
+
+
+### 2026-12-01 — #871 継続・#872 実WP回帰（観測so 7903939）
+
+- 最新正本 DESIGN_FOUNDATION の12/1追記で SP510:2300（1080未満、メニューopen中非表示）・SP506:1632（サイトマップ非表示）・透かしバナーの仮表示許可を確認。仮表示許可は公開利用権とは分ける。11/27 CURRENT_AUTHORITY の本番ダミー禁止と既存owner維持は引き続き適用。#870は前回merge済み、今回の成果に重複計上しない。
+- 正式figma-design-to-code skill、新規session 02ec7318-5cc6-4bca-92ef-3efe5efc3e5eで SP510:2300、SP506:1632/PC221:335、SP480:3954 のcontext/画像を照合。固定CTAの375×60、3列、20pxアイコン、13pxテキスト、open時はHeader内CTAがあることを確認。既存SVG・CSS/PHP・WordPressメニューownerを維持。
+- #871 head2370a15 のCSS run46644876793/job142633357548 は Chromium 8幅PASS、長文/root32 2幅で横はみ出しなし・固定/予約高さ一致。その後既存Footer fixtureの get_template_part 未定義でFAIL。artifact15487166886 の sp-fixed-cta-chromium-375.png（360×60）を今回実際に取得・目視。3列・3色・アイコン・文言あり、stable gutter とフォント差のため完全視覚一致ではない。長文と200%併用では固定高さ765px(320幅)/531px(375幅)に達したため、横はみ出し検査のPASSは本文の閲覧性を保証しない。実際の固定3ラベルと通常文字サイズの結果とは区別し、追加CSSは根拠/承認なしに決めない。
+- #871 今回commit907f92f02be2051e81ddcc31cc49f4d9b122e9c1で隔離Footer PHP helperを実CTA予約テンプレートへ接続し、1080境界の表示契約を追加。CSS run46658578653/job142681621474は観測時点で実行中。既存CSS probe全体が成功し最新画像を確認するまで未merge。
+- #872 head d8cf5760484a7beed1c5867eabd058e1fe88c803：既存実WP navigation-browser-qa.mjs の旧SP Footer操作（#869 runtime46618431125/job142541503588のtimeout）を現行非表示/PC表示へ整合。320/375/767/768/1079/1080/1380で登録メニュー保持、非表示のfocus除外、下固定と予約領域、実Enter/Escape・子メニューreset、1079→1080→767のresizeを検証する。Static/Guard/Audit成功、実WP run46658894886/job142682724774は観測時点で実行中。TOP fixtureの既存回帰まで含む全CI成功を確認するまで未merge。
+- 次READY: #871/#872の最新head・全CI実ログ・PNG確認を先行。失敗なら最初の具体的assertion/実測を切り分ける。並行PR #664（TOP/ACF）、#785（WP workflow/標準タブ）、#866（拡張）を実際に確認し変更pathを分離。通常TOPのサンプルfallbackとQA opt-inの衝突、正式CMS編集、#524公開素材/権利、実機/正式fontは独立残件。#523/#524 OPEN、534:1706・既存owner・schedule未変更。本番Themeの変更は今回なし。

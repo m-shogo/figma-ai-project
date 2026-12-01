@@ -399,13 +399,34 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         }
         console.log(JSON.stringify({ topFixedRealWP:'PASS',engine:engineName,width }));
 
-        // The normal TOP must not acquire dummy cards. Opt in only on the
-        // marked disposable front page through the QA-only MU plugin.
-        assert.equal(await page.locator('.jwsnj_topAbout [data-about-cards]').count(),0);
+        // DESIGN_FOUNDATION 2026-12-01 explicitly supplies the four fixed
+        // About photos on the normal TOP. The old opt-in must not duplicate
+        // them, replace their images, or invent a link. Other CMS-only
+        // sections retain their independent empty-state and fixture checks.
+        const assertFixedAbout = async () => {
+          const list = page.locator('main.global_contents > .jwsnj_topAbout [data-about-cards]');
+          assert.equal(await list.count(),1);
+          const actual = await list.locator('[data-about-card]').evaluateAll(cards => cards.map(card => ({
+            title:card.querySelector('.jwsnj_topAbout_cardLabel > span').textContent,
+            file:new URL(card.querySelector('img').src).pathname.split('/').pop(),
+            origin:new URL(card.querySelector('img').src).origin,
+            pressed:card.querySelector('[data-about-select]').getAttribute('aria-pressed'),
+            links:card.querySelectorAll('a[href]').length
+          })));
+          assert.deepEqual(actual.map(({title,file})=>[title,file]),[
+            ['学校概要','img_about-overview.webp'],['教育環境','img_mv-05.webp'],
+            ['教育内容','img_about-education.webp'],['交通アクセス','img_mv-06.webp']
+          ]);
+          assert.ok(actual.every(card=>card.origin===base.origin&&card.pressed==='false'&&card.links===0),JSON.stringify(actual));
+          return actual;
+        };
+        const ordinaryAbout = await assertFixedAbout();
+        console.log(JSON.stringify({topAboutFixedOrdinary:'PASS',engine:engineName,width,count:ordinaryAbout.length}));
         const aboutUrl = new URL(base.href);
         aboutUrl.searchParams.set('jwsnj_about_qa','1');
         assert.equal((await page.goto(aboutUrl.href,{waitUntil:'load'})).status(),200);
         await page.evaluate(() => document.fonts.ready);
+        assert.deepEqual(await assertFixedAbout(),ordinaryAbout);
         const about = page.locator('main.global_contents > .jwsnj_topAbout');
         assert.equal(await about.count(),1);
         const cards = about.locator('[data-about-card]');
@@ -419,7 +440,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           const map=el.querySelector('.jwsnj_topAbout_map'),shape=map.querySelector('.jwsnj_topAbout_shape');
           const copy=el.querySelector('.jwsnj_topAbout_copy'),list=el.querySelector('[data-about-cards]');
           const next=el.nextElementSibling;
-          return {desktop:matchMedia('(min-width: 67.5rem)').matches,section:rect(el),main:rect(el.parentElement),copy:rect(copy),
+          const nextHeading=next?.querySelector('h2');
+          const scene=el.querySelector('.jwsnj_topAbout_scene');
+          return {scene:rect(scene),sceneOpacity:getComputedStyle(scene.querySelector('img')).opacity,nextHeadingTop:nextHeading?rect(nextHeading).y:null,desktop:matchMedia('(min-width: 67.5rem)').matches,section:rect(el),main:rect(el.parentElement),copy:rect(copy),
             map:rect(map),mapPosition:getComputedStyle(map).position,shape:rect(shape),
             assets:[...el.querySelectorAll('img')].map(img=>({path:new URL(img.currentSrc).pathname,natural:[img.naturalWidth,img.naturalHeight]})),
             docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,copyFits:fits(copy),
@@ -436,7 +459,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         });
         const aboutData=await measureAbout();
         console.log(JSON.stringify({topAboutRealWP:'MEASURED',engine:engineName,width,aboutData}));
-        assert.ok(aboutData.docFits&&aboutData.copyFits&&aboutData.assets.length===8&&aboutData.assets.every(asset=>asset.natural.every(n=>n>0)),JSON.stringify(aboutData));
+        assert.ok(aboutData.docFits&&aboutData.copyFits&&aboutData.assets.length===9&&aboutData.assets.every(asset=>asset.natural.every(n=>n>0)),JSON.stringify(aboutData));
+        assert.equal(aboutData.assets.filter(asset=>asset.path.endsWith('/images/top/img_about-bg-03.webp')).length,1);
+        assert.equal(aboutData.sceneOpacity,'0.42');
+        assert.ok(near(aboutData.scene.height,aboutData.desktop?1380:1870));
         assert.equal(aboutData.mapPosition,'absolute');
         assert.equal(aboutData.leadFont,aboutData.desktop?'32px':'28px');
         assert.ok(near(aboutData.shape.width/aboutData.shape.height,280/534,0.015));
@@ -462,8 +488,11 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         } else {
           for(let i=1;i<4;i++) assert.ok(near(aboutData.cards[i].box.y-aboutData.cards[i-1].box.bottom,20,2));
         }
-        // The rotated cards must not collide with the following actual section.
-        assert.ok(aboutData.nextTop!==null&&aboutData.cards.every(card=>card.box.bottom<=aboutData.nextTop+1),JSON.stringify(aboutData));
+        // The approved transparent Course wrapper overlaps the background
+        // by 329px PC / 242px SP, but its visible heading cannot cover cards.
+        assert.ok(aboutData.nextTop!==null&&aboutData.nextHeadingTop!==null,JSON.stringify(aboutData));
+        assert.ok(near(aboutData.section.bottom-aboutData.nextTop,aboutData.desktop?329:242),JSON.stringify(aboutData));
+        assert.ok(aboutData.cards.every(card=>card.box.bottom<=aboutData.nextHeadingTop+1),JSON.stringify(aboutData));
         if(width===375||width===1380) {
           await about.screenshot({path:'form-qa-results/top-about-wp-'+engineName+'-'+width+'.png',
             style:'#global_header { visibility: hidden !important; }'});
@@ -482,10 +511,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         // Real pointer activation; no forced click or injected initializer.
         await buttons.nth(2).click();
         assert.deepEqual(await pressed(),['false','false','true','false']);
-        assert.ok(await buttons.nth(2).evaluate(button=>getComputedStyle(button.closest('li')).zIndex==='5'||getComputedStyle(button.closest('li')).zIndex==='6'));
+        assert.equal(await buttons.nth(2).evaluate(button=>getComputedStyle(button.closest('li')).zIndex),aboutData.desktop?'7':'6');
         const normal=await page.goto(base.href,{waitUntil:'load'});
         assert.equal(normal.status(),200);
-        assert.equal(await page.locator('.jwsnj_topAbout [data-about-cards]').count(),0);
+        assert.deepEqual(await assertFixedAbout(),ordinaryAbout);
         console.log(JSON.stringify({topAboutRealWP:'PASS',engine:engineName,width}));
 
         // Reuse the actual Notice template and WordPress sanitation in a
@@ -687,7 +716,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           const next = el.nextElementSibling;
           const art = el.querySelector('.jwsnj_topCourse_art');
           const blossom = el.querySelector('.jwsnj_topCourse_ja img');
-          return { course: rect(el), list: rect(list), viewport: rect(viewport), art: rect(art),
+          return { course: rect(el), heading: rect(el.querySelector('h2')), list: rect(list), viewport: rect(viewport), art: rect(art),
             blossom: rect(blossom), previous: rect(previous), next: rect(next),
             aboutCards: [...previous.querySelectorAll('[data-about-card]')].map(rect),
             cards: [...list.children].map(card => {
@@ -708,9 +737,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await page.screenshot({path:'form-qa-results/top-combined-page-'+engineName+'-'+width+'.png',fullPage:true,
             style:'#global_header { visibility: hidden !important; }'});
         }
-        assert.ok(combined.docFits && combined.previous.bottom <= combined.course.y + 1 &&
+        assert.ok(combined.docFits && near(combined.previous.bottom-combined.course.y,courseDesktop?329:242) &&
           combined.course.bottom <= combined.next.y + 1 &&
-          combined.aboutCards.every(card => card.bottom <= combined.course.y + 1), JSON.stringify(combined));
+          combined.aboutCards.every(card => card.bottom <= combined.heading.y + 1), JSON.stringify(combined));
         // Keep the known visual failure strict, but collect independent
         // interaction evidence and restore the ordinary URL before failing.
         const courseBlossomMatches = near(combined.blossom.width,12) && near(combined.blossom.height,12);
@@ -757,7 +786,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
         assert.equal(await rows.count(),5);
         assert.equal(await page.locator('[data-course]').count(),0);
-        assert.equal(await page.locator('[data-about-card]').count(),0);
+        assert.deepEqual(await assertFixedAbout(),ordinaryAbout);
         assert.equal(await page.locator('#top_notice-01').count(),0);
         assert.deepEqual((await rows.locator('.title').allTextContents()).map(title=>Number(title.match(/No([0-9])/)[1])),[5,4,3,2,1]);
         console.log(JSON.stringify({topCombined:courseBlossomMatches?'PASS':'FAIL',engine:engineName,width,desktop:courseDesktop,ordinaryUrlRestored:true}));
