@@ -15,7 +15,9 @@ permissions:
 jobs:
   css:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # Browser dependency setup alone took 10m09s in run 46677434806.
+    # Preserve the complete three-engine suite within a bounded job budget.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

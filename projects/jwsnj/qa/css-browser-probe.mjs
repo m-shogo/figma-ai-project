@@ -74,6 +74,12 @@ const renderCta=space=>execFileSync('php',['-r',
   'function get_template_directory_uri(){return "";} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} $args='+ (space?'["space"=>true]':'[]')+'; include '+JSON.stringify(ctaPath)+';'
 ],{encoding:'utf8'});
 const ctaMarkup=renderCta(false)+renderCta(true);
+// Real MV PHP, original saved stills and bundled scripts in isolation.
+// Keep the test separate from the failing TOP CMS fixture contract.
+const mvPath=resolve(root,'template-parts/_top-mv-grid.php');
+const mvMarkup=execFileSync('php',['-r',
+  'function get_theme_file_uri($s){return "/".ltrim($s,"/");} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} include '+JSON.stringify(mvPath)+';'
+],{encoding:'utf8'});
 const report=[];
 const resizeFailures=[];
 const fixedTopFailures=[];
@@ -84,6 +90,79 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  const browser=await engine.launch();
  try{const page=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
  await page.goto(url);await page.evaluate(()=>document.fonts.ready);
+ // #872 artifact15499694972 showed the visit badge covering the stop button.
+ // Verify the real markup/CSS/Swiper control with the actual pointer and keyboard.
+ const mvPage=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
+ try {
+   await mvPage.goto(url);
+   await mvPage.addStyleTag({url:url+'/css/swiper-bundle.min.css'});
+   await mvPage.evaluate(markup=>{document.body.innerHTML='<div class="top_mainVisual">'+markup+'</div><main id="mv-after">次のコンテンツ</main>';},mvMarkup);
+   await mvPage.evaluate(()=>document.fonts.ready);
+   await mvPage.addScriptTag({url:url+'/js/jquery-3.7.1.min.js'});
+   await mvPage.addScriptTag({url:url+'/js/swiper-bundle.min.js'});
+   await mvPage.addScriptTag({url:url+'/js/home.js'});
+   const mv=mvPage.locator('.jwsnj_topMv');
+   const visit=mv.locator('.jwsnj_topMv_visit');
+   const toggle=mv.locator('.jwsnj_topMv_toggle');
+   const geometry=()=>mv.evaluate(el=>{
+     const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+     const photo=el.querySelector('.jwsnj_topMv_viewport'), badge=el.querySelector('.jwsnj_topMv_visit'),control=el.querySelector('.jwsnj_topMv_toggle');
+     const label=el.querySelector('.jwsnj_topMv_visitLabel'),face=el.querySelector('.jwsnj_topMv_visitFace');
+     const b=control.getBoundingClientRect();
+     const hit=b.width&&b.height?document.elementFromPoint(b.x+b.width/2,b.y+b.height/2):null;
+     return {photo:rect(photo),badge:rect(badge),face:rect(face),label:rect(label),labelLineHeight:parseFloat(getComputedStyle(label).lineHeight),labelFits:label.scrollWidth<=label.clientWidth+1,button:rect(control),after:rect(document.querySelector('#mv-after')),hit:hit===control||control.contains(hit),
+       desktop:matchMedia('(min-width: 67.5rem)').matches,visiblePhotos:[...el.querySelectorAll('.jwsnj_topMv_grid:not([aria-hidden]) img')].filter(img=>img.getClientRects().length).map(img=>({loaded:img.naturalWidth>0,file:new URL(img.currentSrc).pathname.split('/').pop(),position:getComputedStyle(img).objectPosition,source:[img.naturalWidth,img.naturalHeight]})),fits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1};
+   });
+   for(const width of [320,375,767,768,1079,1080,1380]){
+     await mvPage.setViewportSize({width,height:900});
+     await mvPage.emulateMedia({reducedMotion:'reduce'});
+     await mvPage.waitForFunction(()=>document.querySelector('.jwsnj_topMv_toggle').hidden);
+     await mv.locator('.jwsnj_topMv_grid img').evaluateAll(imgs=>Promise.all(imgs.filter(img=>img.getClientRects().length).map(img=>img.decode())));
+     const rest=await geometry();
+     const near=(a,b)=>Math.abs(a-b)<=1;
+     assert.equal(await toggle.isVisible(),false);
+     assert.ok(near(rest.badge.width,rest.desktop?180:140)&&near(rest.badge.height,rest.badge.width),JSON.stringify(rest));
+     assert.ok(near(rest.photo.right-rest.badge.right,rest.desktop?48:20)&&near(rest.badge.bottom-rest.photo.bottom,rest.desktop?14:11),JSON.stringify(rest));
+     assert.ok(rest.fits&&rest.after.y>=rest.badge.bottom-1&&rest.visiblePhotos.length===(rest.desktop?6:4)&&rest.visiblePhotos.every(x=>x.loaded),JSON.stringify(rest));
+     assert.ok(rest.labelFits&&near(rest.label.height,2*rest.labelLineHeight)&&rest.label.x>=rest.face.x&&rest.label.right<=rest.face.right+1,JSON.stringify(rest));
+     const bus=rest.visiblePhotos.filter(x=>x.file==='img_mv-06.webp');
+     assert.equal(bus.length,1);
+     assert.deepEqual(bus[0].source,[1280,960]);
+     assert.ok(Math.abs(parseFloat(bus[0].position.split(' ')[1])-38.5809)<0.02,JSON.stringify(bus));
+     assert.ok(rest.visiblePhotos.filter(x=>x.file!=='img_mv-06.webp').every(x=>x.position==='50% 100%'),JSON.stringify(rest.visiblePhotos));
+     if(width===375||width===1380){
+       await mv.locator('.jwsnj_topMv_item:nth-child(6)').screenshot({path:out+'/mv-bus-crop-'+name+'-'+width+'.png'});
+     }
+     await mvPage.emulateMedia({reducedMotion:'no-preference'});
+     await mvPage.waitForFunction(()=>!document.querySelector('.jwsnj_topMv_toggle').hidden&&document.querySelector('.jwsnj_topMv').classList.contains('is-swiper-ready'));
+     await toggle.scrollIntoViewIfNeeded();
+     const active=await geometry();
+     assert.ok(near(active.badge.bottom-active.photo.bottom,rest.badge.bottom-rest.photo.bottom)&&near(active.badge.width,rest.badge.width)&&active.button.y>=active.badge.bottom+7&&active.after.y>=active.button.bottom&&active.hit&&active.fits,JSON.stringify(active));
+     await toggle.click();
+     assert.equal(await toggle.textContent(),'写真の動きを再開');
+     await toggle.focus();
+     await mvPage.keyboard.press('Enter');
+     assert.equal(await toggle.textContent(),'写真の動きを停止');
+     if(width===375||width===1380) {
+       await toggle.click();
+       await mv.screenshot({path:out+'/mv-cta-control-'+name+'-'+width+'.png'});
+       await toggle.click();
+       assert.equal(await toggle.textContent(),'写真の動きを停止');
+     }
+     console.log(JSON.stringify({mvCtaControl:'PASS',engine:name,width,rest,active}));
+     report.push({name,width,mvCtaControl:{rest,active}});
+   }
+   await mvPage.emulateMedia({reducedMotion:'reduce'});
+   await mvPage.setViewportSize({width:320,height:900});
+   await mvPage.evaluate(()=>document.documentElement.style.fontSize='32px');
+   await mvPage.emulateMedia({reducedMotion:'no-preference'});
+   await mvPage.waitForFunction(()=>!document.querySelector('.jwsnj_topMv_toggle').hidden);
+   await toggle.evaluate(el=>el.textContent='写真の動きを一時停止する LongControlLabel');
+   await toggle.scrollIntoViewIfNeeded();
+   const stress=await geometry();
+   assert.ok(stress.fits&&stress.button.y>=stress.badge.bottom&&stress.hit&&stress.after.y>=stress.button.bottom,JSON.stringify(stress));
+   console.log(JSON.stringify({mvCtaControlStress:'PASS',engine:name,width:320,stress}));
+ } finally {await mvPage.close();}
  // Figma SP510:2300. Real checked-in PHP/CSS in a browser, not actual WP or a physical phone.
  const ctaHost=await page.evaluateHandle(markup=>{
    const el=document.createElement('div');el.id='sp-fixed-cta-qa';el.innerHTML=markup;
