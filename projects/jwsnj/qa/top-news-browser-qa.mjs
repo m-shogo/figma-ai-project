@@ -634,7 +634,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             assert.ok(near(sparse.instagram.y-sparse.panel.bottom,40),JSON.stringify(sparse));
           }
           if (width===375||width===1380) {
-            await instagram.locator('.jwsnj_topInstagram_art').evaluate(img=>img.decode());
+            // Firefox rejects decode() on a lazy offscreen image before its request starts.
+            // Reuse the established TOP capture preparation (eager only in QA).
+            await prepareTopCapture(page, engineName, width, 'news-' + mode);
             await section.screenshot({path:'form-qa-results/top-news-sparse-'+engineName+'-'+width+'-'+mode+'.png',
               style:'#global_header { visibility: hidden !important; }'});
           }
