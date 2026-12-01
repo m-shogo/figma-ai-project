@@ -139,6 +139,20 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     stopButton.click();
     return {event:'STOP_CLICKED'};
   }
+  // Observed 2026-12-02: shortly after a load the chat can show no Stop and a
+  // shorter reply, then Stop appears seconds later. Before judging or sending,
+  // wait until the last turn and Stop read the same twice, 1.5s apart (max 15s).
+  if (mode === 'probe' || mode === 'send') {
+    let prev = '', same = 0;
+    const end = Date.now() + 15000;
+    while (Date.now() < end && same < 2) {
+      const t = [...document.querySelectorAll('[data-turn-key]')].pop();
+      const sig = `${t?.getAttribute('data-turn-key') ?? ''}:${(t?.textContent || '').length}:${!!button('Stop')}`;
+      same = sig === prev ? same + 1 : 0; prev = sig;
+      if (same < 2) await new Promise(r => setTimeout(r, 1500));
+    }
+    // A reply still growing is a live stream; it is reported as BUSY below.
+  }
   // clear-draft runs over an error notice too ("error + draft: clear and resend").
   const clearing = mode === 'clear-own-draft' || mode === 'clear-draft';
   const issue = mode === 'clear-draft' ? (location.href !== url ? 'WRONG_CHAT' : composer() ? null : 'UI_UNRECOGNIZED') : check();
