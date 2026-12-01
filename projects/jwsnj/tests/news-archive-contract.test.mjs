@@ -248,7 +248,7 @@ test('front-page routes latest-posts settings to the existing index owner and pr
   const front=read('front-page.php');
   const indexPath=new URL('../theme/index.php',import.meta.url).pathname;
   const render=home=>{
-    const stub='function is_home(){return '+(home?'true':'false')+';} function is_category(){return false;} function get_header(){echo "[header]";} function get_footer(){echo "[footer]";} function get_template_part($p){if($p==="index"){include '+JSON.stringify(indexPath)+';}else{echo "[".$p."]";}} ?>';
+    const stub='function is_home(){return '+(home?'true':'false')+';} function is_category(){return false;} function get_header(){echo "[header]";} function get_footer(){echo "[footer]";} function get_theme_file_uri($p){return "/theme/".$p;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_template_part($p,$name=null,$args=[]){if($p==="template-parts/_top-about-intro" && count($args["items"]??[])!==4){throw new RuntimeException("expected four About items");} if($p==="index"){include '+JSON.stringify(indexPath)+';}else{echo "[".$p."]";}} ?>';
     return execFileSync('php',['-r',stub+front],{encoding:'utf8'});
   };
   const posts=render(true);
