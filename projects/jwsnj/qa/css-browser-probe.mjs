@@ -3,7 +3,7 @@
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
-import {resolve,extname} from 'node:path';
+import {resolve,extname,sep} from 'node:path';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const require=createRequire(process.env.CSS_QA_MODULE_ROOT+'/package.json');
@@ -13,7 +13,7 @@ const out=resolve('css-qa-results');mkdirSync(out,{recursive:true});
 const html='<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/all.min.css"><link rel="stylesheet" href="/css/style.css"><body class="home"><main class="global_contents"><section><div class="global_inner"><a id="link" href="#end">リンク</a><button id="button">ボタン</button><input id="text" type="text" aria-label="入力"><textarea id="area" aria-label="本文">長い本文</textarea><details><summary id="summary">詳細</summary>本文</details><div id="rem" style="width:calc(100 * var(--to-rem-func));height:1px"></div><div class="module_search-01"><form class="ms_from"><input class="ms_input" type="search" aria-label="検索"><button class="ms_button" type="button"><span>検索</span></button></form></div><div id="end">終わり</div></div></section></main></body></html>';
 const types={'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp'};
 const server=createServer((req,res)=>{
- try{const pathname=new URL(req.url,'http://localhost').pathname;if(pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}const p=resolve(root,'.'+decodeURIComponent(pathname));if(!p.startsWith(root+'/'))throw Error('path');res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(readFileSync(p));}catch{res.statusCode=404;res.end();}
+ try{const pathname=new URL(req.url,'http://localhost').pathname;if(pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}const p=resolve(root,'.'+decodeURIComponent(pathname));const rootPrefix=root.endsWith(sep)?root:root+sep;if(p!==root&&!p.startsWith(rootPrefix))throw Error('path');res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(readFileSync(p));}catch{res.statusCode=404;res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port;
@@ -45,6 +45,24 @@ const renderNotice=(enabled,rows)=>{
 };
 for(const [enabled,rows] of [[false,[noticeSample]],[true,[]],[true,[{...noticeSample,none:['_hide']},{textarea:'<br>'}]]]) assert.equal(renderNotice(enabled,rows),'');
 const noticeMarkup=[renderNotice(true,[noticeSample]),renderNotice(true,noticeRows)];
+// Existing editor-managed banners are separate from the licensed Figma photo.
+// Exercise real PHP and CSS with local-only attachment/ACF helper doubles.
+const bannerPath=resolve(root,'template-parts/_top-banner.php');
+const bannerLong='長い編集者タイトル '+ 'LongEditableBannerTitleWithoutSpaces'.repeat(5);
+const bannerRows=[
+  {img:1,url:'#end',target:['はい']},
+  {img:2,url:'#end'},
+  {img:true,title:bannerLong,url:'#end'},
+  {img:'1',title:'編集者が入力したタイトル'}
+];
+const renderBanner=rows=>{
+  const encoded=Buffer.from(JSON.stringify(rows)).toString('base64');
+  const stub=String.raw`$rows=json_decode(base64_decode("${encoded}"),true); function get_field($n){global $rows;return $rows;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_url($s){return str_starts_with($s,"#")?esc_html($s):"";} function wp_attachment_is_image($id){return in_array($id,[1,2],true);} function get_post_meta($id,$key,$single){return $id===1?"QA image label":"";} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\"/images/top/img_applicants.webp\" alt=\"".esc_html(get_post_meta($id,"",true))."\" width=\"400\" height=\"500\">";} `;
+  return execFileSync('php',['-r',stub+'include '+JSON.stringify(bannerPath)+';'],{encoding:'utf8'}).trim();
+};
+assert.equal(renderBanner([]),'');
+assert.equal(renderBanner([{img:false},{img:[],title:''},{img:-1}]),'');
+const bannerMarkup=[renderBanner([bannerRows[2]]),renderBanner(bannerRows)];
 const report=[];
 const resizeFailures=[];
 const fixedTopFailures=[];
@@ -1690,6 +1708,39 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      await fixture.dispose();
    }
  }
+ // Course heading uses the same official 12px blossom contract as About.
+ // The card photograph stays width:100% inside its crop; only the heading icon is fixed.
+ for (const width of [320,375,768,1080,1380]) {
+   await page.setViewportSize({width,height:900});
+   const fixture = await page.evaluateHandle(() => {
+     const section = document.createElement('section');
+     section.className = 'jwsnj_topCourse';
+     section.innerHTML = '<h2 class="jwsnj_topCourse_title"><span class="jwsnj_topCourse_en" lang="en">Course</span><span class="jwsnj_topCourse_ja"><img src="/images/common/ico_blossom.svg" width="12" height="12" alt="">各部紹介</span></h2><div class="jwsnj_topCourse_crop"><img src="/images/top/img_course-preschool.webp" alt=""></div>';
+     document.querySelector('main.global_contents').append(section);
+     return section;
+   });
+   try {
+     const subtitle = page.locator('.jwsnj_topCourse_ja');
+     await subtitle.locator('img').evaluate(img=>img.decode());
+     const metrics = await subtitle.evaluate(el=>{
+       const image=el.querySelector('img'), photo=el.closest('.jwsnj_topCourse').querySelector('.jwsnj_topCourse_crop img');
+       const r=image.getBoundingClientRect(), p=photo.getBoundingClientRect(), style=getComputedStyle(el);
+       return {size:[r.width,r.height],natural:[image.naturalWidth,image.naturalHeight],gap:style.columnGap,
+         photo:[p.width,p.height], fits:el.scrollWidth<=el.clientWidth+1, documentFits:document.documentElement.scrollWidth<=innerWidth+1};
+     });
+     assert.ok(metrics.natural.every(n=>n>0),JSON.stringify(metrics));
+     assert.ok(metrics.size.every(n=>Math.abs(n-12)<0.5),JSON.stringify(metrics));
+     assert.ok(metrics.photo[0]>100&&metrics.photo[1]>60,JSON.stringify(metrics));
+     assert.equal(metrics.gap,'8px');
+     assert.ok(metrics.fits && metrics.documentFits,JSON.stringify(metrics));
+     if (width===375||width===1380) await page.locator('.jwsnj_topCourse_title').screenshot({path:out+'/course-heading-'+name+'-'+width+'.png'});
+     console.log(JSON.stringify({courseHeadingBlossom:'PASS',engine:name,width,metrics}));
+     report.push({name,width,courseHeadingBlossom:metrics});
+   } finally {
+     await fixture.evaluate(el=>el.remove());
+     await fixture.dispose();
+   }
+ }
  // Full fixed TOP sections from production PHP: heading, badge, photo/shadow,
  // responsive catch artwork and actual accessible names, not handwritten clones.
  for (const width of [320, 375, 768, 1079, 1080, 1380]) {
@@ -2085,6 +2136,79 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
        await fixture.evaluate(el=>el.remove());
        await fixture.dispose();
+     }
+   }
+ }
+ // Real banner presentation, not a substitute for the watermarked Figma photo.
+ for (const width of [320,375,768,1080,1380]) {
+   for (const [variant,markup] of bannerMarkup.entries()) {
+     await page.setViewportSize({width,height:900});
+     const host=await page.evaluateHandle(markup=>{
+       const el=document.createElement('div');
+       el.id='editor-banner-qa';
+       el.innerHTML=markup;
+       document.querySelector('main.global_contents').append(el);
+       return el;
+     },markup);
+     const banner=page.locator('#editor-banner-qa .top_banner-01');
+     try {
+       const items=banner.locator('.jwsnj_topBanner_item');
+       assert.equal(await items.count(),variant===0?1:4);
+       assert.equal(await banner.getByRole('link').count(),variant===0?1:2);
+       assert.equal(await banner.locator('li._noImage').count(),1);
+       if (variant===1) {
+         await banner.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+         const imageLink=banner.getByRole('link',{name:'QA image label',exact:true});
+         assert.equal(await imageLink.count(),1);
+         assert.equal(await imageLink.getAttribute('target'),'_blank');
+         assert.equal(await imageLink.getAttribute('rel'),'noopener noreferrer');
+         assert.equal(await items.nth(1).evaluate(el=>el.tagName),'DIV');
+         assert.equal(await items.nth(1).getAttribute('href'),null);
+         assert.equal(await items.nth(3).evaluate(el=>el.tagName),'DIV');
+       }
+       for (const fontSize of [16,32]) {
+         await page.evaluate(size=>document.documentElement.style.fontSize=size+'px',fontSize);
+         await page.evaluate(()=>document.fonts.ready);
+         const metrics=await banner.evaluate(el=>{
+           const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+           const inside=(a,b)=>a.x>=b.x-1&&a.y>=b.y-1&&a.right<=b.right+1&&a.bottom<=b.bottom+1;
+           const fits=n=>n.scrollWidth<=n.clientWidth+1;
+           const list=el.querySelector('.list');
+           return {section:rect(el),list:rect(list),fits:fits(el)&&fits(list)&&document.documentElement.scrollWidth<=innerWidth+1,
+             items:[...list.children].map(li=>{
+               const item=li.firstElementChild,title=item.querySelector('.title'),img=item.querySelector('img');
+               const box=rect(item);
+               return {box,li:rect(li),fits:fits(li)&&fits(item)&&(!title||fits(title)&&inside(rect(title),box)),
+                 image:img?{decoded:img.naturalWidth>0,inside:inside(rect(img),box),fit:getComputedStyle(img).objectFit}:null};
+             })};
+         });
+         console.log(JSON.stringify({editorBanner:'MEASURED',engine:name,width,variant,fontSize,metrics}));
+         assert.ok(metrics.fits&&metrics.items.every(m=>m.fits&&m.box.width>0&&m.box.height>0&&(!m.image||m.image.decoded&&m.image.inside&&m.image.fit==='cover')),JSON.stringify(metrics));
+         const boxes=metrics.items.map(m=>m.li);
+         for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++){
+           const a=boxes[i],b=boxes[j];
+           assert.ok(a.right<=b.x+1||b.right<=a.x+1||a.bottom<=b.y+1||b.bottom<=a.y+1,JSON.stringify(metrics));
+         }
+         if(variant===1&&(width===375||width===1380)){
+           await banner.screenshot({path:out+'/editor-banner-'+name+'-'+width+'-root'+fontSize+'.png'});
+         }
+         console.log(JSON.stringify({editorBanner:'PASS',engine:name,width,variant,fontSize}));
+         report.push({name,width,editorBanner:{variant,fontSize,metrics}});
+       }
+       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+       if(variant===1){
+         await page.keyboard.press('Tab');
+         const first=banner.getByRole('link').first();
+         await first.focus();
+         await page.keyboard.press('Tab');
+         const last=banner.getByRole('link').last();
+         assert.equal(await last.evaluate(el=>document.activeElement===el),true);
+         assert.equal(await last.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+       }
+     } finally {
+       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+       await host.evaluate(el=>el.remove());
+       await host.dispose();
      }
    }
  }

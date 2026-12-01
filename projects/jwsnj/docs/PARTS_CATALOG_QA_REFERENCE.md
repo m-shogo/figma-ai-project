@@ -202,7 +202,7 @@ Human: 明日Cursorで作業する。Chat側は独立して実装・検証でき
 | P1 | native Tabs / media-text caption | #785: 実WPのcore/tabs登録を確認。WP7.0.2では未登録の実CI証拠あり、WP7.1+等の依存変更はHuman確認。media-text captionはFigma PC14/SP12、画像から20pxだがnative編集経路未確定。現行ブロックにないfieldやmarkupを勝手に追加しない。 |
 | P2 | 全体最終受入 | 実端末Safari/Chrome、正式フォントの実表示、PC/SP/中間幅、実コンテンツ、操作、表示速度/Console、TOPのSwiper loop/resize/pause/reduced-motion、実CMSページ遷移、PC/SP screenshots。個別PASS/FAIL/DEFERREDとtested SHAを#523/#524に返す。 |
 
-- #850 authority/checklist競合は既存PR ownerの確認・差分解消後にレビュー。#785/#664は明示条件を満たすまで保留。534:1706 はHuman明示許可まで一切実装しない。
+#850 authority/checklistは228755cac578b2fee5b00a74b9335b28a8fbad79にmerge済み（下段受入記録参照）。#785/#664は明示条件を満たすまで保留。534:1706 はHuman明示許可まで一切実装しない。
 - Shared slider PC344:1139/SP442:3073のcontrols/CMS仕様、Small Navigation独自デザイン、未確定サイト情報、透かしなし原本はHuman決定待ち。Cursorの作業能力だけで解決できるとはみなさない。
 - 既存 #523/#524 の状態/assigneeは変更しない。Cursorはclaim時に対象pathとbaseを明記し、小PRでCI・実ログ・証拠、完了した項目のみ更新する。Chatは同じwrite scopeを触らない。
 
@@ -244,7 +244,21 @@ repo直下、Docker Desktop起動済みのWindowsを想定。dirty treeや別own
 | 7 CUR-08/09 | #785、既存editor・CSS/JS、IMPLEMENTATION_CHECKLIST.md | core/tabs登録版を実測。未登録なら依存更新の承認待ち。実端末iPhone Safari/Android Chrome/PC主要ブラウザ、正式フォント/FA Brands、画像、キーボード・タップ・開閉・hover、長文、横溢れ、PC/SP/中間幅、Console/404、TOP全体。71項目は関連項目をPASS/FAIL/DEFERREDで記録し、CIだけで全項目合格としない。 |
 
 ### 今は触らない / 再作業しない
-- #858 Chat作業中: theme/css/project/top_news.css、qa/form-render-shortcode.php、qa/top-news-browser-qa.mjs。head18d577afecad3840f7143d6d093ee4cbc4138fa6、最新CI Guard/Audit/CSS成功、WP46556317902実行中（観測時）。最新状態を先に確認。過去のstamp REST access-control再発はruntime/wordpress/mu-plugins/10-local-hot-reload.phpのlocal通信、原因未確定。再発した場合はactual URL/origin/status/request failureを記録し、共有runtime ownerへ。エラー無視や本番変更で隠さない。
+- #858 は受入完了、0a5183dfb2a52aa583621691f05dfc2ad6f78993 にmerge済み。CI4/4、WP46556317902/job142332184639で30/30、artifact15444375716の12PNG確認。0/1件Newsの再作業不要。過去のstamp REST access-control再発はruntime/wordpress/mu-plugins/10-local-hot-reload.phpのlocal通信、原因未確定。再発した場合はactual URL/origin/status/request failureを記録し、共有runtime ownerへ。エラー無視や本番変更で隠さない。
 - #850/855/856/857 merge済み。標準メディアとテキスト中央/下揃え・非stacked、Galleryタッチ前後、既存品質表は再作成しない。#764のCourse JSON/adapterと素材5SVGも既存。
 - #664/#785はOPENの旧PR。owner/approval/dependency gateを尊重。534:1706は新規Human承認まで実装しない。共通Sliderの操作/CMS、Small Navigation独自意匠、media-text caption編集方式、未確定URL/学校情報、許諾素材はHuman待ち。既存scheduleを変更しない。
 - 完了報告は#523/#524の既存行へ、tested SHA、実行日時、版、対象path、実操作/画像/ログ、PASS/PARTIAL/BLOCKED、PR/commit、次の担当条件。実機未確認をCIで代用しない。更新された正本に従って独立作業を継続し、承認待ちだけを理由に全作業を止めない。
+
+
+### 2026-12-01 — Chat / Cursor / Human の最終切り分け（観測so 6d9f1514）
+既存CUR-01〜09の順序・受入条件を維持し、以下は残件の担当境界のみ。新規owner設定や仕様承認ではない。
+
+| 担当 | 残件 | 状態 |
+|---|---|---|
+| Chat | #860 TOP combined: Course既存表示とSwiper、About/Notice/Newsの同一実WP fixture、境界/操作の受入 | head b8b72cb14564d2a292dfae80fba164e49b4d01f7、CI/画像未受入。write scopeはqa/form-render-shortcode.php、qa/top-news-browser-qa.mjs。#664のproduction pathsに触れない。実測差分の修正はowner確認後。 |
+| Chat | 承認済み表示の独立差分、既存CI・証拠整理 | 検証済みの繰り返しではなく実測不具合優先。MV拒否の再試行/迂回なし。 |
+| Cursor | CUR-01/03/04/06/08/09: ローカルDB/Pro/ACF編集、実サイトmenu、フォーム、実端末、正式font・編集画面 | 実環境でしか確定できない項目。前節のcommand・paths・受入条件使用。 |
+| Cursor | CUR-02/05/07: Course既存adapterと登録済fieldの実データ、既存TOPのCMS、公式素材 | #664旧PRの一括merge禁止。#524ノード/権利、実データ承認、既存ownerを確認。#860のfixtureと同じテストを再作成しない。 |
+| Human | 534:1706、共通Slider操作/CMS、Small独自意匠、media-text caption、未決URL/学校情報、透かしなし原本、Pro定義/通知先、必要なWP依存変更 | 未承認のまま変更しない。これらに依存しない作業は止めない。 |
+
+#860はFigma PC114:635/SP279:2336/279:2385正式skill/fresh session 1b4008b8-d627-49b2-b953-c58612493937の高精細context/画像、既存5 WebP/3 SVGパス確認済み。既存marked local fixtureでAbout4/Course5/Notice1/News5の同時表示、3engine×5幅、Swiper前後・dot/keyboard・375→1380→375、通常URL復元を検証する候補。まだPASSではない。MV/CTA/バナー/CMS・本番全ページは未受入。#523/#524 OPEN、#664/#785保留、schedule/owner変更なし。
