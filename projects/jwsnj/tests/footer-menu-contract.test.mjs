@@ -156,7 +156,7 @@ test('desktop footer aligns site identity and one adaptive three-column sitemap 
   assert.match(pc, /> \.gfl_item-02\s*\{\s*break-inside:\s*avoid;\s*margin-block-end:\s*calc\(16 \* var\(--to-rem-func\)\)/);
   assert.doesNotMatch(pc, /min-width:\s*calc\(240 \* var\(--to-rem-func\)\)/);
   assert.match(css, /\.gf_information\s*\{[^{}]*@media \(calc\(1080[^{}]+\{\s*flex:\s*0 1 calc\(308 \* var\(--to-rem-func\)\)/);
-  assert.match(css, /\.gf_links-wrap\s*\{[^{}]*@media \(calc\(1080[^{}]+\{\s*flex:\s*0 1 calc\(541 \* var\(--to-rem-func\)\)/);
+  assert.match(css, /\.gf_links-wrap\s*\{\s*display:\s*none;[^{}]*@media \(calc\(1080[^{}]+\{\s*display:\s*block;\s*flex:\s*0 1 calc\(541 \* var\(--to-rem-func\)\)/);
   assert.match(css, /\.gf_details\s*\{\s*display:\s*grid/);
   assert.doesNotMatch(css, /white-space:\s*nowrap/);
 });
@@ -254,6 +254,13 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
     function home_url($path) { return 'https://example.test' . $path; }
     function get_bloginfo($key) { return 'QA site'; }
     function get_privacy_policy_url() { return $GLOBALS['argv'][3] ?? ''; }
+    function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES); }
+    function get_template_part($name, $variant = null, $args = []) {
+      if ($name !== 'template-parts/_sp-fixed-cta' || $args !== ['space' => true]) {
+        throw new RuntimeException('unexpected footer template part');
+      }
+      require dirname($GLOBALS['argv'][1]) . '/_sp-fixed-cta.php';
+    }
     class Custom_Footer_Walker_Nav_Menu {}
     function wp_nav_menu($args) {
       if ($args['theme_location'] !== 'footer-nav' || $args['echo'] !== false || $args['fallback_cb'] !== false) {
@@ -269,6 +276,7 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
     assert.doesNotMatch(html, /class="gf_links-wrap"|class="gf_menu"/);
     assert.match(html, /class="gf_logo"/);
     assert.match(html, /class="gf_bottom"/);
+    assert.match(html, /class="jwsnj_spCta is-space" aria-hidden="true"/);
   }
   const result = '<ul id="gf_links-01"><li><a href="/qa">QA link</a></li></ul>';
   const html = execFileSync('php', ['-r', stub, path, JSON.stringify(result)], {encoding: 'utf8'});

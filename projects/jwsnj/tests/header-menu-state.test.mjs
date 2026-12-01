@@ -327,7 +327,8 @@ test('Header search toggles independently and preserves the backdrop for other o
 
 test('backdrop owns visibility/background transitions and the open state cannot reset reduced motion', () => {
   const overlay = navigationCss.slice(navigationCss.indexOf('#overlay {'), navigationCss.indexOf('/* modifier */'));
-  const open = navigationCss.slice(navigationCss.indexOf('body._open-bg {'));
+  const open = navigationCss.match(/body\._open-bg \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(open, 'scope the backdrop assertion to its own state rule');
   assert.match(overlay, /transition: visibility var\(--transition-duration\), background-color var\(--transition-duration\)/);
   assert.match(overlay, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition-duration: 0s/);
   assert.match(open, /#overlay\s*\{\s*visibility: visible;\s*background-color:/);
@@ -365,7 +366,7 @@ test('Header navigation focus exits before inert is applied on mobile close or r
   const menuButton = { attr(name, value) { attrs.push(['menu', name, value]); }, trigger(name) { attrs.push(['focus', name]); doc.activeElement = this; } };
   const navigation = { attr(name, value) { attrs.push(['navigation', name, value]); } };
   const body = { hasClass: name => classes.has(name) };
-  const sync = new Function('$body', '$menuButton', '$globalNavigation', 'window', 'document', 'headerDesktop', 'syncScrollLock', 'syncBackdrop', match[0] + '\nreturn syncMobileMenu;')(body, menuButton, navigation, win, doc, headerDesktop, () => {}, () => {});
+  const sync = new Function('$body', '$menuButton', '$globalNavigation', 'window', 'document', 'headerDesktop', 'syncScrollLock', 'syncBackdrop', 'closeSpDisclosures', match[0] + '\nreturn syncMobileMenu;')(body, menuButton, navigation, win, doc, headerDesktop, () => {}, () => {}, () => attrs.push(['close-disclosures']));
   sync();
   assert.equal(attrs.some(x => x[0] === 'focus'), false, 'desktop nav remains focusable');
   attrs.length = 0;
@@ -374,11 +375,14 @@ test('Header navigation focus exits before inert is applied on mobile close or r
   const focusIndex = attrs.findIndex(x => x[0] === 'focus');
   const inertIndex = attrs.findIndex(x => x[0] === 'navigation' && x[1] === 'inert');
   assert.ok(focusIndex >= 0 && inertIndex > focusIndex, 'move focus before applying inert');
+  assert.ok(attrs.findIndex(x => x[0] === 'close-disclosures') < inertIndex);
+  assert.ok(attrs.some(x => x[0] === 'close-disclosures'), 'closed menu resets child disclosures');
   assert.equal(attrs[inertIndex][2], '');
   attrs.length = 0;
   classes.add('_open-menu');
   sync();
   assert.deepEqual(attrs.at(-1), ['navigation', 'inert', null], 'open SP menu must not be inert');
+  assert.equal(attrs.some(x => x[0] === 'close-disclosures'), false, 'open menu does not reset child disclosures');
 });
 
 
@@ -512,4 +516,38 @@ test('Single-row desktop Header shares its 90px offset only when the secondary m
   assert.match(wrapperCss, /padding-top: var\(--header-height-PC\)/);
   assert.match(navigationCss, /&:not\(:has\(> \.gn_subMenu > \*\)\)\s*\{\s*grid-template-areas: 'gn_menu gn_cta';/);
   assert.match(navigationCss, /top: var\(--header-height-PC\)/);
+});
+
+
+test('closing SP menu resets every open descendant disclosure and delegates focusability', () => {
+  const match = source.match(/    closeSpDisclosures = \(\) => \{[\s\S]*?\n    \};/);
+  assert.ok(match);
+  const changes = [];
+  const headerDesktop = { matches: false };
+  const makeItem = (id, withButton) => ({
+    setAttribute(name, value) { changes.push([id, name, value]); },
+    querySelector(selector) {
+      assert.equal(selector, ':scope > [class*="gnl_title"] [class*="gnl_button"]');
+      return withButton ? { setAttribute(name, value) { changes.push([id, name, value]); } } : null;
+    }
+  });
+  const items = [makeItem('parent', true), makeItem('child', true), makeItem('without-button', false)];
+  const doc = {
+    querySelectorAll(selector) {
+      assert.equal(selector, '.gn_menu-sp [data-open="true"]');
+      return items;
+    }
+  };
+  const sync = (item, prefix, media) => {
+    assert.equal(prefix, 'gnl');
+    assert.equal(media, headerDesktop);
+    changes.push([items.indexOf(item), 'sync-focusability']);
+  };
+  new Function('document', 'syncSubmenuFocusability', 'headerDesktop',
+    'let closeSpDisclosures;\n' + match[0] + '\ncloseSpDisclosures();')(doc, sync, headerDesktop);
+  assert.deepEqual(changes, [
+    ['parent', 'data-open', 'false'], ['parent', 'aria-expanded', 'false'], [0, 'sync-focusability'],
+    ['child', 'data-open', 'false'], ['child', 'aria-expanded', 'false'], [1, 'sync-focusability'],
+    ['without-button', 'data-open', 'false'], [2, 'sync-focusability']
+  ]);
 });
