@@ -39,7 +39,7 @@ async function refresh(){
 function showError(error){data={...data,lastResult:{event:'UI_ERROR',message:error.message}};render();}
 async function saveDraft(){
  let config;
- try{config=validateConfig(draft());}catch{throw Error('対象URL・本文・送信間隔を確認してください。URLは https://chatgpt.com/c/…、本文は空でなく2万字以内、間隔は10〜60分です。');}
+ try{config=validateConfig(draft());}catch{throw Error('対象URL・本文・送信間隔を確認してください。URLは https://chatgpt.com/c/… またはプロジェクト内の https://chatgpt.com/g/…/c/…、本文は空でなく2万字以内、間隔は10〜60分です。');}
  if(!await chrome.permissions.contains({origins:['https://chatgpt.com/*']})&&!await chrome.permissions.request({origins:['https://chatgpt.com/*']}))throw Error('chatgpt.comのサイト権限が必要です。許可されていないため送信しません。');
  const result=await send({action:'configure',config});
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);

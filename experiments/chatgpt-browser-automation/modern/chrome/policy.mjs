@@ -3,13 +3,15 @@ export const PROMPT_MAX = 20000;
 export const INTERVAL_MIN = 10;
 export const INTERVAL_MAX = 60;
 export const INTERVAL_PRESETS = [10, 30, 60];
+// Plain chats (/c/<id>) and chats inside a project (/g/g-p-<id>[-slug]/c/<id>).
+export const CHAT_PATH = /^(?:\/g\/g-p-[0-9a-f]{32}(?:-[a-z0-9-]+)?)?\/c\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // The composer turns line breaks into <p> elements, so textContent joins
 // paragraphs. Compare rendered text with whitespace collapsed instead.
 export const normalizeText = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 export function validateConfig(c) {
   if (!c || c.version !== 1) throw Error('CONFIG_INVALID');
   const u = new URL(c.url);
-  if (u.origin !== 'https://chatgpt.com' || !/^\/c\/[0-9a-f-]{36}$/.test(u.pathname) || u.search || u.hash || u.username || u.password) throw Error('TARGET_INVALID');
+  if (u.origin !== 'https://chatgpt.com' || !CHAT_PATH.test(u.pathname) || u.search || u.hash || u.username || u.password) throw Error('TARGET_INVALID');
   if (c.connector !== CONNECTOR) throw Error('PROMPT_INVALID');
   if (typeof c.prompt !== 'string' || !normalizeText(c.prompt) || c.prompt.length > PROMPT_MAX) throw Error('PROMPT_INVALID');
   if (!Number.isInteger(c.intervalMinutes) || c.intervalMinutes < INTERVAL_MIN || c.intervalMinutes > INTERVAL_MAX) throw Error('INTERVAL_INVALID');

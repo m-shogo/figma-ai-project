@@ -123,6 +123,13 @@ test('multi-line prompts up to 20000 chars and 10-60 minute intervals are the on
  const bad=[[{prompt:''},'PROMPT_INVALID'],[{prompt:' \n\t '},'PROMPT_INVALID'],[{prompt:'a'.repeat(20001)},'PROMPT_INVALID'],[{prompt:1},'PROMPT_INVALID'],[{intervalMinutes:9},'INTERVAL_INVALID'],[{intervalMinutes:61},'INTERVAL_INVALID'],[{intervalMinutes:12.5},'INTERVAL_INVALID']];
  for(const [patch,code] of bad)assert.throws(()=>validateConfig({...config,...patch}),new RegExp(code));
 });
+test('project chat URLs are accepted while other paths and decorations are rejected',()=>{
+ const id='12345678-90ab-cdef-1234-567890abcdef',gp='g-p-0123456789abcdef0123456789abcdef';
+ for(const url of [`https://chatgpt.com/c/${id}`,`https://chatgpt.com/g/${gp}-example/c/${id}`,`https://chatgpt.com/g/${gp}/c/${id}`])
+  assert.doesNotThrow(()=>validateConfig({...config,url}),url);
+ for(const url of [`https://chatgpt.com/g/${gp}-example/project`,`https://chatgpt.com/g/${gp}-example/c/${id}?model=x`,`https://chatgpt.com/g/${gp}-x/c/${id}#a`,`https://chatgpt.com/g/g-abc/c/${id}`,`https://chatgpt.com/c/not-a-chat-id-000000000000000000000`,`https://example.com/c/${id}`])
+  assert.throws(()=>validateConfig({...config,url}),/TARGET_INVALID/,url);
+});
 test('rendered text comparison folds only whitespace, never real characters',()=>{
  assert.equal(normalizeText('Figma 【見出し】\n\n本文1行目\n本文2行目 '),normalizeText('Figma 【見出し】 本文1行目 本文2行目'));
  assert.notEqual(normalizeText('Figma 本文A'),normalizeText('Figma 本文B'));
