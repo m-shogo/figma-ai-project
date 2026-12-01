@@ -354,7 +354,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    await categoryPage.goto(url);
    await categoryPage.evaluate(()=>{
      document.body.className='blog';
-     document.body.innerHTML='<main class="global_contents"><section class="jwsnj_newsArchive"><div class="global_inner jwsnj_newsArchive_inner"><div class="jwsnj_newsArchive_filter"><p id="jwsnj-news-category-label" class="jwsnj_newsArchive_filterLabel"><span class="jwsnj_newsArchive_blossom" aria-hidden="true"></span><span class="jwsnj_newsArchive_filterText">カテゴリー</span></p><details class="jwsnj_newsArchive_filterMenu"><summary aria-labelledby="jwsnj-news-category-label jwsnj-news-category-value"><span id="jwsnj-news-category-value">選択してください</span><span class="jwsnj_newsArchive_filterArrow" aria-hidden="true"></span></summary><ul><li><a href="#qa-row">すべて</a></li><li><a href="#qa-row">長いカテゴリー名 LongEditableCategoryWithoutSpaces1234567890LongEditableCategoryWithoutSpaces1234567890</a></li></ul></details></div><p id="qa-row">記事一覧</p><button id="qa-outside">外側</button></div></section></main>';
+     document.body.innerHTML='<main class="global_contents"><section class="jwsnj_newsArchive"><div class="global_inner jwsnj_newsArchive_inner"><div class="jwsnj_newsArchive_filter"><p id="jwsnj-news-category-label" class="jwsnj_newsArchive_filterLabel"><span class="jwsnj_newsArchive_blossom" aria-hidden="true"></span><span class="jwsnj_newsArchive_filterText">カテゴリー</span></p><details class="jwsnj_newsArchive_filterMenu"><summary aria-labelledby="jwsnj-news-category-label jwsnj-news-category-value"><span id="jwsnj-news-category-value">選択してください</span><span class="jwsnj_newsArchive_filterArrow" aria-hidden="true"></span></summary><ul><li><a href="#qa-row">すべて</a></li><li><a href="#qa-row">長いカテゴリー名 LongEditableCategoryWithoutSpaces1234567890LongEditableCategoryWithoutSpaces1234567890</a></li></ul></details></div><p id="qa-row">記事一覧</p></div></section><button id="qa-outside" style="position:fixed;top:8px;left:8px;z-index:1">外側</button></main>';
    });
    await categoryPage.evaluate(code=>new Function(code+'\nnewsCategoryDisclosure();')(),categoryDisclosure);
    const menu=categoryPage.locator('.jwsnj_newsArchive_filterMenu');
@@ -395,7 +395,16 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      await awaitState(opened);
      await categoryPage.waitForTimeout(350);
      assert.deepEqual(await state(),opened);
-     await categoryPage.locator('#qa-outside').click();
+     // A real outside target must not be covered by the absolute menu.
+     // Check hit testing before clicking; do not force or dispatch the click.
+     const outside=categoryPage.locator('#qa-outside');
+     const hit=await outside.evaluate(el=>{
+       const r=el.getBoundingClientRect();
+       const target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+       return !!target&&el.contains(target)&&!target.closest('.jwsnj_newsArchive_filterMenu');
+     });
+     assert.ok(hit,'outside click target is covered by the menu or other element');
+     await outside.click();
      await awaitState(closed);
      assert.equal(await categoryPage.locator('#qa-row').evaluate(el=>el.getBoundingClientRect().top),y);
      await categoryPage.emulateMedia({reducedMotion:'reduce'});
