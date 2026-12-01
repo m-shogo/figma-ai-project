@@ -37,6 +37,17 @@ const messages={
  INITIAL_PROMPT_TOO_LONG:['引継ぎ文が長すぎます','初回専用文と通常本文を合わせて2万字以内にしてください。'],
  CONVERSATION_FULL:['会話の長さの上限に達しています','自動引継ぎがオフのため停止しました。「保存して新チャットへ引継ぐ」で引き継げます。'],
  ROLLOVER_URL_INVALID:['そのURLでは確認できません','同じプロジェクト内で、元とは別のチャットのURLを貼ってください。'],
+ SKIPPED:['今回は見送りました','送信前の問題のため、この回は送っていません。定期送信は続けています。'],
+ TRANSIENT_PAGE_ERROR:['ChatGPT側の一時エラーで見送りました','タブを1回だけ再読み込みして直らなかったため、この回は送っていません。定期送信は続けています。'],
+ ALERT_OR_DIALOG:['見慣れない表示があり見送りました','未知の表示のため送っていません。定期送信は続けています。表示の文言は診断に残しています。'],
+ UI_UNRECOGNIZED:['画面を認識できず見送りました','入力欄を見つけられませんでした。定期送信は続けています。'],
+ PRE_SEND_FAILED:['送信ボタンを押す前に失敗しました（投稿なし）','押す前の失敗なので投稿はありません。約2分後にもう一度試します。3回続いたらタブを再読み込みして同じ回で送ります。'],
+ ATTACHMENT_OR_UNKNOWN:['入力欄に見慣れない部品があり見送りました','添付などが残っている可能性があります。対象チャットの入力欄を確認してください。'],
+ RESULT_UNKNOWN_AUTO:['送信結果を拡張が確認しています','送信ボタンは押しましたが、投稿をまだ確認できていません。約2分ごとに最大3回、拡張が自分で読み直します。再送はしません。あなたの操作は今は不要です。'],
+ CONFIRMED_BY_EXTENSION:['投稿を拡張が確認しました','結果不明だった送信が実際に届いていたことを、拡張が読み直して確認しました。再送はしていません。'],
+ DRAFT_NOT_OWN:['人の下書きがあるため停止しました','入力欄に拡張以外の文字があります。上書きしません。下書きを片付けてから開始してください。'],
+ DRAFT_NOT_CLEARED:['自分の下書きを消せませんでした','拡張が入力しかけた文字を消せなかったため、この回は送っていません。'],
+ CANCELLED:['中断しました','停止の操作などで処理を中断しました。送信ボタンは押していません。'],
  PR_MERGED:['指定PRのmergeで終了しました','終了条件に指定したPRがmergeされたため、定期送信をオフにしました。続ける場合は終了条件を外してから開始してください。'],
  SLACK_TOKEN_INVALID:['保存していません','Slack Bot Tokenの形式が違います（xoxb- で始まる値）。'],
  GITHUB_INVALID:['設定を保存していません','GitHubのリポジトリは owner/name、ブランチ名、PR番号（任意）を確認してください。'],
@@ -52,6 +63,7 @@ export function describe(data={}){
  const s=data.state??{},r=data.lastResult;
  let code=r?.reason||r?.event||s.reason||'NOT_STARTED';
  if(s.pending&&data.rollover)code=data.rollover.phase==='RECONCILE'?'ROLLOVER_RECONCILE_REQUIRED':data.rollover.phase==='VERIFY'?'ROLLOVER_RESULT_UNKNOWN':'ROLLOVER_IN_PROGRESS';
+ else if(s.pending&&s.reason==='RESULT_UNKNOWN_AUTO')code='RESULT_UNKNOWN_AUTO';
  else if(s.pending)code=s.reason==='ATTEMPTING'?'RESULT_UNKNOWN':r?.reason==='POSTED_NOT_FOUND'?'POSTED_NOT_FOUND':'RECONCILE_REQUIRED';
  const [title,help]=code==='UI_ERROR'?['実行できませんでした',r.message]:messages[code]??['安全のため停止しました','画面や選択状態を確認できません。「結果をコピー」で診断結果を共有してください。'];
  if(data.versionMismatch)return {code:'VERSION_MISMATCH',title:'拡張の再読み込みが必要です',help:'設定画面と内部処理の版が一致していません。Chromeの拡張機能管理で本拡張を再読み込みし、その後に設定画面を再読み込みしてください。未確定の送信は解除されません。',tone:'warning',schedule:s.enabled?'定期送信オン':'定期送信オフ',sent:s.sent??0,skipped:s.skipped??0,next:'確認できません',cooldown:time(s.nextDue),lastSent:data.lastSent??null,unknown:!!s.pending};
@@ -68,7 +80,9 @@ export function report(data={}){
  const prLine=g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし';
  const number=chatNumberOf(data.chatCounter,data.rolloverHistory),ro=data.rollover,lr=data.lastRollover;
  const rolloverLines=[`新チャット自動引継ぎ: ${c.rollover?.auto?'オン':'オフ'} / 前チャットのタブを閉じる: ${c.rollover?.closeOldTab===false?'オフ':'オン'}`,`引継ぎ履歴: ${data.rolloverHistory?.length??0}件 / いまは #${number}`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number} ${lr.how}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし'];
- return ['Figma継続送信の結果',`案件: ${label(c)} #${number}`,...(v.slack?[`⚠ ${v.slack.title}: ${v.slack.help}`]:[]),`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,...rolloverLines,git,prLine,`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / 最終結果: ${slackLine(data.lastSlack)}`,`朝のまとめ: ${c.slack?.summaryTime??'なし'}`,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
+ const rec=data.recovery??{};
+ const skipLines=[`見送りの内訳（新しい順・最大8件）: ${(rec.skipLog??[]).slice(0,8).map(x=>`${time(x.at)} ${x.cause}${x.alertText?`「${x.alertText.slice(0,40)}」`:''}`).join(' / ')||'なし'}`,rec.streak?`同じ原因の見送り: ${rec.streak.cause} が${rec.streak.count}回続いています（${time(rec.streak.since)}から。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)}）`:''].filter(Boolean);
+ return ['Figma継続送信の結果',`案件: ${label(c)} #${number}`,...(v.slack?[`⚠ ${v.slack.title}: ${v.slack.help}`]:[]),`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,...skipLines,...rolloverLines,git,prLine,`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / 最終結果: ${slackLine(data.lastSlack)}`,`朝のまとめ: ${c.slack?.summaryTime??'なし'}`,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
 }
 const prefix=c=>`【Figma継続送信】${label(c)}`;
 export function stopNotice(data,reason){
@@ -90,4 +104,11 @@ export function rolloverNotice(c,txn,newUrl,closed){
 }
 export function rolloverHumanNotice(c,txn,cause){
  return [prefix(c),`引継ぎ #${txn.number} の投稿を確認できませんでした（${cause??'不明'}）。`,'再送はしていません。設定画面の「新チャットへの引継ぎ」で確認してください。',`前: ${txn.fromUrl}`,txn.newUrl?`移行先候補: ${txn.newUrl}`:''].filter(Boolean).join('\n');
+}
+export function skipNotice(c,cause,entry,streak,episode){
+ const m=messages[cause];
+ return [prefix(c),`送信を見送っています: ${m?m[0]:cause}`,`原因: ${cause}${entry.alertText?`「${entry.alertText}」`:''}`,`同じ原因が${streak.count}回 / ${time(episode.since)}から投稿できていません`,'定期送信は止めていません。直らない場合は対象チャットを確認してください。'].join('\n');
+}
+export function stallNotice(c,since){
+ return [prefix(c),`ChatGPTの生成が ${time(since)} から1時間以上続いています。`,'拡張は送らずに見送り続けています（定期送信は止めていません）。返答が止まっている場合は対象チャットを確認してください。'].join('\n');
 }

@@ -3,16 +3,17 @@ import {describe,report,time} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 const send=msg=>chrome.runtime.sendMessage(msg);
 let data={},busy=false;
-const UI_BUILD='0.5.0';
+const UI_BUILD='0.6.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
   projectName:el('project-name').value.trim(),
   github:repo?{repo,branch:el('gh-branch').value.trim()||'so',stopOnPr:pr?Number(pr):null}:null,
+  asap:el('asap').checked,recovery:{stopDeadStream:el('stop-dead').checked},
   rollover:{auto:el('rollover-auto').checked,closeOldTab:el('rollover-close').checked,initialPrompt:el('initial-prompt').value},
   slack:user||el('slack-enabled').checked?{enabled:el('slack-enabled').checked,userId:user,summaryTime:el('summary-time').value||null}:null};
 };
-const SETTINGS_IDS=['rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
+const SETTINGS_IDS=['asap','stop-dead','rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
 function controls(){
  const pending=!!data.state?.pending,enabled=!!data.state?.enabled,owner=el('owner').checked;
  const stale=data.workerBuild!==UI_BUILD;
@@ -36,7 +37,7 @@ function controls(){
  for(const b of document.querySelectorAll('.preset')){b.disabled=busy||pending||enabled;b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===Number(el('interval').value)));}
  el('prompt-count').textContent=`${el('prompt').value.length.toLocaleString('ja-JP')} / ${PROMPT_MAX.toLocaleString('ja-JP')}字`;
  el('send-help').textContent=stale?'拡張の内部処理が旧版です。Chromeの拡張機能管理で本拡張の再読み込みを押し、その後この画面を再読み込みしてください。':pending?'前回の送信結果が未確定です。再送しないでください。':enabled?'設定変更や単発送信の前に定期送信を停止してください。':!owner?'送信には上の確認が必要です。チェック後は送信ボタンが使えます。':'送信ボタンは、画面の設定を保存してから実行します。';
- el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover??{auto:false,closeOldTab:true,initialPrompt:DEFAULT_INITIAL_PROMPT})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
+ el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||draft().asap!==!!data.config?.asap||draft().recovery.stopDeadStream!==(data.config?.recovery?.stopDeadStream!==false)||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover??{auto:false,closeOldTab:true,initialPrompt:DEFAULT_INITIAL_PROMPT})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
 }
 function render(){
  const v=describe(data);
@@ -66,7 +67,7 @@ async function saveDraft(){
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
 }
 el('initial-prompt').value=DEFAULT_INITIAL_PROMPT;
-try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('project-name').value=data.config.projectName??'';el('slack-enabled').checked=!!data.config.slack?.enabled;el('slack-user').value=data.config.slack?.userId??'';el('summary-time').value=data.config.slack?.summaryTime??'';el('gh-repo').value=data.config.github?.repo??'';el('gh-branch').value=data.config.github?.branch??'';el('gh-pr').value=data.config.github?.stopOnPr??'';el('rollover-auto').checked=!!data.config.rollover?.auto;el('rollover-close').checked=data.config.rollover?.closeOldTab!==false;el('initial-prompt').value=data.config.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
+try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('project-name').value=data.config.projectName??'';el('slack-enabled').checked=!!data.config.slack?.enabled;el('slack-user').value=data.config.slack?.userId??'';el('summary-time').value=data.config.slack?.summaryTime??'';el('gh-repo').value=data.config.github?.repo??'';el('gh-branch').value=data.config.github?.branch??'';el('gh-pr').value=data.config.github?.stopOnPr??'';el('rollover-auto').checked=!!data.config.rollover?.auto;el('asap').checked=!!data.config.asap;el('stop-dead').checked=data.config.recovery?.stopDeadStream!==false;el('rollover-close').checked=data.config.rollover?.closeOldTab!==false;el('initial-prompt').value=data.config.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
 for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
 for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};

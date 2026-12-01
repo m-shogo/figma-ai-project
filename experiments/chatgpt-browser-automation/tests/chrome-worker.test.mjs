@@ -3,14 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CONNECTOR,initialState,validateConfig,normalizeText,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
-import {report} from '../modern/chrome/presentation.mjs';
+import {report,describe} from '../modern/chrome/presentation.mjs';
 const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-000000000000',connector:CONNECTOR,prompt:'慎重に進んで',intervalMinutes:60,owner:'this-mac',exclusiveOwnerConfirmed:true};
-async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[]}={}){
+async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false}}={}){
   const db={config:{...structuredClone(config),...structuredClone(configPatch)},state:structuredClone(state),...structuredClone(stored)};
   let listener,alarmListener,alarm=alarmPresent?{when:Date.now()+3600000}:null,calls=0,verifies=0,ready,release;
   const alarms={};let nextTab=100;
   const tabs=[{id:1,url:db.config.url,status:'complete'},...structuredClone(extraTabs)];
-  const removed=[],created=[],initialCalls=[],verifyCalls=[];
+  const removed=[],created=[],initialCalls=[],verifyCalls=[],reloads=[],modes=[];let probes=0,verifyPostedArgs=[];
   const entered=new Promise(resolve=>ready=resolve);
   const hold=new Promise(resolve=>release=resolve);
   globalThis.chrome={
@@ -22,11 +22,16 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       create:async({url})=>{const t={id:nextTab++,url,status:'complete'};tabs.push(t);created.push(url);return structuredClone(t);},
       get:async id=>{const t=tabs.find(x=>x.id===id);if(!t)throw Error('No tab');return structuredClone(t);},
       update:async(id,{url})=>{const t=tabs.find(x=>x.id===id);t.url=url;return structuredClone(t);},
+      reload:async id=>{reloads.push(id);},
       remove:async id=>{const i=tabs.findIndex(x=>x.id===id);if(i>=0)tabs.splice(i,1);removed.push(id);}},
     alarms:{get:async(n='figma-continuation')=>n==='figma-continuation'?alarm:alarms[n]??undefined,clear:async(n='figma-continuation')=>{if(n==='figma-continuation')alarm=null;else delete alarms[n];},create:async(n,a)=>{if(n==='figma-continuation')alarm=a;else alarms[n]=a;},onAlarm:{addListener(fn){alarmListener=fn;}}},
     scripting:{executeScript:async ({args})=>{
-      if(args[0].mode==='probe')return [{result:{event:probe}}];
-      if(args[0].mode==='verify-posted'){verifies++;return [{result:verify}];}
+      modes.push(args[0].mode);
+      if(args[0].mode==='probe'){probes++;const p=typeof probe==='function'?probe(probes):probe;return [{result:typeof p==='string'?{event:p}:p}];}
+      if(args[0].mode==='draft-state')return [{result:draftState}];
+      if(args[0].mode==='clear-own-draft')return [{result:{event:'CLEARED_OWN_DRAFT'}}];
+      if(args[0].mode==='stop-generation')return [{result:{event:'STOP_CLICKED'}}];
+      if(args[0].mode==='verify-posted'){verifies++;verifyPostedArgs.push(args[0]);return [{result:typeof verify==='function'?verify(verifies):verify}];}
       if(args[0].mode==='verify-initial'){verifyCalls.push(args[0]);return [{result:verifyInitial(verifyCalls.length)}];}
       if(args[0].mode==='send-initial'){initialCalls.push(args[0]);assert.equal(db.state.pending,args[0].attempt,'rollover intent persisted before UI');const r=initial(args[0]);if(r.clickAttempted&&r.newUrl){const t=tabs.find(x=>x.url.endsWith('/project'));if(t)t.url=r.newUrl;}return [{result:r}];}
       calls++;assert.ok(db.state.pending,'intent must be persisted before any UI send');
@@ -40,7 +45,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   const message=msg=>new Promise(resolve=>listener(msg,{id:'test',url:'chrome-extension://test/popup.html',tab:{id:2}},resolve));
   await message({action:'status'}); // Wait for startup recovery.
   const fireAlarm=async(name='figma-continuation')=>{alarmListener({name});await message({action:'status'});};
-  return {db,net,message,fireAlarm,tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
+  return {db,net,message,fireAlarm,reloads,modes,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
 // In-memory Slack / GitHub. Records every request; never touches the network.
 function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
@@ -107,7 +112,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.5.0');
+ assert.equal(result.workerBuild,'0.6.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -360,4 +365,102 @@ test('a target tab with a landing query is the same chat',async()=>{
  const h=await harness({configPatch:{url:OLD_URL}});
  h.tabs[0].url=OLD_URL+'?model=gpt';
  assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
+});
+
+const running=(extra={})=>({...initialState(),enabled:true,nextDue:Date.now()-1000,reason:'SCHEDULED',...extra});
+test('scheduled runs skip transient page errors after one reload per stage and keep the schedule',async()=>{
+ const h=await harness({state:running(),probe:{event:'TRANSIENT_PAGE_ERROR',alertText:'Message delivery timed out'}});
+ await h.fireAlarm();
+ assert.equal(h.reloads.length,1);assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,'TRANSIENT_PAGE_ERROR');
+ assert.equal(h.db.recovery.skipLog[0].alertText,'Message delivery timed out');assert.equal(h.calls,0);assert.ok(h.alarm);
+ h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();
+ assert.equal(h.reloads.length,1,'same wording is not reloaded again');
+ h.db.state.nextDue=Date.now()-1000;
+});
+test('a reload that clears the error sends in the same slot',async()=>{
+ const h=await harness({state:running(),probe:n=>n===1?{event:'TRANSIENT_PAGE_ERROR',alertText:'Something went wrong'}:'IDLE_EMPTY'});
+ await h.fireAlarm();
+ assert.equal(h.reloads.length,1);assert.equal(h.calls,1);assert.equal(h.db.state.sent,1);assert.equal(h.db.state.enabled,true);
+});
+test('a person\'s draft is never reloaded away and stops the schedule',async()=>{
+ const h=await harness({state:running(),probe:{event:'ALERT_OR_DIALOG',alertText:'?'},draftState:{event:'DRAFT_STATE',composer:true,empty:false,ownDraft:false}});
+ await h.fireAlarm();assert.equal(h.reloads.length,0,'no reload over a foreign draft');assert.equal(h.db.state.enabled,true);
+ const p=await harness({state:running(),probe:{event:'DRAFT_EXISTS',ownDraft:false}});
+ await p.fireAlarm();assert.equal(p.db.state.enabled,false);assert.equal(p.db.state.reason,'DRAFT_EXISTS');
+});
+test('the extension clears only its own leftover draft and sends in the same slot',async()=>{
+ const h=await harness({state:running(),probe:n=>n===1?{event:'DRAFT_EXISTS',ownDraft:true}:'IDLE_EMPTY'});
+ await h.fireAlarm();
+ assert.ok(h.modes.includes('clear-own-draft'));assert.equal(h.calls,1);assert.equal(h.db.state.sent,1);assert.equal(h.db.lastClearedDraft.event,'CLEARED_OWN_DRAFT');
+});
+test('pre-click failures never stop a schedule; the third reloads and retries in the same slot',async()=>{
+ let n=0;
+ const h=await harness({state:running(),outcome:'HOLD_PLACEHOLDER'});
+ // Replace send behaviour: first three sends fail before the click, then succeed.
+ const exec=globalThis.chrome.scripting.executeScript;
+ globalThis.chrome.scripting.executeScript=async a=>{if(a.args[0].mode==='send'){n++;return [{result:n<=3?{event:'UI_TIMEOUT',phase:'SELECT_FIGMA',clickAttempted:false}:{event:'CONFIRMED',clickAttempted:true,turnKey:'k'+n}}];}return exec(a);};
+ await h.fireAlarm();
+ assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.pending,null);assert.equal(h.db.state.reason,'PRE_SEND_FAILED');
+ assert.ok(h.db.state.nextDue-Date.now()<=2*60000+1000,'retry soon, not a full interval');
+ h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();assert.equal(h.db.recovery.preSendFails,2);
+ h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();
+ assert.equal(h.reloads.length,1);assert.equal(n,4);assert.equal(h.db.state.sent,1);assert.equal(h.db.state.reason,'CONFIRMED');
+ assert.equal(h.db.recovery.preSendFails,undefined,'success resets the counter');
+});
+test('an uncertain click keeps the schedule and is confirmed by the extension without resending',async()=>{
+ const h=await harness({state:running(),outcome:{event:'RESULT_UNKNOWN',cause:'UI_TIMEOUT',clickAttempted:true,phase:'VERIFY_RECEIPT'},stored:{lastSent:{turnKey:'old-key',confirmedAt:1}},verify:n=>n===1?{event:'POSTED_NOT_FOUND'}:{event:'POSTED_VERIFIED',turnKey:'new-key'}});
+ await h.fireAlarm();
+ assert.equal(h.db.state.enabled,true);assert.ok(h.db.state.pending);assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.ok(h.alarm);
+ assert.equal(describe(h.db).code,'RESULT_UNKNOWN_AUTO');
+ await h.fireAlarm();assert.equal(h.db.recovery.unknownVerify.tries,1);assert.equal(h.verifyPostedArgs[0].excludeKey,'old-key');
+ await h.fireAlarm();
+ assert.equal(h.db.state.pending,null);assert.equal(h.db.state.sent,1);assert.equal(h.db.lastSent.receipt,'EXTENSION_VERIFIED');assert.equal(h.db.state.enabled,true);
+ assert.equal(h.calls,1,'never resent');
+});
+test('three failed automatic checks hand the uncertain send to a person',async()=>{
+ const h=await harness({state:running(),outcome:{event:'RESULT_UNKNOWN',cause:'UI_TIMEOUT',clickAttempted:true,phase:'VERIFY_RECEIPT'},verify:{event:'POSTED_NOT_FOUND'}});
+ await h.fireAlarm();for(let i=0;i<3;i++)await h.fireAlarm();
+ assert.equal(h.db.state.enabled,false);assert.ok(h.db.state.pending);assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');assert.equal(h.calls,1);
+});
+test('a worker restart during an automatic check keeps the schedule',async()=>{
+ const h=await harness({state:{...running(),pending:'p',reason:'RESULT_UNKNOWN_AUTO'},alarmPresent:false});
+ assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.ok(h.alarm);
+});
+test('a missing tab is reopened once in the background; duplicate tabs are skipped and reported at once',async()=>{
+ const h=await harness({state:running(),configPatch:notifyConfig,stored:{slackToken:TOKEN}});
+ h.tabs.splice(0,1);
+ await h.fireAlarm();
+ assert.deepEqual(h.created,[config.url]);assert.equal(h.db.state.sent,1);
+ const d=await harness({state:running(),configPatch:notifyConfig,stored:{slackToken:TOKEN},extraTabs:[{id:2,url:config.url,status:'complete'}]});
+ await d.fireAlarm();
+ assert.equal(d.db.state.enabled,true);assert.equal(d.db.state.reason,'MULTIPLE_TARGET_TABS');assert.equal(d.net.posts().length,1,'unknown or tab causes are reported immediately');
+ d.db.state.nextDue=Date.now()-1000;await d.fireAlarm();assert.equal(d.net.posts().length,1,'once per episode');
+});
+test('known causes are reported only after an hour and then every two hours; busy uses short polls in asap mode',async()=>{
+ const h=await harness({state:running(),configPatch:{...notifyConfig,asap:true},stored:{slackToken:TOKEN},probe:{event:'BUSY',assistantLength:10}});
+ await h.fireAlarm();
+ assert.equal(h.net.posts().length,0);assert.ok(h.db.state.nextDue-Date.now()<=2*60000+1000);
+ h.db.recovery.episode.since=Date.now()-2*3600000;h.db.recovery.busySince=Date.now()-2*3600000;h.db.state.nextDue=Date.now()-1000;
+ await h.fireAlarm();
+ assert.equal(h.net.posts().length,2,'stall notice and skip notice');assert.match(h.net.posts()[0],/1時間以上/);
+});
+test('a dead stream is reloaded once, then stopped, and the slot continues to the send',async()=>{
+ const old=Date.now()-31*60000;
+ const h=await harness({state:running(),stored:{recovery:{stream:{len:50,changedAt:old,reloaded:false,stopped:false},busySince:old}},probe:n=>n<=3?{event:'BUSY',assistantLength:50}:'IDLE_EMPTY'});
+ await h.fireAlarm();assert.equal(h.reloads.length,1);assert.equal(h.db.state.sent,0);
+ h.db.state.nextDue=Date.now()-1000;
+ await h.fireAlarm();
+ assert.ok(h.modes.includes('stop-generation'));assert.equal(h.db.state.sent,1);
+ const off=await harness({state:running(),configPatch:{recovery:{stopDeadStream:false}},stored:{recovery:{stream:{len:50,changedAt:old},busySince:old}},probe:{event:'BUSY',assistantLength:50}});
+ await off.fireAlarm();assert.equal(off.reloads.length,0);assert.ok(!off.modes.includes('stop-generation'));
+});
+test('login and usage limits still stop the schedule',async()=>{
+ for(const p of ['AUTH_REQUIRED','LIMIT']){const h=await harness({state:running(),probe:p});await h.fireAlarm();assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.reason,p);}
+});
+test('start looks soon when the last post is old but never before the saved deadline',async()=>{
+ const h=await harness({stored:{lastSent:{confirmedAt:Date.now()-3*3600000}}});
+ await h.message({action:'start'});assert.ok(h.alarm.when<=Date.now()+61000,'look right away');
+ const d=Date.now()+30*60000;
+ const k=await harness({state:{...initialState(),nextDue:d},stored:{lastSent:{confirmedAt:Date.now()-3*3600000}}});
+ await k.message({action:'start'});assert.equal(k.alarm.when,d);
 });

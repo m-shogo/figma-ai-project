@@ -1,11 +1,19 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey}) {
   // Rollover modes run on the project page (/g/<id>/project), whose composer is
   // labelled "New chat in …". Normal sends only accept "Ask ChatGPT".
   const initial = mode === 'send-initial' || mode === 'verify-initial';
-  const fail = reason => ({event:reason,phase:'PREFLIGHT',clickAttempted:false});
+  const fail = (reason, extra = {}) => ({event:reason,phase:'PREFLIGHT',clickAttempted:false,...detail(),...extra});
+  // Diagnostics only: the visible alert wording (capped) and the length of the
+  // last reply, used to tell a live stream from a dead one. No reply text kept.
+  const detail = () => {
+    const alert = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible).map(el => norm(el.textContent)).find(Boolean);
+    const replies = document.querySelectorAll('[data-message-author-role="assistant"]');
+    const last = replies[replies.length-1];
+    return {alertText: alert ? alert.slice(0,200) : null, assistantLength: last ? (last.textContent || '').length : null};
+  };
   const visible = el => !!el && el.getClientRects().length > 0;
   const controls = () => [...document.querySelectorAll('button')].filter(visible);
   // Paragraphs become <p> elements; textContent would join them without a gap.
@@ -58,6 +66,8 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath}) {
     const alerts = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible);
     if (alerts.some(el => /limit|上限|too many|try again later/i.test(el.textContent))) return 'LIMIT';
     if (!initial && conversationFull()) return 'CONVERSATION_FULL';
+    // Observed transient wording: a reload usually clears it.
+    if (alerts.some(el => /message delivery timed out|something went wrong|connection (was )?interrupted|network error|an error occurred|hmm\.\.\.something seems to have gone wrong/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.length) return 'ALERT_OR_DIALOG';
     return composer() ? null : 'UI_UNRECOGNIZED';
   };
@@ -77,13 +87,49 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath}) {
     if (issue) return fail(issue);
     const turns = userTurns();
     const last = turns[turns.length-1];
-    if (!last || !last.key || !matchesPayload(last) || rendered(composer())) return {event:'POSTED_NOT_FOUND',phase:'VERIFY_POSTED',clickAttempted:false};
+    // excludeKey: the previous confirmed post. An automatic check must find a
+    // different turn than the one we already counted.
+    if (!last || !last.key || last.key === excludeKey || !matchesPayload(last) || rendered(composer())) return {event:'POSTED_NOT_FOUND',phase:'VERIFY_POSTED',clickAttempted:false};
     return {event:'POSTED_VERIFIED',phase:'VERIFY_POSTED',clickAttempted:false,turnKey:last.key};
+  }
+  // Our own leftover draft: a prefix of exactly what we send, or the mention
+  // chip restored as plain text. Anything else belongs to a person.
+  // (A Figma chip may carry a logo <img>; that is not an attachment.)
+  function draftInfo(box) {
+    const draft = rendered(box);
+    const mentionOk = [...box.querySelectorAll('[app-mention-path]')].every(m => m.getAttribute('app-mention-path') === connector);
+    const foreignImage = [...box.querySelectorAll('img')].some(img => !img.closest('[app-mention-path]'));
+    return {draft, foreignImage, ownDraft: !!draft && !foreignImage && mentionOk && expected.startsWith(draft.replace(/^@/,''))};
+  }
+  if (mode === 'draft-state') {
+    // Read before any reload: a reload would discard whatever is typed.
+    const box = composer();
+    if (!box) return {event:'DRAFT_STATE', composer:false, empty:false, ownDraft:false};
+    const info = draftInfo(box);
+    const empty = !info.draft && !box.querySelector('[app-mention-path]') && !info.foreignImage;
+    return {event:'DRAFT_STATE', composer:true, empty, ownDraft:info.ownDraft};
+  }
+  if (mode === 'stop-generation') {
+    // Only for a stream that has not grown for a long time and survived a reload.
+    const stopButton = button('Stop');
+    if (!stopButton) return {event:'NOT_GENERATING'};
+    stopButton.click();
+    return {event:'STOP_CLICKED'};
   }
   const issue = check();
   if (issue) return fail(issue);
   const input = composer();
-  if (rendered(input) || input.querySelector('[app-mention-path],img')) return fail('DRAFT_EXISTS');
+  const {draft, foreignImage, ownDraft} = draftInfo(input);
+  if (draft || input.querySelector('[app-mention-path]') || foreignImage) {
+    if (mode !== 'clear-own-draft') return fail('DRAFT_EXISTS', {ownDraft});
+    if (!ownDraft) return fail('DRAFT_NOT_OWN', {ownDraft});
+    input.focus();
+    const range = document.createRange(); range.selectNodeContents(input);
+    const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+    document.execCommand('delete');
+    return rendered(input) || input.querySelector('[app-mention-path]') ? fail('DRAFT_NOT_CLEARED', {ownDraft}) : {event:'CLEARED_OWN_DRAFT'};
+  }
+  if (mode === 'clear-own-draft') return {event:'IDLE_EMPTY'};
   // Unknown attachment controls are not guessed away. The composer must contain
   // no attachment remove buttons before we touch it.
   const region = input.closest('fieldset');

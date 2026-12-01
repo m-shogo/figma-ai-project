@@ -9,6 +9,8 @@
 <label for="prompt">本文（複数行可・2万字まで）</label><textarea id="prompt" rows="8" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
 <label for="url">送信先チャット</label><input id="url" type="url" placeholder="https://chatgpt.com/g/…/c/…" autocomplete="off"><p class="hint">このURLのチャットだけに送ります。対象タブをChromeで開いておいてください。</p>
 <label for="interval">送信間隔（分）</label><div class="presets" role="group" aria-label="送信間隔のプリセット"><button type="button" class="text-button preset" data-minutes="10">10分</button><button type="button" class="text-button preset" data-minutes="30">30分</button><button type="button" class="text-button preset" data-minutes="60">60分</button></div><input id="interval" type="number" min="10" max="60" value="60"><p class="hint">10〜60分。生成中の回は見送り、次の間隔で確かめます。</p>
+<label class="confirmation"><input id="asap" type="checkbox"><span>空いたらすぐ送る（生成中なら2分ごとに確かめ、終わっていて間隔を過ぎていれば送る。間隔は「最短」の意味になります）</span></label>
+<label class="confirmation"><input id="stop-dead" type="checkbox" checked><span>固まった返答を止める（30分まったく伸びず、再読み込みでも直らないときだけ、チャットの停止ボタンを押してから送る）</span></label>
 <label class="confirmation"><input id="owner" type="checkbox"><span>別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました</span></label>
 <p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
 <div class="actions"><button id="once" class="primary" type="button" disabled>この内容を保存して送信</button><button id="probe" type="button">保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div></section>

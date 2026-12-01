@@ -29,6 +29,8 @@ export function validateConfig(c) {
     if ('token' in s || typeof s.enabled !== 'boolean' || typeof s.userId !== 'string' || !/^[UW][A-Z0-9]{6,20}$/.test(s.userId) ||
       !(s.summaryTime === null || typeof s.summaryTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.summaryTime))) throw Error('SLACK_INVALID');
   }
+  if (c.asap !== undefined && typeof c.asap !== 'boolean') throw Error('CONFIG_INVALID');
+  if (c.recovery != null && typeof c.recovery.stopDeadStream !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.rollover != null) {
     const r = c.rollover;
     if (typeof r.auto !== 'boolean' || typeof r.closeOldTab !== 'boolean' || typeof r.initialPrompt !== 'string' || r.initialPrompt.length > PROMPT_MAX) throw Error('ROLLOVER_INVALID');
