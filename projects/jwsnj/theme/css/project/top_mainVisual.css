@@ -32,6 +32,11 @@
       height: 100%;
       object-fit: cover;
       object-position: center bottom;
+      &.is-still-bus {
+        /* PC114:35/SP279:2176: source1280×960, crop fraction .4313725233,
+           top .2193818539. CSS offset = top / (1 - crop fraction). */
+        object-position: center 38.5809%;
+      }
     }
   }
   .jwsnj_topMv_grid.is-complete {

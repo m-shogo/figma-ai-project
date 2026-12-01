@@ -110,7 +110,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      const b=control.getBoundingClientRect();
      const hit=b.width&&b.height?document.elementFromPoint(b.x+b.width/2,b.y+b.height/2):null;
      return {photo:rect(photo),badge:rect(badge),button:rect(control),after:rect(document.querySelector('#mv-after')),hit:hit===control||control.contains(hit),
-       desktop:matchMedia('(min-width: 67.5rem)').matches,visiblePhotos:[...el.querySelectorAll('.jwsnj_topMv_grid:not([aria-hidden]) img')].filter(img=>img.getClientRects().length).map(img=>({loaded:img.naturalWidth>0,file:new URL(img.currentSrc).pathname.split('/').pop()})),fits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1};
+       desktop:matchMedia('(min-width: 67.5rem)').matches,visiblePhotos:[...el.querySelectorAll('.jwsnj_topMv_grid:not([aria-hidden]) img')].filter(img=>img.getClientRects().length).map(img=>({loaded:img.naturalWidth>0,file:new URL(img.currentSrc).pathname.split('/').pop(),position:getComputedStyle(img).objectPosition,source:[img.naturalWidth,img.naturalHeight]})),fits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1};
    });
    for(const width of [320,375,767,768,1079,1080,1380]){
      await mvPage.setViewportSize({width,height:900});
@@ -123,6 +123,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      assert.ok(near(rest.badge.width,rest.desktop?180:140)&&near(rest.badge.height,rest.badge.width),JSON.stringify(rest));
      assert.ok(near(rest.photo.right-rest.badge.right,rest.desktop?48:20)&&near(rest.badge.bottom-rest.photo.bottom,rest.desktop?14:11),JSON.stringify(rest));
      assert.ok(rest.fits&&rest.after.y>=rest.badge.bottom-1&&rest.visiblePhotos.length===(rest.desktop?6:4)&&rest.visiblePhotos.every(x=>x.loaded),JSON.stringify(rest));
+     const bus=rest.visiblePhotos.filter(x=>x.file==='img_mv-06.webp');
+     assert.equal(bus.length,1);
+     assert.deepEqual(bus[0].source,[1280,960]);
+     assert.ok(Math.abs(parseFloat(bus[0].position.split(' ')[1])-38.5809)<0.02,JSON.stringify(bus));
+     assert.ok(rest.visiblePhotos.filter(x=>x.file!=='img_mv-06.webp').every(x=>x.position==='50% 100%'),JSON.stringify(rest.visiblePhotos));
+     if(width===375||width===1380){
+       await mv.locator('.jwsnj_topMv_item:nth-child(6)').screenshot({path:out+'/mv-bus-crop-'+name+'-'+width+'.png'});
+     }
      await mvPage.emulateMedia({reducedMotion:'no-preference'});
      await mvPage.waitForFunction(()=>!document.querySelector('.jwsnj_topMv_toggle').hidden&&document.querySelector('.jwsnj_topMv').classList.contains('is-swiper-ready'));
      await toggle.scrollIntoViewIfNeeded();

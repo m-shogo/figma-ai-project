@@ -54,8 +54,11 @@ if (!$mv_items && $mv_field_empty) {
   ];
   foreach ($mv_stills as $index => [$file, $sp_file]) {
     $number = $index + 1;
+    // Only this known saved photo has the Figma-specific crop. CMS images keep
+    // their normal rendering even when they occupy the sixth slot.
+    $still_class = $number === 6 ? ' is-still-bus' : '';
     $mv_items[] = [
-      'image' => '<img class="jwsnj_topMv_image" src="' . esc_url(get_theme_file_uri('images/top/' . $file)) . '" alt="" decoding="async" fetchpriority="' . ($number === 1 ? 'high' : 'auto') . '" sizes="100vw">',
+      'image' => '<img class="jwsnj_topMv_image' . $still_class . '" src="' . esc_url(get_theme_file_uri('images/top/' . $file)) . '" alt="" decoding="async" fetchpriority="' . ($number === 1 ? 'high' : 'auto') . '" sizes="100vw">',
       'sp_srcset' => $sp_file === '' ? '' : get_theme_file_uri('images/top/' . $sp_file),
     ];
   }
