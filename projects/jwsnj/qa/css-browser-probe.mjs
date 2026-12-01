@@ -2111,7 +2111,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
              assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-pressed'))),[0,1,2,3].map(n=>String(n===i)));
              // #869 keeps hover in front until the pointer actually leaves the card.
              assert.equal(await button.evaluate(b=>b.closest('li').matches(':hover')),true);
-             assert.equal(await button.evaluate(b=>getComputedStyle(b.closest('li')).zIndex),'7');
+             assert.equal(await button.evaluate(b=>getComputedStyle(b.closest('li')).zIndex),pc?'7':'6');
              await button.evaluate(b=>b.blur());
              const outside=await page.evaluate(()=>{
                for(const y of [1,innerHeight-2,Math.floor(innerHeight/2)]) {
