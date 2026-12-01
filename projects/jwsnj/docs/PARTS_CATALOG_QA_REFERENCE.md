@@ -214,3 +214,37 @@ Human: 明日Cursorで作業する。Chat側は独立して実装・検証でき
 - Fresh official design-to-code session 573d2249-0f3b-4946-a1ff-0573f32ed5ca inspected PC339:23/SP433:2015 metadata, shared Slider PC344:1139/SP442:3073 high-fidelity context and images. Slider visible contract: PC centered 660px within960, image660×439, SP335×223, approximately3:2 cover crop, 10px radius both, caption centered at 20px gap, PC14px/1.5/SP12px/1.6, medium Zen Kaku Gothic New and 5% tracking. Actual editor-controlled media, no exact source image substitution. Figma has no visible controls, transition timing, multi-image configuration or editor authoring contract; this does not establish NONE. Existing Swiper policy is confirmed; do not invent autoplay, loop, navigation or new CMS fields. Media-text caption authoring and Small Navigation independent visual remain separate.
 - Latest Human direction: progress as much as possible; prioritize substantive independently READY work, not endless small QA. Existing #523 comment7236856796 already permits transition to approved TOP scopes after shared component geometry/function checks; do not require all physical-device/ACF checks before any independent TOP work. Existing approved TOP Notice/News/Instagram/About/Applicants/Catchphrase fixture checks have evidence in earlier entries. Review only measured unresolved issues, not reimplement completed sections.
 - Remaining actual blockers: #664 old ACF/Course paths and owner (do not merge wholesale), #785 native tabs installed-version gate, #524 official artwork/background exact mapping and licensed banner, #523 real CMS/physical devices/official font and MV write-refusal (comment7237366931; use authorized execution route only, no retry/bypass), shared Slider controls/CMS, Small Navigation visual and native media-text caption authoring. Follow prior 12/1 Cursor table P0/P1/P2; drop already accepted #855/#856 tests and #850 conflict resolution from remaining work. #523/#524 stay OPEN; 534:1706 and schedules unchanged. Next READY: verify existing authorized TOP/parts evidence and fix only material independent differences, or authorized local owner work when available. No full-site PASS, production data, schema, owner or schedule changes.
+
+
+## 2026-12-01 — Cursor実行用入口（最新の残件のみ）
+Human「進めて / Cursorへの引継ぎはもう十分？」。既存CUR-01〜09（DEFERRED_RUNTIME_QA.md）と#523/#524を継続利用。以下は実行順の索引であり、新規仕様・新規ownerの承認ではない。観測base 177b79c9a8513e5059a9babe26f1b41a847ca171。実行時の最新soとHuman承認が優先。各行は対象ファイルのclaimを明示してから着手し、並行PRの変更を上書きしない。
+
+### 最初の操作
+```powershell
+git status --short --branch
+git fetch origin so
+git log -1 origin/so
+.\wp.ps1 status jwsnj
+.\wp.ps1 up jwsnj
+.\wp.ps1 snapshot jwsnj
+```
+repo直下、Docker Desktop起動済みのWindowsを想定。dirty treeや別ownerがあれば同期方法を確認し、cleanなら既存soをfast-forwardしてから作業branchを作成。reset/force/down -vは禁止。snapshotはローカルDB・uploads・pluginsのGit外保存（projects/jwsnj/.local/snapshots/）。未初期化DBなら既存runtime手順に従い起動/初期化を分離。実行結果は未取得。この作業でMacの環境やファイルが復旧済みとは仮定しない。
+- 実行環境: README.md、runtime/wordpress/README.md、runtime.env（wp-jwsnj / 28000 / jwsnj）、wp.ps1。WP CLIは既存compose/環境変数を確認して対象projectを明示し、core version、plugin list、theme list、option get show_on_front/page_on_front/page_for_posts、menu list、post109の存在、登録block/ACF fieldを読み取り。ライセンス、DB、snapshotをGitに入れない。
+- 最新実機のWP/PHP/ACF Pro/Formidable Pro/Flexible Tableのバージョンとログイン・HOME・posts page・既存/parts/を確認。11/27のID5/6/109、版やメニュー割当は過去証拠であり現時点の固定値ではない。
+
+### 実行順・変更候補と受入
+| 順番 / ID | 対象ファイル（projects/jwsnj/相対） | 終了条件 |
+|---|---|---|
+| 1 CUR-01 | runtime.env、既存runtime、DB snapshot | 上記実環境記録、既存データ保護、HTTP200・管理画面・エラー記録。 |
+| 2 CUR-04/08 | theme/acf/blocks/{navigationLarge,navigationSmall,inPageLink,customPostList}.php、既存acf/json、qa/prepare-navigation-blocks-qa.php | 既存/parts/のコピー・非公開下書きで実Proの追加/編集/保存/再読込/削除。generatorはローカル、明示JWSNJ_PARTS_QA_DISPOSABLE=1、実画像attachment ID2つを引数にしたWP CLI eval-file /project/qa/prepare-navigation-blocks-qa.php <id1> <id2>。出力はコードエディターへ貼付、直接DB上書きなし。長文、空画像/URL、外部リンク、native block invalid0、PC/SPの実canvasとfrontを照合。 |
+| 3 CUR-03 | theme/inc/menu.php、template-parts/_header.php/_footer.php、既存Walker | global-nav/sp-nav/sub-nav/footer-navの割当を実DBで確認。sidebar-nav/dropdown-navは既存用途を尊重。登録済み階層/親子・hover/tap/focus/close、長文、未リンク、実学校情報の承認確認。データ未確定なら隔離QAに限る。 |
+| 4 CUR-07 | #524、docs/DESIGN_FOUNDATION.md、src/images・theme/images | #524のnode/hash指定の残公式素材のみ。保存済み5SVG再取得不要。利用許諾済み原本、元寸法、hash、src/theme、callsite・実画像。透かしバナーは原本待ち。 |
+| 5 CUR-02/05 | theme/acf/json/group_jwsnj_top_course.json、template-parts/_top-course.php/_top-course-view.php、既存top_course.css、group_top_slider.json/group_top_notice.json/group_top_banner.json、_top-mv-grid.php/_top-notice.php/_top-banner.php | 既存adapterと5承認fieldを利用、0/1/複数/並替/空画像/空リンク/外部リンク。#664旧PRの丸ごとmerge禁止、ownerとwrite path調整。MV実WPの許可済みローカル経路でSwiperループ/継ぎ目/resize/pause/reduced-motion。About既存viewを利用、未承認CMS fieldは追加しない。TOP全セクション/隣接境界を実データまたは非公開QAで確認。 |
+| 6 CUR-06 | qa/formidable-browser-qa.mjs、theme/inc/form.php、既存Formidable設定 | 無料版隔離CIを再構築しない。正式定義/Proライセンス/通知先のHuman確認後、必須、エラー、確認、郵便、条件、添付、完了。無断メール/本番登録なし。 |
+| 7 CUR-08/09 | #785、既存editor・CSS/JS、IMPLEMENTATION_CHECKLIST.md | core/tabs登録版を実測。未登録なら依存更新の承認待ち。実端末iPhone Safari/Android Chrome/PC主要ブラウザ、正式フォント/FA Brands、画像、キーボード・タップ・開閉・hover、長文、横溢れ、PC/SP/中間幅、Console/404、TOP全体。71項目は関連項目をPASS/FAIL/DEFERREDで記録し、CIだけで全項目合格としない。 |
+
+### 今は触らない / 再作業しない
+- #858 Chat作業中: theme/css/project/top_news.css、qa/form-render-shortcode.php、qa/top-news-browser-qa.mjs。head18d577afecad3840f7143d6d093ee4cbc4138fa6、最新CI Guard/Audit/CSS成功、WP46556317902実行中（観測時）。最新状態を先に確認。過去のstamp REST access-control再発はruntime/wordpress/mu-plugins/10-local-hot-reload.phpのlocal通信、原因未確定。再発した場合はactual URL/origin/status/request failureを記録し、共有runtime ownerへ。エラー無視や本番変更で隠さない。
+- #850/855/856/857 merge済み。標準メディアとテキスト中央/下揃え・非stacked、Galleryタッチ前後、既存品質表は再作成しない。#764のCourse JSON/adapterと素材5SVGも既存。
+- #664/#785はOPENの旧PR。owner/approval/dependency gateを尊重。534:1706は新規Human承認まで実装しない。共通Sliderの操作/CMS、Small Navigation独自意匠、media-text caption編集方式、未確定URL/学校情報、許諾素材はHuman待ち。既存scheduleを変更しない。
+- 完了報告は#523/#524の既存行へ、tested SHA、実行日時、版、対象path、実操作/画像/ログ、PASS/PARTIAL/BLOCKED、PR/commit、次の担当条件。実機未確認をCIで代用しない。更新された正本に従って独立作業を継続し、承認待ちだけを理由に全作業を止めない。
