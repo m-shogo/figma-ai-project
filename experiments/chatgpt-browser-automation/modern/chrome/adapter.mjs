@@ -91,8 +91,11 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (!initial && conversationFull()) return 'CONVERSATION_FULL';
     // Observed transient wording: a reload usually clears it.
     // Observed 2026-12-02: "Connection interrupted. Waiting for the complete
-    // answer" is shown in a role=status element, not an alert.
-    if ([...document.querySelectorAll('[role="status"]')].filter(visible).some(el => /connection (was )?interrupted|waiting for the complete answer/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
+    // answer" is shown in a role=status element, not an alert. Same for a chat
+    // that did not load ("Unable to load history" / "Loading ChatGPT
+    // conversation"): its composer works but no history is shown, so a
+    // receipt could not be checked. A reload fixed it (05:30).
+    if ([...document.querySelectorAll('[role="status"]')].filter(visible).some(el => /connection (was )?interrupted|waiting for the complete answer|unable to load history|loading chatgpt conversation/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.some(el => /message delivery timed out|something went wrong|connection (was )?interrupted|network error|an error occurred|hmm\.\.\.something seems to have gone wrong/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.length) return 'ALERT_OR_DIALOG';
     return composer() ? null : 'UI_UNRECOGNIZED';
