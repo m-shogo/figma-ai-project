@@ -288,6 +288,12 @@
     color: var(--color-secondary);
     text-decoration: none;
     transition: color var(--transition-duration), background-color var(--transition-duration);
+    @media (any-hover: hover) {
+      &:hover {
+        color: var(--color-primary);
+        background-color: var(--color-secondary);
+      }
+    }
     &[href] {
       &:focus-visible {
         color: var(--color-primary);
@@ -295,18 +301,9 @@
         outline: 2px solid var(--color-primary);
         outline-offset: 2px;
       }
-      @media (any-hover: hover) {
-        &:hover {
-          color: var(--color-primary);
-          background-color: var(--color-secondary);
-        }
-      }
     }
     &:not([href]) {
       cursor: default;
-      &:hover {
-        color: var(--color-secondary);
-      }
     }
   }
   .gf_sns-icon {
@@ -341,8 +338,10 @@
     }
   }
   .gf_links-wrap {
+    display: none;
     min-width: 0;
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      display: block;
       flex: 0 1 calc(541 * var(--to-rem-func));
     }
   }

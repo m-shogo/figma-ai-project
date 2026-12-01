@@ -4,11 +4,14 @@
   display: grid;
   grid-template-areas: "head" "cards" "controls";
   gap: calc(24 * var(--to-rem-func));
+  position: relative;
+  z-index: 1;
   min-width: 0;
+  margin-top: calc(-242 * var(--to-rem-func));
   margin-inline: calc(30 * var(--to-rem-func));
   padding-block: calc(48 * var(--to-rem-func)) calc(64 * var(--to-rem-func));
   border-radius: calc(5 * var(--to-rem-func));
-  background: var(--color-secondary);
+  background: transparent;
   font-family: var(--font-jwsnj-ja);
   color: var(--color-text);
   letter-spacing: 0.05em;
@@ -16,6 +19,7 @@
     grid-template-areas: "head" "cards" "art";
     gap: calc(48 * var(--to-rem-func));
     max-width: var(--width-base);
+    margin-top: calc(-329 * var(--to-rem-func));
     margin-inline: auto;
     padding: calc(80 * var(--to-rem-func)) clamp(calc(40 * var(--to-rem-func)), 7.25vw, calc(100 * var(--to-rem-func)));
     &.has-art-slot { grid-template-areas: "head" "cards"; }
@@ -115,10 +119,10 @@
     .jwsnj_topCourse_arrow { color: var(--color-primary); background: var(--color-secondary); }
   }
   @media (any-hover: hover) {
-    &:is(a):hover .jwsnj_topCourse_arrow { color: var(--color-primary); background: var(--color-secondary); }
+    &:hover .jwsnj_topCourse_arrow { color: var(--color-primary); background: var(--color-secondary); }
   }
   @media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
-    &:is(a):hover .jwsnj_topCourse_crop img { transform: scale(1.08); }
+    &:hover .jwsnj_topCourse_crop img { transform: scale(1.08); }
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) { gap: calc(24 * var(--to-rem-func)); }
 }
@@ -166,7 +170,9 @@
   color: var(--color-secondary);
   border: 1px solid var(--color-primary);
   border-radius: 50%;
+  transition: color var(--transition-duration), background-color var(--transition-duration);
   &::before { content: '\f061' / ''; font: 400 calc(10 * var(--to-rem-func))/1 var(--font-awesome); }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     width: calc(32 * var(--to-rem-func));
     inset: auto 0 0 auto;

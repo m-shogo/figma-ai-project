@@ -217,10 +217,13 @@ test('TOP Instagram uses the official asset and responsive News sibling without 
 test('existing TOP banner owner escapes title, ignores invalid rows and only links named content',()=>{
   const part=read('template-parts/_top-banner.php');
   function render(rows){
-    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." alt=".$q.($id===1?"Photo":"").$q.">";} function get_post_meta($id,$k,$single){return $id===1?"Photo":"";} function esc_url($s){return str_starts_with($s,"javascript:")?"":htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." alt=".$q.($id===1?"Photo":"").$q.">";} function get_post_meta($id,$k,$single){return $id===1?"Photo":"";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return str_starts_with($s,"javascript:")?"":htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'}).trim();
   }
-  assert.equal(render([]),'');
+  const standin=render([]);
+  assert.match(standin,/is-standin/);
+  assert.match(standin,/img_banner\.webp/);
+  assert.doesNotMatch(standin,/<a[\s>]/);
   assert.equal(render([{img:101,url:'/unusable/'},{title:'  '},{img:0,url:'/no-content/'}]),'');
   assert.equal(render([{img:true,url:'/wrong/'},{img:1.5},{img:[1]},{img:{ID:1}},{img:-1},{img:'1bad'}]),'');
   const titleOnly=render([{img:true,title:'Named',url:'/actual/'},{img:'1',title:'Valid numeric string'}]);
