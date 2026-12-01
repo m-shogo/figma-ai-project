@@ -67,11 +67,10 @@
         outline: 2px solid var(--color-secondary);
         outline-offset: -4px;
       }
-      @media (any-hover: hover) {
-        &:hover {
-          color: var(--color-secondary);
-          opacity: var(--opacity-hover);
-        }
+    }
+    @media (any-hover: hover) {
+      &:hover {
+        opacity: var(--opacity-hover);
       }
     }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
@@ -872,6 +871,79 @@ body._open-bg {
   #overlay {
     visibility: visible;
     background-color: color-mix(in oklch, #000 30%, transparent);
+  }
+}
+
+/* Phone bottom bar. Separate from .gn_cta so the desktop header squares stay top-right. */
+.jwsnj_spCta {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 110;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  pointer-events: auto;
+  .jwsnj_spCta-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(8 * var(--to-rem-func));
+    min-width: 0;
+    min-height: calc(60 * var(--to-rem-func));
+    padding: calc(6 * var(--to-rem-func)) calc(4 * var(--to-rem-func));
+    color: var(--color-secondary);
+    font-family: var(--font-jwsnj-ja);
+    font-size: calc(13 * var(--to-rem-func));
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0.05em;
+    text-align: center;
+    text-decoration: none;
+    transition: opacity var(--transition-duration);
+    &:not([href]) {
+      cursor: default;
+    }
+    @media (any-hover: hover) {
+      &:hover {
+        opacity: var(--opacity-hover);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  .jwsnj_spCta-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: calc(20 * var(--to-rem-func));
+    aspect-ratio: 1;
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: none;
+    }
+  }
+  .jwsnj_spCta-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .is-admission { background-color: var(--color-accent); }
+  .is-parents { background-color: var(--color-primary); }
+  .is-recruit { background-color: var(--jwsnj-color-sec); }
+  body._open-menu &:not(.is-space) {
+    display: none;
+  }
+  &.is-space {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    display: none;
   }
 }
 

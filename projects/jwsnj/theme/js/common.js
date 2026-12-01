@@ -466,8 +466,10 @@ window.addEventListener('resize', setVw);
       const touchOpen = document.querySelector('.global_navigation [class*="gnl_item"]._touchOpen');
       $body.toggleClass('_open-bg', $body.hasClass('_open-menu') || $body.hasClass('_open-search') || !!touchOpen);
     };
+    let closeSpDisclosures = () => {};
     const syncMobileMenu = () => {
       const isOpen = $body.hasClass('_open-menu');
+      if (!isOpen) closeSpDisclosures();
       $menuButton.attr('aria-expanded', String(isOpen));
       $menuButton.attr('aria-label', isOpen ? 'メニューを閉じる' : 'メニューを開く');
       // Move focus out before hiding the navigation on close or a desktop-to-SP resize.
@@ -536,6 +538,14 @@ window.addEventListener('resize', setVw);
       const half = panelWidth / 2 + panelWidth * 3 / 216;
       const center = Math.max(bounds.left + half, Math.min(bounds.right - half, anchor.left + anchor.width / 2));
       wrapper.style.setProperty('--gnl-flyout-center', center + 'px');
+    };
+    closeSpDisclosures = () => {
+      document.querySelectorAll('.gn_menu-sp [data-open="true"]').forEach(item => {
+        item.setAttribute('data-open', 'false');
+        const button = item.querySelector(':scope > [class*="gnl_title"] [class*="gnl_button"]');
+        if (button) button.setAttribute('aria-expanded', 'false');
+        syncSubmenuFocusability(item, 'gnl', headerDesktop);
+      });
     };
     const globalNavItems = document.querySelectorAll('[class*="gnl_item"]._hasChild');
     globalNavItems.forEach(item => {

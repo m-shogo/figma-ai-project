@@ -77,4 +77,5 @@
     </nav>
   </div>
 </header>
+<?php get_template_part('template-parts/_sp-fixed-cta'); ?>
 <div class="overlay" id="overlay" aria-hidden="true"></div>

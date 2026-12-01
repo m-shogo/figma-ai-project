@@ -103,10 +103,16 @@ test('TOP Applicants preserves approved fixed copy and exact stored illustration
 test('TOP MV uses existing image repeater and renders only valid initial still images',()=>{
   const part=read('template-parts/_top-mv-grid.php');
   function render(rows){
-    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function absint($v){return abs((int)$v);} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image_src($id,$s){return ["/media/".$id.".webp",800,600];} function wp_get_attachment_image_srcset($id,$s){return "/media/".$id.".webp 800w";} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q.">";} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function absint($v){return abs((int)$v);} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image_src($id,$s){return ["/media/".$id.".webp",800,600];} function wp_get_attachment_image_srcset($id,$s){return "/media/".$id.".webp 800w";} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'}).trim();
   }
-  assert.equal(render([]),'');
+  const still=render([]);
+  assert.equal((still.match(/<li class=/g)||[]).length,6);
+  assert.match(still,/img_mv-01\.webp/);
+  assert.match(still,/img_mv-06\.webp/);
+  assert.equal((still.match(/<source /g)||[]).length,4);
+  assert.equal((still.match(/<source[^>]*img_mv-0[45]/g)||[]).length,0);
+  assert.match(still,/jwsnj_topMv_visit/);
   assert.equal(render([{img_pc:101,img_sp:0}]),'');
   assert.equal(render([{img_pc:-1,img_sp:[2]},{img_pc:1.5,img_sp:true},{img_pc:'2bad',img_sp:'0'},{img_pc:{ID:4},img_sp:-3}]),'');
   const validFallback=render([{img_pc:-1,img_sp:'3'},{img_pc:'4',img_sp:{ID:1}}]);
@@ -148,7 +154,7 @@ test('TOP MV complete-grid responsive sizes reflect PC quarter/half and SP half/
       function set_attribute($name,$value){$this->html=str_replace($name.'="'.$this->get_attribute($name).'"',$name.'="'.$value.'"',$this->html);}
       function get_updated_html(){return $this->html;}
     }`;
-    const stub='$rows=json_decode(base64_decode("'+encoded+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0;} function wp_get_attachment_image_src($id,$s){return ["/media/".$id.".webp",800,600];} function wp_get_attachment_image_srcset($id,$s){return "/media/".$id.".webp 800w";} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);$sizes=$id===2?"custom":($attrs["loading"]==="lazy"?"auto, ":"").$attrs["sizes"];return "<img src=".$q."/media/".$id.".webp".$q." srcset=".$q."/media/".$id.".webp 800w".$q." sizes=".$q.$sizes.$q.">";} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} '+(processor?tagStub:'')+' ?>';
+    const stub='$rows=json_decode(base64_decode("'+encoded+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0;} function wp_get_attachment_image_src($id,$s){return ["/media/".$id.".webp",800,600];} function wp_get_attachment_image_srcset($id,$s){return "/media/".$id.".webp 800w";} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);$sizes=$id===2?"custom":($attrs["loading"]==="lazy"?"auto, ":"").$attrs["sizes"];return "<img src=".$q."/media/".$id.".webp".$q." srcset=".$q."/media/".$id.".webp 800w".$q." sizes=".$q.$sizes.$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} '+(processor?tagStub:'')+' ?>';
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'});
   }
   const full=render(6);

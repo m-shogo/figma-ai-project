@@ -1,4 +1,10 @@
 <section class="jwsnj_topAbout" aria-labelledby="jwsnj_topAbout_heading">
+  <div class="jwsnj_topAbout_scene" aria-hidden="true">
+    <span class="jwsnj_topAbout_scenePhoto"><img src="<?php echo esc_url(get_theme_file_uri('images/top/img_about-bg-03.webp')); ?>" alt=""></span>
+    <span class="jwsnj_topAbout_haze is-top"></span>
+    <span class="jwsnj_topAbout_haze is-copy"></span>
+    <span class="jwsnj_topAbout_haze is-bottom"></span>
+  </div>
   <div class="global_inner jwsnj_topAbout_inner">
     <div class="jwsnj_topAbout_copy">
       <h2 id="jwsnj_topAbout_heading" class="jwsnj_topAbout_title">

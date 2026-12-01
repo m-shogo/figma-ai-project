@@ -30,4 +30,23 @@ foreach (is_array($rows) ? $rows : [] as $row) {
     'image_html' => $image,
   ];
 }
+if (!$items) {
+  // Figma sample copy and the five stored course photos. Editor rows replace them.
+  $samples = [
+    ['img_course-preschool.webp', '幼児部', '行事や活動を通して、日本語や日本の文化に親しみます。'],
+    ['img_course-elementary.webp', '初等部', '日本の学習指導要領に基づき、日本の文化や伝統行事も体験します。'],
+    ['img_course-junior.webp', '中等部', '日本の学習指導要領に基づき学習し、日本文化への理解を深めます。'],
+    ['img_course-high.webp', '高等部', '日本の教科書を活用し、国際社会で生かせる学びを広げます。'],
+    ['img_course-international.webp', '国際学級', '日本語を学びながら、日本の文化や生活習慣への知識を深めます。'],
+  ];
+  foreach ($samples as $sample) {
+    $items[] = [
+      'title' => $sample[1],
+      'text' => $sample[2],
+      'url' => '',
+      'new_tab' => false,
+      'image_html' => '<img src="' . esc_url(get_theme_file_uri('images/top/' . $sample[0])) . '" alt="">',
+    ];
+  }
+}
 get_template_part('template-parts/_top-course-view', null, ['items' => $items]);

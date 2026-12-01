@@ -84,7 +84,7 @@
     line-height: 1.4;
     letter-spacing: 0.05em;
     text-decoration: none;
-    &[href]:hover .jwsnj_topNews_arrow {
+    &:hover .jwsnj_topNews_arrow {
       @media (any-hover: hover) {
         color: var(--color-primary);
         background: var(--color-secondary);
@@ -305,6 +305,12 @@
       min-width: 0;
       text-align: center;
     }
+    @media (any-hover: hover) {
+      &:hover {
+        background-color: var(--color-secondary);
+        color: var(--color-primary);
+      }
+    }
     &[href] {
       cursor: pointer;
       &:focus-visible {
@@ -312,12 +318,6 @@
         outline-offset: 3px;
         background-color: var(--color-secondary);
         color: var(--color-primary);
-      }
-      @media (any-hover: hover) {
-        &:hover {
-          background-color: var(--color-secondary);
-          color: var(--color-primary);
-        }
       }
     }
     @media (prefers-reduced-motion: reduce) {

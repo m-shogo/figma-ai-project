@@ -110,21 +110,19 @@
         &:focus-visible {
           outline: 2px solid var(--jwsnj-applicants-heading);
           outline-offset: -3px;
-        }
-        &:focus-visible {
           color: var(--jwsnj-applicants-heading);
           .jwsnj_topApplicants_arrow {
             color: var(--jwsnj-applicants-arrow);
             background: var(--color-secondary);
           }
         }
-        @media (any-hover: hover) {
-          &:hover {
-            color: var(--jwsnj-applicants-heading);
-            .jwsnj_topApplicants_arrow {
-              color: var(--jwsnj-applicants-arrow);
-              background: var(--color-secondary);
-            }
+      }
+      @media (any-hover: hover) {
+        &:hover {
+          color: var(--jwsnj-applicants-heading);
+          .jwsnj_topApplicants_arrow {
+            color: var(--jwsnj-applicants-arrow);
+            background: var(--color-secondary);
           }
         }
       }

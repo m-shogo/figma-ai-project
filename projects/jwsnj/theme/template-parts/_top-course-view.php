@@ -38,7 +38,7 @@ if (!$items) {
           <?php if ($item['image'] !== '') : ?>
             <div class="jwsnj_topCourse_photo">
               <div class="jwsnj_topCourse_crop"><?php echo $item['image']; ?></div>
-              <?php if ($item['url'] !== '') : ?><span class="jwsnj_topCourse_arrow" aria-hidden="true"></span><?php endif; ?>
+              <span class="jwsnj_topCourse_arrow" aria-hidden="true"></span>
             </div>
           <?php endif; ?>
           <div class="jwsnj_topCourse_copy">

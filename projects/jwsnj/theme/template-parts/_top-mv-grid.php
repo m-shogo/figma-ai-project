@@ -1,6 +1,7 @@
 <?php
 // Existing TOP image repeater. Swiper progressively enhances only the complete grid; CTA is separate.
 $mv_rows = function_exists('get_field') ? get_field('top_slider-01') : [];
+$mv_field_empty = !is_array($mv_rows) || $mv_rows === [];
 $mv_items = [];
 // ACF returns attachment IDs; do not coerce a negative ID, array or float into another image.
 $valid_mv_id = static function ($value) {
@@ -39,6 +40,24 @@ foreach (is_array($mv_rows) ? $mv_rows : [] as $mv_row) {
   $mv_items[] = ['image' => $image, 'sp_srcset' => $sp_srcset];
   if (count($mv_items) === 6) {
     break;
+  }
+}
+if (!$mv_items && $mv_field_empty) {
+  // PC slots 114:30–114:35. Phone 279:2172 uses only slots 1, 2, 3 and 6.
+  $mv_stills = [
+    ['img_mv-01.webp', 'img_mv-01.webp'],
+    ['img_mv-02.webp', 'img_mv-02.webp'],
+    ['img_mv-03.webp', 'img_mv-03.webp'],
+    ['img_mv-04.webp', ''],
+    ['img_mv-05.webp', ''],
+    ['img_mv-06.webp', 'img_mv-06.webp'],
+  ];
+  foreach ($mv_stills as $index => [$file, $sp_file]) {
+    $number = $index + 1;
+    $mv_items[] = [
+      'image' => '<img class="jwsnj_topMv_image" src="' . esc_url(get_theme_file_uri('images/top/' . $file)) . '" alt="" decoding="async" fetchpriority="' . ($number === 1 ? 'high' : 'auto') . '" sizes="100vw">',
+      'sp_srcset' => $sp_file === '' ? '' : get_theme_file_uri('images/top/' . $sp_file),
+    ];
   }
 }
 if (!$mv_items) {
@@ -89,4 +108,11 @@ if ($complete) {
   <?php if ($complete) : ?>
     <button type="button" class="jwsnj_topMv_toggle" aria-controls="jwsnj_topMv_track" hidden>写真の動きを停止</button>
   <?php endif; ?>
+  <div class="jwsnj_topMv_visit">
+    <span class="jwsnj_topMv_visitFace">
+      <img src="<?php echo esc_url(get_theme_file_uri('images/common/ico_school.svg')); ?>" width="40" height="37" alt="">
+      <span class="jwsnj_topMv_visitLabel">編入・学校見学は<br>こちら</span>
+      <span class="jwsnj_topMv_visitArrow" aria-hidden="true"></span>
+    </span>
+  </div>
 </div>

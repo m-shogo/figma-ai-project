@@ -1,17 +1,116 @@
 @charset "utf-8";
 /* TOP About introduction PC 114:180 / SP 279:2318.
- Card stack accepts supplied items; shared background and navigation remain independent. */
+ Cards use the four documented photos. Shared scene is img_about-bg-03.webp
+ (visible match for PC 114:38 / SP 279:2138). */
 .global_contents > .jwsnj_topAbout {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(1870 * var(--to-rem-func));
   padding-block: calc(34 * var(--to-rem-func)) calc(60 * var(--to-rem-func));
   font-family: var(--font-jwsnj-ja);
   color: var(--color-text);
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    min-height: calc(1380 * var(--to-rem-func));
     padding-block: calc(100 * var(--to-rem-func));
+  }
+}
+.global_contents > .jwsnj_topAbout .jwsnj_topAbout_scene {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(1870 * var(--to-rem-func));
+  overflow: hidden;
+  pointer-events: none;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    height: calc(1380 * var(--to-rem-func));
+  }
+}
+.global_contents > .jwsnj_topAbout .jwsnj_topAbout_scenePhoto {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: #fff;
+  top: calc(100% * 347 / 1870);
+  height: calc(100% * 1493 / 1870);
+  overflow: hidden;
+  img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    max-height: none;
+    object-fit: fill;
+    opacity: 0.42;
+    width: calc(100% / 0.12229);
+    height: calc(100% / 0.778415);
+    left: calc(-100% * 0.504239 / 0.12229);
+    top: calc(-100% * 0.221585 / 0.778415);
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    top: calc(100% * 91 / 1380);
+    height: calc(100% * 1159 / 1380);
+    img {
+      width: calc(100% / 0.690522);
+      height: calc(100% / 0.9272);
+      left: calc(-100% * 0.154739 / 0.690522);
+      top: calc(-100% * 0.0728 / 0.9272);
+    }
+  }
+}
+.global_contents > .jwsnj_topAbout .jwsnj_topAbout_haze {
+  position: absolute;
+  background: #fff;
+  filter: blur(calc(40 * var(--to-rem-func)));
+  &.is-top {
+    left: 50%;
+    top: 0;
+    width: calc(100% * 479 / 375);
+    height: calc(100% * 477 / 1870);
+    transform: translateX(-50%);
+  }
+  &.is-copy {
+    opacity: 0.9;
+    border-radius: 50%;
+    filter: blur(calc(20 * var(--to-rem-func)));
+    left: calc(50% + 0.5px);
+    top: calc(100% * 461 / 1870);
+    width: calc(100% * 358 / 375);
+    height: calc(100% * 1166 / 1870);
+    transform: translateX(-50%);
+  }
+  &.is-bottom {
+    left: calc(100% * -93 / 375);
+    top: calc(100% * 1724 / 1870);
+    width: calc(100% * 599 / 375);
+    height: calc(100% * 146 / 1870);
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    &.is-top {
+      width: calc(100% * 1644 / 1380);
+      height: calc(100% * 397 / 1380);
+    }
+    &.is-copy {
+      opacity: 0.8;
+      filter: blur(calc(80 * var(--to-rem-func)));
+      left: calc(100% * -2 / 1380);
+      top: calc(100% * 416 / 1380);
+      width: 100%;
+      height: calc(100% * 558 / 1380);
+      transform: none;
+    }
+    &.is-bottom {
+      left: calc(100% * -133 / 1380);
+      top: calc(100% * 1151 / 1380);
+      width: calc(100% * 1644 / 1380);
+      height: calc(100% * 229 / 1380);
+    }
   }
 }
 .global_contents > .jwsnj_topAbout .jwsnj_topAbout_inner {
   isolation: isolate;
   position: relative;
+  z-index: 1;
   max-width: calc(1380 * var(--to-rem-func));
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     display: grid;
@@ -185,6 +284,16 @@
       &:nth-child(4) { transform: translateX(-9%) rotate(7deg); margin-block-start: calc(104 * var(--to-rem-func)); z-index: 1; }
       &:has([aria-pressed="true"]) { z-index: 5; }
       &:focus-within { z-index: 6; }
+      transition: box-shadow var(--transition-duration);
+      @media (any-hover: hover) {
+        &:hover:has(button:not(:disabled)) {
+          z-index: 7;
+          box-shadow: 0 calc(10 * var(--to-rem-func)) calc(24 * var(--to-rem-func)) rgb(0 0 0 / 0.14);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
   }
 }

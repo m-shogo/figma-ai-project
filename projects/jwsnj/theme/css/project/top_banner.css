@@ -1,5 +1,5 @@
 @charset "utf-8";
-/* Existing editor-managed TOP banners, not the pending licensed Figma photo. */
+/* Editor rows keep the card list. is-standin is the temporary full-bleed photo. */
 .top_banner-01 {
   padding-block: calc(60 * var(--to-rem-func));
   padding-inline: 0;
@@ -39,20 +39,44 @@
     li._noImage .jwsnj_topBanner_item {
       background-color: var(--color-gray-border);
     }
-    a.jwsnj_topBanner_item {
+    .jwsnj_topBanner_item {
       transition: opacity var(--transition-duration);
-      &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-      &[target='_blank'] .title::after {
-        content: var(--icon-blank);
-        font-family: var(--font-awesome);
-      }
       @media (any-hover: hover) {
         &:hover { opacity: var(--opacity-hover); }
       }
       @media (prefers-reduced-motion: reduce) { transition: none; }
     }
+    a.jwsnj_topBanner_item {
+      &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+      &[target='_blank'] .title::after {
+        content: var(--icon-blank);
+        font-family: var(--font-awesome);
+      }
+    }
     @media (calc(768 * (1 / 16 * 1rem)) <= width) {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(220 * var(--to-rem-func))), 1fr));
+    }
+  }
+  &.is-standin {
+    padding: 0;
+    img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      aspect-ratio: 375 / 200;
+      object-fit: cover;
+      object-position: center;
+      transition: opacity var(--transition-duration);
+    }
+    @media (any-hover: hover) {
+      &:hover img { opacity: var(--opacity-hover); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      img { transition: none; }
+    }
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      img { aspect-ratio: 1380 / 340; }
     }
   }
 }

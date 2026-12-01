@@ -1,6 +1,7 @@
 <?php
-// Existing editor-managed banner list; the licensed Figma photo is a separate pending asset.
+// Existing editor-managed banner list. An empty field shows the watermarked stand-in.
 $banner_rows = function_exists('get_field') ? get_field('top_banner-01') : [];
+$banner_field_empty = !is_array($banner_rows) || $banner_rows === [];
 $banner_items = [];
 foreach (is_array($banner_rows) ? $banner_rows : [] as $row) {
   if (!is_array($row)) {
@@ -31,6 +32,15 @@ foreach (is_array($banner_rows) ? $banner_rows : [] as $row) {
   ];
 }
 if (!$banner_items) {
+  if (!$banner_field_empty) {
+    return;
+  }
+  // Human 2026-12-01: show the watermarked photo until the licensed file replaces it.
+  ?>
+<div id="top_banner-01" class="top_banner-01 is-standin">
+  <img src="<?php echo esc_url(get_theme_file_uri('images/top/img_banner.webp')); ?>" alt="" width="1380" height="340" decoding="async">
+</div>
+  <?php
   return;
 }
 ?>
