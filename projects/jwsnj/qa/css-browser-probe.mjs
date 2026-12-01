@@ -136,6 +136,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      if(width===375||width===1380) {
        await toggle.click();
        await mv.screenshot({path:out+'/mv-cta-control-'+name+'-'+width+'.png'});
+       await toggle.click();
+       assert.equal(await toggle.textContent(),'写真の動きを停止');
      }
      console.log(JSON.stringify({mvCtaControl:'PASS',engine:name,width,rest,active}));
      report.push({name,width,mvCtaControl:{rest,active}});
