@@ -2346,6 +2346,85 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      }
    }
  }
+ // The existing Human-approved stand-in must match the PC/SP crop, not
+ // just decode. Use the real saved image and PHP, without CMS or a new workflow.
+ const bannerPage=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
+ try {
+   await bannerPage.goto(url);
+   await bannerPage.evaluate(markup=>{
+     document.body.innerHTML='<main class="global_contents">'+markup+'</main><div id="banner-after">次のコンテンツ</div>';
+   },provisionalBanner);
+   const standin=bannerPage.locator('.top_banner-01.is-standin');
+   const image=standin.locator('img');
+   assert.equal(await standin.locator('a,button,[tabindex]').count(),0);
+   await image.evaluate(img=>img.decode());
+   // Measure the existing layout without the banner before each viewport/state.
+   // The stable scrollbar gutter can make clientWidth differ from the actual
+   // content box (e.g. 320 vs 305); existing body min-width is not this owner's.
+   const baselineLayout=()=>standin.evaluate(el=>{
+     const originalDisplay=el.style.display;
+     el.style.display='none';
+     const root=document.documentElement;
+     const box=el.parentElement.getBoundingClientRect();
+     const baseline={left:box.left,right:box.right,width:box.width,
+       scrollWidth:root.scrollWidth,clientWidth:root.clientWidth,
+       layoutWidth:root.getBoundingClientRect().width};
+     el.style.display=originalDisplay;
+     return baseline;
+   });
+   const metrics=baseline=>standin.evaluate((el,baseline)=>{
+     const img=el.querySelector('img');
+     const b=el.getBoundingClientRect(),r=img.getBoundingClientRect();
+     const style=getComputedStyle(img);
+     const parent=getComputedStyle(el);
+     return {source:[img.naturalWidth,img.naturalHeight],file:new URL(img.currentSrc).pathname,
+       frame:[b.width,b.height],crop:[b.width/r.width,b.height/r.height,(b.left-r.left)/r.width,(b.top-r.top)/r.height],
+       clip:parent.overflowX==='hidden'&&parent.overflowY==='hidden',fit:style.objectFit,
+       covers:r.left<=b.left+1&&r.right>=b.right-1&&r.top<=b.top+1&&r.bottom>=b.bottom-1,
+       baseline,scrollWidth:document.documentElement.scrollWidth,
+       fullWidth:Math.abs(b.left-baseline.left)<=1&&Math.abs(b.right-baseline.right)<=1&&Math.abs(b.width-baseline.width)<=1,
+       noOverflow:document.documentElement.scrollWidth<=baseline.scrollWidth+1,
+       nextGap:document.querySelector('#banner-after').getBoundingClientRect().top-b.bottom,
+       opacity:Number(style.opacity),duration:style.transitionDuration,
+       desktop:matchMedia('(min-width:67.5rem)').matches};
+   },baseline);
+   const verify=m=>{
+     const expected=m.desktop?[1,.3285024166107178,0,.3511565029621124]:[.545901894569397,.38815006613731384,.3190450966358185,.28684255480766296];
+     const ratio=m.desktop?1380/340:375/200;
+     assert.deepEqual(m.source,[2760,1841]);
+     assert.equal(m.file,'/images/top/img_banner.webp');
+     assert.ok(m.crop.every((v,i)=>Math.abs(v-expected[i])<.0005),JSON.stringify(m));
+     assert.ok(Math.abs(m.frame[1]-m.frame[0]/ratio)<1&&m.clip&&m.covers&&m.fullWidth&&m.noOverflow&&Math.abs(m.nextGap)<1&&m.fit==='fill',JSON.stringify(m));
+   };
+   for(const width of [320,375,767,768,1079,1080,1380]){
+     await bannerPage.setViewportSize({width,height:900});
+     await bannerPage.mouse.move(0,899);
+     const baseline=await baselineLayout();
+     const m=await metrics(baseline);
+     verify(m);
+     assert.equal(m.duration,'0s');
+     if(width===375||width===1380){
+       await standin.screenshot({path:out+'/standin-banner-'+name+'-'+width+'.png'});
+       await bannerPage.emulateMedia({reducedMotion:'no-preference'});
+       await standin.hover();
+       await bannerPage.waitForFunction(()=>Math.abs(Number(getComputedStyle(document.querySelector('.is-standin img')).opacity)-.7)<.005);
+       const hover=await metrics(baseline);
+       verify(hover);
+       assert.equal(hover.duration,'0.3s');
+       await bannerPage.mouse.move(0,899);
+       await bannerPage.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.is-standin img')).opacity)===1);
+       await bannerPage.emulateMedia({reducedMotion:'reduce'});
+       await bannerPage.evaluate(()=>document.documentElement.style.fontSize='32px');
+       const stress=await metrics(await baselineLayout());
+       verify(stress);
+       assert.equal(stress.duration,'0s');
+       await bannerPage.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+       console.log(JSON.stringify({standinBannerStress:'PASS',engine:name,width,stress}));
+     }
+     console.log(JSON.stringify({standinBannerCrop:'PASS',engine:name,width,metrics:m}));
+     report.push({name,width,standinBannerCrop:m});
+   }
+ } finally {await bannerPage.close();}
  // Real banner presentation, not a substitute for the watermarked Figma photo.
  for (const width of [320,375,768,1080,1380]) {
    for (const [variant,markup] of bannerMarkup.entries()) {
