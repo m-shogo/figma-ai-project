@@ -152,6 +152,70 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      console.log(JSON.stringify({mvCtaControl:'PASS',engine:name,width,rest,active}));
      report.push({name,width,mvCtaControl:{rest,active}});
    }
+   // Visit CTA visual states, on the same actual template / saved assets.
+   // The temporary href and focus sentinels exist only in this browser fixture.
+   assert.equal(await visit.evaluate(el=>el.tagName),'A');
+   assert.equal(await visit.getAttribute('href'),null);
+   assert.equal(await visit.getAttribute('tabindex'),null);
+   const visitState=()=>visit.evaluate(el=>{
+     const face=el.querySelector('.jwsnj_topMv_visitFace'),label=el.querySelector('.jwsnj_topMv_visitLabel');
+     const icon=face.querySelector('img'),arrow=el.querySelector('.jwsnj_topMv_visitArrow');
+     const box=n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
+     const color=value=>{const n=document.createElement('span');n.style.color=value;el.append(n);const c=getComputedStyle(n).color;n.remove();return c;};
+     return {face:box(face),label:box(label),icon:box(icon),arrow:box(arrow),
+       source:icon.getAttribute('src'),decoded:icon.naturalWidth>0,
+       glyphSize:parseFloat(getComputedStyle(arrow,'::before').fontSize),
+       color:getComputedStyle(face).color,normal:color('var(--color-text)'),primary:color('var(--color-primary)'),
+       duration:getComputedStyle(face).transitionDuration,hover:matchMedia('(any-hover: hover)').matches,
+       focus:el.matches(':focus-visible'),desktop:matchMedia('(min-width: 67.5rem)').matches};
+   });
+   for(const width of [320,375,767,768,1079,1080,1380]){
+     await mvPage.emulateMedia({reducedMotion:'reduce'});
+     await mvPage.setViewportSize({width,height:900});
+     await mvPage.waitForFunction(()=>document.querySelector('.jwsnj_topMv_toggle').hidden);
+     await mvPage.mouse.move(0,0);
+     await visit.scrollIntoViewIfNeeded();
+     await visit.locator('img').evaluate(img=>img.decode());
+     const normal=await visitState(),near=(a,b)=>Math.abs(a-b)<=1;
+     const pc=normal.desktop,faceWidth=pc?160:130,hoverWidth=pc?170:132;
+     assert.ok(near(normal.face.width,faceWidth)&&near(normal.icon.width,pc?40:36)&&near(normal.arrow.width,pc?24:20)&&near(normal.glyphSize,pc?12:10),JSON.stringify(normal));
+     assert.ok(normal.decoded&&normal.source.endsWith('/images/common/ico_school.svg')&&near(normal.label.y-normal.icon.bottom,8)&&near(normal.arrow.y-normal.label.bottom,10),JSON.stringify(normal));
+     assert.equal(normal.color,normal.normal);
+     assert.ok(normal.duration.split(',').every(s=>parseFloat(s)===0),JSON.stringify(normal));
+     if(width===375||width===1380){
+       await visit.screenshot({path:out+'/mv-visit-normal-'+name+'-'+width+'.png'});
+       if(normal.hover){
+         await visit.hover();
+         const hover=await visitState();
+         assert.ok(near(hover.face.width,hoverWidth)&&hover.color===hover.primary,JSON.stringify(hover));
+         await visit.screenshot({path:out+'/mv-visit-hover-'+name+'-'+width+'.png'});
+         await mvPage.mouse.move(0,0);
+         const leave=await visitState();
+         assert.ok(near(leave.face.width,faceWidth)&&leave.color===leave.normal,JSON.stringify(leave));
+       }
+       await visit.evaluate(el=>{
+         for(const [id,side] of [['mv-qa-before','before'],['mv-qa-after','after']]){
+           const button=document.createElement('button');button.id=id;button.textContent=id;
+           button.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;overflow:hidden';
+           el[side](button);
+         }
+       });
+       await mvPage.locator('#mv-qa-before').focus();
+       await mvPage.keyboard.press('Tab');
+       assert.equal(await mvPage.evaluate(()=>document.activeElement.id),'mv-qa-after');
+       await visit.evaluate(el=>el.setAttribute('href','#mv-after'));
+       await mvPage.keyboard.press('Shift+Tab');
+       await visit.focus();
+       const focus=await visitState();
+       assert.ok(focus.focus&&near(focus.face.width,hoverWidth)&&focus.color===focus.primary,JSON.stringify(focus));
+       await visit.screenshot({path:out+'/mv-visit-focus-'+name+'-'+width+'.png'});
+       await visit.evaluate(el=>{el.blur();el.removeAttribute('href');document.querySelector('#mv-qa-before').remove();document.querySelector('#mv-qa-after').remove();});
+       await mvPage.emulateMedia({reducedMotion:'no-preference'});
+       const duration=(await visitState()).duration.split(',').map(s=>parseFloat(s));
+       assert.ok(duration.length===2&&duration.every(v=>v===0.3),JSON.stringify(duration));
+     }
+     console.log(JSON.stringify({mvVisitDetail:'PASS',engine:name,width,normal}));
+   }
    await mvPage.emulateMedia({reducedMotion:'reduce'});
    await mvPage.setViewportSize({width:320,height:900});
    await mvPage.evaluate(()=>document.documentElement.style.fontSize='32px');
@@ -2346,6 +2410,85 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      }
    }
  }
+ // The existing Human-approved stand-in must match the PC/SP crop, not
+ // just decode. Use the real saved image and PHP, without CMS or a new workflow.
+ const bannerPage=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
+ try {
+   await bannerPage.goto(url);
+   await bannerPage.evaluate(markup=>{
+     document.body.innerHTML='<main class="global_contents">'+markup+'</main><div id="banner-after">次のコンテンツ</div>';
+   },provisionalBanner);
+   const standin=bannerPage.locator('.top_banner-01.is-standin');
+   const image=standin.locator('img');
+   assert.equal(await standin.locator('a,button,[tabindex]').count(),0);
+   await image.evaluate(img=>img.decode());
+   // Measure the existing layout without the banner before each viewport/state.
+   // The stable scrollbar gutter can make clientWidth differ from the actual
+   // content box (e.g. 320 vs 305); existing body min-width is not this owner's.
+   const baselineLayout=()=>standin.evaluate(el=>{
+     const originalDisplay=el.style.display;
+     el.style.display='none';
+     const root=document.documentElement;
+     const box=el.parentElement.getBoundingClientRect();
+     const baseline={left:box.left,right:box.right,width:box.width,
+       scrollWidth:root.scrollWidth,clientWidth:root.clientWidth,
+       layoutWidth:root.getBoundingClientRect().width};
+     el.style.display=originalDisplay;
+     return baseline;
+   });
+   const metrics=baseline=>standin.evaluate((el,baseline)=>{
+     const img=el.querySelector('img');
+     const b=el.getBoundingClientRect(),r=img.getBoundingClientRect();
+     const style=getComputedStyle(img);
+     const parent=getComputedStyle(el);
+     return {source:[img.naturalWidth,img.naturalHeight],file:new URL(img.currentSrc).pathname,
+       frame:[b.width,b.height],crop:[b.width/r.width,b.height/r.height,(b.left-r.left)/r.width,(b.top-r.top)/r.height],
+       clip:parent.overflowX==='hidden'&&parent.overflowY==='hidden',fit:style.objectFit,
+       covers:r.left<=b.left+1&&r.right>=b.right-1&&r.top<=b.top+1&&r.bottom>=b.bottom-1,
+       baseline,scrollWidth:document.documentElement.scrollWidth,
+       fullWidth:Math.abs(b.left-baseline.left)<=1&&Math.abs(b.right-baseline.right)<=1&&Math.abs(b.width-baseline.width)<=1,
+       noOverflow:document.documentElement.scrollWidth<=baseline.scrollWidth+1,
+       nextGap:document.querySelector('#banner-after').getBoundingClientRect().top-b.bottom,
+       opacity:Number(style.opacity),duration:style.transitionDuration,
+       desktop:matchMedia('(min-width:67.5rem)').matches};
+   },baseline);
+   const verify=m=>{
+     const expected=m.desktop?[1,.3285024166107178,0,.3511565029621124]:[.545901894569397,.38815006613731384,.3190450966358185,.28684255480766296];
+     const ratio=m.desktop?1380/340:375/200;
+     assert.deepEqual(m.source,[2760,1841]);
+     assert.equal(m.file,'/images/top/img_banner.webp');
+     assert.ok(m.crop.every((v,i)=>Math.abs(v-expected[i])<.0005),JSON.stringify(m));
+     assert.ok(Math.abs(m.frame[1]-m.frame[0]/ratio)<1&&m.clip&&m.covers&&m.fullWidth&&m.noOverflow&&Math.abs(m.nextGap)<1&&m.fit==='fill',JSON.stringify(m));
+   };
+   for(const width of [320,375,767,768,1079,1080,1380]){
+     await bannerPage.setViewportSize({width,height:900});
+     await bannerPage.mouse.move(0,899);
+     const baseline=await baselineLayout();
+     const m=await metrics(baseline);
+     verify(m);
+     assert.equal(m.duration,'0s');
+     if(width===375||width===1380){
+       await standin.screenshot({path:out+'/standin-banner-'+name+'-'+width+'.png'});
+       await bannerPage.emulateMedia({reducedMotion:'no-preference'});
+       await standin.hover();
+       await bannerPage.waitForFunction(()=>Math.abs(Number(getComputedStyle(document.querySelector('.is-standin img')).opacity)-.7)<.005);
+       const hover=await metrics(baseline);
+       verify(hover);
+       assert.equal(hover.duration,'0.3s');
+       await bannerPage.mouse.move(0,899);
+       await bannerPage.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.is-standin img')).opacity)===1);
+       await bannerPage.emulateMedia({reducedMotion:'reduce'});
+       await bannerPage.evaluate(()=>document.documentElement.style.fontSize='32px');
+       const stress=await metrics(await baselineLayout());
+       verify(stress);
+       assert.equal(stress.duration,'0s');
+       await bannerPage.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+       console.log(JSON.stringify({standinBannerStress:'PASS',engine:name,width,stress}));
+     }
+     console.log(JSON.stringify({standinBannerCrop:'PASS',engine:name,width,metrics:m}));
+     report.push({name,width,standinBannerCrop:m});
+   }
+ } finally {await bannerPage.close();}
  // Real banner presentation, not a substitute for the watermarked Figma photo.
  for (const width of [320,375,768,1080,1380]) {
    for (const [variant,markup] of bannerMarkup.entries()) {
