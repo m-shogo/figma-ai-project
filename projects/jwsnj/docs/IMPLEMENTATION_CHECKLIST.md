@@ -154,3 +154,20 @@ ChatGPT/Cursor共用の着手・受入チェック。既存の共通 W1–W10、
 - 実装後は既存テスト・fixtureを優先し、対象IDを PASS / FAIL / NOT_VERIFIED / N/A（理由付き）で記録。証拠は対象SHA・Figma node・幅/状態・engine・font/data・ログ/画像・PR。既存合格を変更で壊す場合のみ必要な回帰を追加。細部を直すだけの無限QAを避け、実証された差分から修正する。必要に応じて150/200%文字拡大をrisk-basedで確認し、通常の専用テスト一律追加を要求しない。
 - ChatGPTは表示/操作・共通部品・CI、Cursorは既存CUR台帳に沿って実CMS/ローカル/公式素材/端末で同じIDを確認。未完了差分は既存LEARNINGS/DEFERRED_RUNTIME_QAに証拠とownerを残す。新規workflowやowner変更を伴わない。
 - 既存の#523/#524、#664のACF承認、#785のWP版、534:1706禁止、Small Navigation/共通slider未確定、正式URL/素材権利の条件を維持。色はFigma正本を尊重。合格件数を推測しない。
+
+
+### 2026-12-01 — TOPの大欠落を先に発見する運用改善（Human振り返り）
+
+Human「top全然出来てなかった、たくさんやってもらったなぜchatで出来なかったか改善、反省次にいかして gitみて」。根拠・反省は [WORKFLOW_LEARNING.md](WORKFLOW_LEARNING.md) の同日振り返りを参照。既存の共通 Section Integration Ladder / T01–T14 / 承認・owner gate を実行するための案件内チェックであり、新規仕様の承認や共通ルールの自動昇格ではない。
+
+| ID | 作業選択・受入チェック |
+|---|---|
+| T15 | TOPに着手可能になった最初のrunで、通常URLと明示的な非公開QAデータ入りのページ全体を区別してSP→PCでcaptureし、Figma親frameの全可視要素と照合。Header→MV/CTA→Notice→About→Course→Applicants→News/Instagram→Banner→Footer→固定導線の順序と有無を確認。親frameで見える部品がsection索引にない場合も漏らさない。 |
+| T16 | 欠落・大きな配置差・背景/重なり・操作不能を先に一覧化。各項目は「画面に出るか」「表示/操作owner」「データ供給元」「素材・URLの承認」「通常/QA経路」「証拠」「最小の次作業」を明記。欠落を残して独立した細部QA/文書PRの件数を進捗の代用にしない。 |
+| T17 | 既存表示部品があってもcaller/args/early return/ACF空/asset decode/CSS表示/JS初期化を実ルートで追う。正式データ待ちなら既存の明示QA経路で正規保存素材を組み合わせて描画し、未承認の通常fallback・仮リンク・CMS seedを作らない。固定の承認済み素材・文言とQAサンプルは別。 |
+| T18 | 大欠落の修正後は関連sectionと隣接boundary/clusterを同じ実ページで検証。Header/MV/固定CTA、About/Course背景、News/Instagram、Banner/Footerの関係を先に見る。PC/SP・中間幅・必要な状態の全体画像を再取得し、以前の単体PASSを流用して統合PASSとしない。 |
+| T19 | href未確定でもFigmaで承認済みの形・矢印・hoverは実装可能。実リンク/keyboard navigation/操作可能性は別。装飾アイコンの固有寸法は共通imgルール下の実測で確認。公開素材の権利や未承認の表示内容を推測しない。 |
+| T20 | 大欠落を修復するPRは同じSHAの既存関連CI・差分・実画像を受入条件にする。関連CIが赤なら原因を確認して保留し、既存仕様を緩和して緑にしない。正式環境が必要な検証はCursorへ、Chat側のfixture/CIで可能な表示実装は先に。 |
+| T21 | 報告は「実装済み」「通常URLで表示済み」「QAデータ入り全体表示済み」「操作・境界検証済み」「正式CMS/実機受入済み」を区別。各未完をFAIL/NOT_VERIFIED/BLOCKEDと理由で示す。Git変更件数・CI件数を完成率に変換しない。 |
+
+既存パーツ優先・owner・#523/#524/#664/#785・534:1706の条件は維持。すでに合格した部品を一律再検査するのではなく、実ページの欠落・変更された依存境界・未受入条件へ作業を集中する。

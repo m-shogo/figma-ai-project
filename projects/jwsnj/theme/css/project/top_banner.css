@@ -58,16 +58,30 @@
     }
   }
   &.is-standin {
+    position: relative;
     padding: 0;
+    aspect-ratio: 375 / 200;
+    overflow: hidden;
+    /* Figma visible fill 83032492df2bbae07db8f1c4b8b9ab6e219e9a.
+       SP 279:2630 / PC 114:419 use different normalized crop matrices.
+       Apply their inverse scale/offset only to this approved stand-in,
+       not editor-managed banners. Review when the licensed file replaces it. */
     img {
+      position: absolute;
       display: block;
-      width: 100%;
+      width: 183.18310%;
       max-width: none;
-      height: auto;
-      aspect-ratio: 375 / 200;
-      object-fit: cover;
-      object-position: center;
+      height: 257.63231%;
+      left: -58.44367%;
+      top: -73.89991%;
+      object-fit: fill;
       transition: opacity var(--transition-duration);
+      @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+        width: 100%;
+        height: 304.41176%;
+        left: 0;
+        top: -106.89617%;
+      }
     }
     @media (any-hover: hover) {
       &:hover img { opacity: var(--opacity-hover); }
@@ -76,7 +90,7 @@
       img { transition: none; }
     }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      img { aspect-ratio: 1380 / 340; }
+      aspect-ratio: 1380 / 340;
     }
   }
 }

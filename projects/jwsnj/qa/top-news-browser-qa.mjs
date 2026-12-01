@@ -792,8 +792,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         console.log(JSON.stringify({topCombined:courseBlossomMatches?'PASS':'FAIL',engine:engineName,width,desktop:courseDesktop,ordinaryUrlRestored:true}));
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
-        failures.push({ engine: engineName, width, message: String(error) });
-        console.error(JSON.stringify({ topNews: 'FAIL', engine: engineName, width, message: String(error) }));
+        const failure = { engine: engineName, width, message: String(error), stack: error instanceof Error ? error.stack : undefined };
+        failures.push(failure);
+        console.error(JSON.stringify({ topNews: 'FAIL', ...failure }));
       } finally {
         await page.close();
       }
