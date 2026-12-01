@@ -196,6 +196,7 @@ window.addEventListener('resize', setVw);
       let closeTimer;
       const setOpen = open => {
         window.clearTimeout(closeTimer);
+        closeTimer = undefined;
         if (open) {
           details.open = true;
           // Commit the closed visual state before starting the transition.
@@ -212,7 +213,10 @@ window.addEventListener('resize', setVw);
           const duration = getComputedStyle(panel).transitionDuration.split(',')[0].trim();
           const ms = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
           if (ms > 0 && details.open) {
-            closeTimer = window.setTimeout(() => { details.open = false; }, ms);
+            closeTimer = window.setTimeout(() => {
+              closeTimer = undefined;
+              details.open = false;
+            }, ms);
           } else {
             details.open = false;
           }
@@ -222,6 +226,17 @@ window.addEventListener('resize', setVw);
       details.dataset.open = String(details.open);
       summary.setAttribute('aria-expanded', String(details.open));
       panel.inert = !details.open;
+      // Native toggle may be triggered outside the enhanced summary handler.
+      // During our closing animation the native open state is intentional.
+      details.addEventListener('toggle', () => {
+        if (closeTimer !== undefined && details.open) return;
+        if (details.open !== (details.dataset.open === 'true')) {
+          setOpen(details.open);
+        } else if (!details.open) {
+          window.clearTimeout(closeTimer);
+          closeTimer = undefined;
+        }
+      });
       summary.addEventListener('click', event => {
         event.preventDefault();
         setOpen(details.dataset.open !== 'true');
