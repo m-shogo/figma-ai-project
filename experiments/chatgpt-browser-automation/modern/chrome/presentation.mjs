@@ -1,3 +1,4 @@
+import {label} from './policy.mjs';
 const messages={
  PRE_SEND_STOP:['送信前に停止しました（投稿なし）','送信ボタンを操作する前に停止しました。下書きが残っている場合は削除し、修正版で再試験してください。定期送信はオフです。'],
  HUMAN_CONFIRMED_POSTED:['投稿済みとして記録しました（再送なし）','対象チャットの最新の投稿が今回の内容と一致したため、送信確認済みに1件加えました。記録した時刻は再確認した時刻で、投稿した時刻ではありません。定期送信はオフです。'],
@@ -25,8 +26,16 @@ const messages={
  CONFIGURED:['設定を保存しました','設定を保存しただけです。メッセージは送信していません。'],
  SCHEDULED:['定期送信を予約しました','今すぐの送信はありません。次回予定からChromeだけで実行します。'],
  NOT_STARTED:['まだ送信していません','対象と送信内容を確認して、初回の送信を試してください。'],
+ PR_MERGED:['指定PRのmergeで終了しました','終了条件に指定したPRがmergeされたため、定期送信をオフにしました。続ける場合は終了条件を外してから開始してください。'],
+ SLACK_TOKEN_INVALID:['保存していません','Slack Bot Tokenの形式が違います（xoxb- で始まる値）。'],
+ GITHUB_INVALID:['設定を保存していません','GitHubのリポジトリは owner/name、ブランチ名、PR番号（任意）を確認してください。'],
+ SLACK_INVALID:['設定を保存していません','SlackのユーザーID（Uで始まる）と、まとめの時刻（HH:MM）を確認してください。'],
  INSTALLED_OR_UPDATED:['定期送信は停止中です','拡張の更新後は安全のため停止します。設定と結果を確認してください。']
 };
+const slackStatus={ACCEPTED:'Slack受付済み（端末へのプッシュは未確認）',PERMISSION_MISSING:'slack.comのサイト権限がありません',NETWORK_OR_RESPONSE_ERROR:'通信結果を確認できません。自動再送はしません。',SLACK_ERROR:'Slackが受け付けませんでした',NOT_CONFIGURED:'Bot TokenかユーザーIDが未設定です',DISABLED:'通知はオフです'};
+const slackAction={PERMISSION_MISSING:'設定で「保存」を押し、slack.comのサイト権限を許可してください。',NETWORK_OR_RESPONSE_ERROR:'通信の一時的な失敗の可能性があります。「Slackテスト」を押して確かめてください。',SLACK_ERROR:'Bot Tokenが無効か、ユーザーIDが違う可能性があります。理由の英字コードを確認してください。',NOT_CONFIGURED:'Bot TokenとユーザーIDを設定してください。'};
+export const slackLine=l=>l?`${slackStatus[l.status]??l.status} [${l.stage??'-'} / ${l.status}${l.error?' / '+l.error:''}] / ${time(l.at)}`:'記録なし';
+export const shortSha=sha=>typeof sha==='string'?sha.slice(0,7):'未取得';
 export const time=ms=>Number.isSafeInteger(ms)?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'medium'}).format(ms)+' JST':'なし';
 export function describe(data={}){
  const s=data.state??{},r=data.lastResult;
@@ -34,12 +43,31 @@ export function describe(data={}){
  if(s.pending)code=s.reason==='ATTEMPTING'?'RESULT_UNKNOWN':r?.reason==='POSTED_NOT_FOUND'?'POSTED_NOT_FOUND':'RECONCILE_REQUIRED';
  const [title,help]=code==='UI_ERROR'?['実行できませんでした',r.message]:messages[code]??['安全のため停止しました','画面や選択状態を確認できません。「結果をコピー」で診断結果を共有してください。'];
  if(data.versionMismatch)return {code:'VERSION_MISMATCH',title:'拡張の再読み込みが必要です',help:'設定画面と内部処理の版が一致していません。Chromeの拡張機能管理で本拡張を再読み込みし、その後に設定画面を再読み込みしてください。未確定の送信は解除されません。',tone:'warning',schedule:s.enabled?'定期送信オン':'定期送信オフ',sent:s.sent??0,skipped:s.skipped??0,next:'確認できません',cooldown:time(s.nextDue),lastSent:data.lastSent??null,unknown:!!s.pending};
- return {code,title,help,tone:s.pending?'warning':code==='CONFIRMED'?'success':code==='IDLE_EMPTY'?'ready':'neutral',schedule:s.enabled?'定期送信オン':'定期送信オフ',sent:s.sent??0,skipped:s.skipped??0,next:s.enabled?time(data.alarm?.scheduledTime??s.nextDue):'予定なし',cooldown:time(s.nextDue),lastSent:data.lastSent??null,unknown:!!s.pending};
+ const slack=data.lastSlack&&!['ACCEPTED','DISABLED'].includes(data.lastSlack.status)&&data.config?.slack?.enabled?{title:'Slack通知が届いていません',help:slackAction[data.lastSlack.status]??'理由を確認してください。',line:slackLine(data.lastSlack)}:null;
+ return {slack,code,title,help,tone:s.pending?'warning':code==='CONFIRMED'?'success':code==='IDLE_EMPTY'?'ready':'neutral',schedule:s.enabled?'定期送信オン':'定期送信オフ',sent:s.sent??0,skipped:s.skipped??0,next:s.enabled?time(data.alarm?.scheduledTime??s.nextDue):'予定なし',cooldown:time(s.nextDue),lastSent:data.lastSent??null,unknown:!!s.pending};
 }
 export function report(data={}){
  const v=describe(data),c=data.config??{},last=v.lastSent;
  const attempt=data.attemptDetails,failed=data.lastFailure??data.lastResult;
  const attemptText=data.state?.pending?`結果未確定の試行: ${time(attempt?.at??data.state.lastAttempt)} / ${attempt?.prompt??'詳細未記録（投稿の有無は不明）'}`:'結果未確定の送信: なし';
  const diagnostic=`設定画面の版: ${data.uiBuild??'未記録'} / 内部処理の版: ${data.workerBuild??'未記録'}\n元の停止原因: ${failed?.reason??failed?.event??data.state?.reason??'未記録'}\n処理段階: ${attempt?.outcome?.phase??'未記録'}\n送信ボタン操作: ${attempt?.outcome?.clickAttempted===true?'試行あり（投稿確認とは別）':attempt?.outcome?.clickAttempted===false?'操作前に停止':'不明'}`;
- return ['Figma継続送信の結果',`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
+ const ev=data.evidence,z=data.zeroOutput,g=c.github,pr=data.prStop;
+ const git=!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'}\n確認したcommit: ${shortSha(ev.sha)} ${ev.url}${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?`\n直近の取得: 失敗 [${ev.lastCheck.status}] / ${time(ev.lastCheck.at)}`:''}\n変化なしのまま投稿: ${z?.count??0}件\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`;
+ const prLine=g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし';
+ return ['Figma継続送信の結果',`案件: ${label(c)}`,...(v.slack?[`⚠ ${v.slack.title}: ${v.slack.help}`]:[]),`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,git,prLine,`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / 最終結果: ${slackLine(data.lastSlack)}`,`朝のまとめ: ${c.slack?.summaryTime??'なし'}`,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
+}
+const prefix=c=>`【Figma継続送信】${label(c)}`;
+export function stopNotice(data,reason){
+ const c=data.config??{},m=messages[reason];
+ return [prefix(c),`定期送信が止まりました: ${m?m[0]:'安全のため停止しました'}`,`原因: ${reason}`,m?m[1]:'画面や選択状態を確認できません。設定画面の「結果をコピー」で診断を確認してください。',`送信先: ${c.url??'未設定'}`,`停止時刻: ${time(Date.now())}`].join('\n');
+}
+export function zeroOutputNotice(c,count,head){
+ return [prefix(c),`投稿が${count}件届いていますが、監視ブランチ ${c.github.repo} / ${c.github.branch} が動いていません。`,`最新commit: ${shortSha(head.sha)} ${head.url}`,'定期送信は止めていません。対象チャットが空回りしていないか確認してください。'].join('\n');
+}
+export function prMergedNotice(c,pr){
+ return [prefix(c),`指定PR #${c.github.stopOnPr} がmergeされたため、定期送信を終了しました。`,pr.url??''].filter(Boolean).join('\n');
+}
+export function summaryText(data){
+ const v=describe(data),s=data.state??{},c=data.config??{},ev=data.evidence;
+ return [`${prefix(c)}（まとめ）`,`状態: ${v.title}`,`定期実行: ${v.schedule} / 次回予定: ${v.next}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`最後に確認できた送信: ${time(data.lastSent?.confirmedAt)}`,s.pending?'⚠ 結果未確定の送信があります':'結果未確定の送信: なし',c.github?`Git: ${shortSha(ev?.sha)} / 変化なしのまま投稿 ${data.zeroOutput?.count??0}件`:'Git: 監視の設定なし'].join('\n');
 }

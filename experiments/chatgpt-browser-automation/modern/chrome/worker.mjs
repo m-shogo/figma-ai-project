@@ -1,13 +1,59 @@
-import {validateConfig,initialState,validState,gate,recoveredDue} from './policy.mjs';
+import {validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label} from './policy.mjs';
 import {operate} from './adapter.mjs';
+import {postSlack,fetchBranchHead,fetchPullState} from './remote.mjs';
+import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice} from './presentation.mjs';
 const ALARM='figma-continuation';
-const WORKER_BUILD='0.3.0';
+const SUMMARY_ALARM='figma-summary';
+const WORKER_BUILD='0.4.0';
+// Stops the human already sees on screen, or that are the human's own action.
+const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
 let queue=Promise.resolve();
 let cancellation=0;
 let halted=false;
 function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; }
-const read=()=>chrome.storage.local.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution']);
+// slackToken is deliberately absent: status, reports and diagnostics never carry it.
+const read=()=>chrome.storage.local.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop']);
+async function notify(kind,text,{force=false}={}){
+  const {config:c}=await read();
+  if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
+  const {slackToken}=await chrome.storage.local.get('slackToken');
+  let result;
+  try{result=await postSlack({token:slackToken,userId:c?.slack?.userId,text});}
+  catch{result={status:'NETWORK_OR_RESPONSE_ERROR',stage:'UNKNOWN'};}
+  // No automatic resend: a notice that may have arrived must not be duplicated.
+  await chrome.storage.local.set({lastSlack:{at:Date.now(),kind,status:result.status,stage:result.stage??null,error:result.error??null}});
+  return result;
+}
+async function notifyStop(reason){
+  if(QUIET_STOPS.includes(reason))return;
+  const data=await read();
+  await notify('stop',stopNotice(data,reason));
+}
+// Evidence only: a moved branch is not proof that this post caused the work.
+async function observeAfterPost(){
+  const {config:c,zeroOutput,evidence}=await read();
+  if(!c?.github)return;
+  const head=await fetchBranchHead(c.github);
+  const at=Date.now();
+  if(head.status!=='OK'){await chrome.storage.local.set({evidence:{...(evidence??{}),lastCheck:{at,status:head.status,error:head.error??null}}});return;}
+  const z=nextZeroOutput(zeroOutput,head);
+  await chrome.storage.local.set({evidence:{sha:head.sha,url:head.url,committedAt:head.committedAt,observedAt:at,changed:z.changed,repo:c.github.repo,branch:c.github.branch,lastCheck:{at,status:'OK'}}});
+  let notifiedForSha=z.notifiedForSha;
+  if(z.notify){await notify('zero-output',zeroOutputNotice(c,z.count,head));notifiedForSha=head.sha;}
+  await chrome.storage.local.set({zeroOutput:{sha:z.sha,count:z.count,notifiedForSha,at}});
+  if(c.github.stopOnPr){
+    const pr=await fetchPullState({repo:c.github.repo,number:c.github.stopOnPr});
+    await chrome.storage.local.set({prStop:{at,number:c.github.stopOnPr,status:pr.status,merged:pr.merged??null,state:pr.state??null,url:pr.url??null}});
+    if(pr.status==='OK'&&pr.merged){await stop('PR_MERGED');await notify('pr-merged',prMergedNotice(c,pr));return 'PR_MERGED';}
+  }
+  return null;
+}
+async function scheduleSummary(){
+  const {config:c}=await read();
+  await chrome.alarms.clear(SUMMARY_ALARM);
+  if(c?.slack?.enabled&&c.slack.summaryTime)await chrome.alarms.create(SUMMARY_ALARM,{when:nextSummaryAt(c.slack.summaryTime,Date.now())});
+}
 const record=async event=>{
   const result={...event,at:Date.now()};
   const fields={lastResult:result};
@@ -95,6 +141,9 @@ async function run(manual=false) {
   await save(next);
   if(halted)await stop('CONFIRMED_AFTER_STOP');
   else await schedule(c,next);
+  let observed=null;
+  try{observed=await observeAfterPost();}catch{}
+  if(observed==='PR_MERGED')return {event:'STOPPED',reason:'PR_MERGED'};
   return outcome;
 }
 async function stop(reason='USER_STOP') {
@@ -108,7 +157,29 @@ async function stop(reason='USER_STOP') {
   if(validState(state)) await save({...state,enabled:false,reason,lastOutputAt:Date.now()});
 }
 async function dispatch(msg) {
-  if(msg.action==='status') {await settleKnownPreSendStop();await releaseVerifiedUnsentCooldown();return {...await read(),workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(ALARM)};}
+  if(msg.action==='status') {
+    await settleKnownPreSendStop();await releaseVerifiedUnsentCooldown();
+    const {slackToken}=await chrome.storage.local.get('slackToken');
+    const {slackToken:_never,...data}=await read();
+    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(ALARM),summaryAlarm:await chrome.alarms.get(SUMMARY_ALARM)??null,hasSlackToken:!!slackToken};
+  }
+  if(msg.action==='set-slack-token') {
+    // Write-only: the token is never echoed back to the page.
+    if(msg.token===null){await chrome.storage.local.remove('slackToken');return {event:'SLACK_TOKEN_CLEARED'};}
+    // A typo here must not stop a running schedule, so report instead of throwing.
+    if(typeof msg.token!=='string'||!/^xox[bp]-[A-Za-z0-9-]{10,}$/.test(msg.token))return {event:'SLACK_TOKEN_INVALID'};
+    await chrome.storage.local.set({slackToken:msg.token});return {event:'SLACK_TOKEN_SAVED'};
+  }
+  if(msg.action==='slack-test') {
+    const {config:c}=await read();validateConfig(c);
+    const r=await notify('test',`${label(c)}\nSlackテスト：Figma継続送信からの通知経路の確認です。ChatGPTには何も送っていません。`,{force:true});
+    return {event:'SLACK_TEST',status:r.status,stage:r.stage??null,error:r.error??null};
+  }
+  if(msg.action==='slack-summary') {
+    const data=await read();validateConfig(data.config);
+    const r=await notify('summary',summaryText(data),{force:true});
+    return {event:'SLACK_SUMMARY',status:r.status,stage:r.stage??null,error:r.error??null};
+  }
   if(msg.action==='reconcile-not-posted') {
     const {config:c,state:s,attemptDetails}=await read();validateConfig(c);
     if(!validState(s)||s.enabled||!s.pending||msg.expectedAttempt!==s.pending||msg.confirmed!==true)throw Error('RECONCILE_REQUIRED');
@@ -133,6 +204,7 @@ async function dispatch(msg) {
       lastResolution:{at:now,attempt:s.pending,outcome:'HUMAN_CONFIRMED_POSTED',attemptDetails:attemptDetails??null}
     });
     await save({...s,pending:null,enabled:false,sent:s.sent+1,reason:'HUMAN_CONFIRMED_POSTED',lastOutputAt:now});
+    try{await observeAfterPost();}catch{}
     return {event:'HUMAN_CONFIRMED_POSTED'};
   }
   if(msg.action==='stop') {await stop();return {event:'STOPPED'};}
@@ -142,6 +214,7 @@ async function dispatch(msg) {
     if(state?.enabled) throw Error('STOP_BEFORE_CONFIGURE');
     // Saving config cannot reset cooldown, counters or an uncertain attempt.
     await chrome.storage.local.set({config:c,state:state??initialState()});
+    await scheduleSummary();
     return {event:'CONFIGURED'};
   }
   if(msg.action==='probe') {const {config}=await read();validateConfig(config);return invoke(config,await tabFor(config),'probe');}
@@ -163,13 +236,20 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     .then(reply,async e=>{await stop(e.message);const result={event:'STOPPED',reason:e.message};await record({...result,action:msg.action});reply(result);});
   return true;
 });
-chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)serial(async()=>{const r=await run();await record({...r,action:'alarm'});}).catch(async e=>{await stop(e.message);await record({event:'STOPPED',reason:e.message,action:'alarm'});});});
+chrome.alarms.onAlarm.addListener(a=>{
+  // The failure path stays inside the single-writer queue as well.
+  if(a.name===ALARM)serial(async()=>{
+    try{const r=await run();await record({...r,action:'alarm'});}
+    catch(e){await stop(e.message);await record({event:'STOPPED',reason:e.message,action:'alarm'});await notifyStop(e.message);}
+  }).catch(()=>{});
+  if(a.name===SUMMARY_ALARM)serial(async()=>{const data=await read();await notify('summary',summaryText(data));await scheduleSummary();}).catch(()=>{});
+});
 chrome.runtime.onStartup.addListener(()=>{serial(async()=>{
   const {config:c,state:s}=await read();
   if(!c||!s)return;
   validateConfig(c);if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
   if(s.enabled){const next={...s,nextDue:Date.now()+c.intervalMinutes*60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
-}).catch(e=>stop(e.message));});
+}).catch(async e=>{await stop(e.message);await notifyStop(e.message);});});
 chrome.runtime.onInstalled.addListener(()=>{serial(()=>stop('INSTALLED_OR_UPDATED')).catch(()=>{});});
 // A service-worker restart may happen without a browser startup event.
 serial(async()=>{
@@ -181,4 +261,5 @@ serial(async()=>{
     const next={...s,nextDue:recoveredDue(s,Date.now(),c.intervalMinutes),reason:'ALARM_RECOVERED'};
     await save(next);await schedule(c,next);
   }
+  if(c.slack?.enabled&&c.slack.summaryTime&&!await chrome.alarms.get(SUMMARY_ALARM))await scheduleSummary();
 }).catch(e=>stop(e.message));

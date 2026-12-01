@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Figma Chat Continuation — Experimental",
-  "version": "0.3.0",
-  "description": "指定した既存チャットへFigma選択付き指示を送信。既定は停止。外部通信・回答本文の収集なし。",
+  "version": "0.4.0",
+  "description": "指定した既存チャットへFigma選択付き指示を送信。既定は停止。通信はSlack通知とGitHub公開APIのみ。回答本文の収集なし。",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
@@ -10,7 +10,9 @@
     "scripting"
   ],
   "optional_host_permissions": [
-    "https://chatgpt.com/*"
+    "https://chatgpt.com/*",
+    "https://slack.com/*",
+    "https://api.github.com/*"
   ],
   "background": {
     "service_worker": "worker.mjs",
@@ -20,6 +22,6 @@
     "default_popup": "popup.html"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://slack.com https://api.github.com"
   }
 }

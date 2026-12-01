@@ -12,6 +12,17 @@
 <label class="confirmation"><input id="owner" type="checkbox"><span>別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました</span></label>
 <p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
 <div class="actions"><button id="once" class="primary" type="button" disabled>この内容を保存して送信</button><button id="probe" type="button">保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div></section>
+<section class="card"><h2>通知とGitHub</h2>
+<label for="project-name">案件名（通知の先頭に出ます）</label><input id="project-name" type="text" maxlength="40" autocomplete="off">
+<label class="confirmation"><input id="slack-enabled" type="checkbox"><span>止まったとき・成果ゼロのときにSlackへ通知する</span></label>
+<label for="slack-user">SlackのユーザーID（Uで始まる）</label><input id="slack-user" type="text" autocomplete="off" spellcheck="false" placeholder="U0123ABCD">
+<label for="slack-token">Slack Bot Token</label><input id="slack-token" type="password" autocomplete="off" spellcheck="false" placeholder="xoxb-…"><p id="slack-token-state" class="hint"></p>
+<label for="summary-time">朝のまとめの時刻（任意）</label><input id="summary-time" type="time">
+<div class="actions"><button id="slack-test" type="button">Slackテスト</button><button id="slack-summary" type="button">まとめを今すぐ送る</button></div><p id="slack-feedback" class="hint" role="status"></p>
+<label for="gh-repo">監視するGitHubリポジトリ（owner/name・任意）</label><input id="gh-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
+<label for="gh-branch">監視するブランチ</label><input id="gh-branch" type="text" autocomplete="off" spellcheck="false" placeholder="so">
+<label for="gh-pr">このPRがmergeされたら終了（PR番号・任意）</label><input id="gh-pr" type="number" min="1">
+<p class="hint">Tokenは保存後に表示しません。診断・コピー結果にも含めません。Gitの変化は他者の変更も含み、案件の完成の証明ではありません。</p></section>
 <section class="card"><div class="section-heading"><h2>送信履歴と実行予定</h2><button id="refresh" class="text-button" type="button">更新</button></div>
 <dl class="metrics"><div><dt>送信確認済み</dt><dd id="sent">0件</dd></div><div><dt>生成中の見送り</dt><dd id="skipped">0件</dd></div></dl>
 <dl class="facts"><dt>次回の定期送信</dt><dd id="next">予定なし</dd><dt>次に送信できる時刻</dt><dd id="cooldown">なし</dd></dl>

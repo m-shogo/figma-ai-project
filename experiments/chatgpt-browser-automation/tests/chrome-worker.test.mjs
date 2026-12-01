@@ -2,15 +2,18 @@
 // No browser UI simulation or live-send claim.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONNECTOR,initialState,validateConfig,normalizeText,recoveredDue} from '../modern/chrome/policy.mjs';
+import {CONNECTOR,initialState,validateConfig,normalizeText,recoveredDue,nextZeroOutput,nextSummaryAt} from '../modern/chrome/policy.mjs';
+import {report} from '../modern/chrome/presentation.mjs';
 const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-000000000000',connector:CONNECTOR,prompt:'慎重に進んで',intervalMinutes:60,owner:'this-mac',exclusiveOwnerConfirmed:true};
-async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled}={}){
-  const db={config:structuredClone(config),state:structuredClone(state),...structuredClone(stored)};
+async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet()}={}){
+  const db={config:{...structuredClone(config),...structuredClone(configPatch)},state:structuredClone(state),...structuredClone(stored)};
   let listener,alarmListener,alarm=alarmPresent?{when:Date.now()+3600000}:null,calls=0,verifies=0,ready,release;
   const entered=new Promise(resolve=>ready=resolve);
   const hold=new Promise(resolve=>release=resolve);
   globalThis.chrome={
-    storage:{local:{get:async()=>structuredClone(db),set:async values=>Object.assign(db,structuredClone(values))}},
+    // Like Chrome: only the requested keys come back.
+    storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{delete db[k];}}},
+    permissions:{contains:async()=>granted},
     action:{setBadgeText:async()=>{}},
     tabs:{query:async()=>[{id:1,url:db.config.url}]},
     alarms:{get:async()=>alarm,clear:async()=>{alarm=null;},create:async(_name,a)=>{alarm=a;},onAlarm:{addListener(fn){alarmListener=fn;}}},
@@ -23,12 +26,30 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
     }},
     runtime:{id:'test',getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener(fn){listener=fn;}},onStartup:{addListener(){}},onInstalled:{addListener(){}}}
   };
+  globalThis.fetch=net.fetch;
   await import('../modern/chrome/worker.mjs?run='+crypto.randomUUID());
   const message=msg=>new Promise(resolve=>listener(msg,{id:'test',url:'chrome-extension://test/popup.html',tab:{id:2}},resolve));
   await message({action:'status'}); // Wait for startup recovery.
   const fireAlarm=async()=>{alarmListener({name:'figma-continuation'});await message({action:'status'});};
-  return {db,message,fireAlarm,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
+  return {db,net,message,fireAlarm,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
+// In-memory Slack / GitHub. Records every request; never touches the network.
+function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
+  const net={requests:[],sha,merged,slack};
+  net.fetch=async(url,init={})=>{
+    net.requests.push({url,init});
+    const json=body=>({status:200,json:async()=>body});
+    if(url.includes('conversations.open'))return net.slack==='throw'?Promise.reject(Error('offline')):json(net.slack==='ok'?{ok:true,channel:{id:'D1'}}:{ok:false,error:net.slack});
+    if(url.includes('chat.postMessage'))return json({ok:true});
+    if(url.includes('/commits/')){const s=net.sha();return json({sha:s,html_url:'https://github.com/o/r/commit/'+s,commit:{committer:{date:'2026-12-01T00:00:00Z'}}});}
+    if(url.includes('/pulls/'))return json({state:net.merged?'closed':'open',merged:net.merged,html_url:'https://github.com/o/r/pull/7'});
+    return {status:404,json:async()=>({})};
+  };
+  net.posts=()=>net.requests.filter(r=>r.url.includes('chat.postMessage')).map(r=>JSON.parse(r.init.body).text);
+  return net;
+}
+const TOKEN='xoxb-test-0000000000-secret';
+const notifyConfig={projectName:'案件A',slack:{enabled:true,userId:'U0123ABCD',summaryTime:null},github:{repo:'o/r',branch:'so',stopOnPr:null}};
 test('confirmed receipt persists and immediate/manual duplicate cannot send',async()=>{
   const h=await harness();assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
   assert.equal(h.db.state.sent,1);assert.equal(h.db.state.pending,null);
@@ -73,7 +94,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.3.0');
+ assert.equal(result.workerBuild,'0.4.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -179,4 +200,71 @@ test('posted reconciliation that cannot find the post keeps the pending attempt'
 test('confirmed sends store the new turn key as receipt evidence',async()=>{
  const h=await harness({outcome:{event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',turnKey:'turn-42'}});
  await h.message({action:'once'});assert.equal(h.db.lastSent.turnKey,'turn-42');
+});
+
+test('status, reports and stored config never carry the Slack token',async()=>{
+ const h=await harness({configPatch:notifyConfig});
+ assert.equal((await h.message({action:'set-slack-token',token:TOKEN})).event,'SLACK_TOKEN_SAVED');
+ const status=await h.message({action:'status'});
+ assert.equal(status.hasSlackToken,true);assert.doesNotMatch(JSON.stringify(status),/xoxb|secret/);
+ assert.doesNotMatch(report(status),/xoxb|secret/);
+ assert.throws(()=>validateConfig({...config,slack:{...notifyConfig.slack,token:TOKEN}}),/SLACK_INVALID/);
+});
+test('an invalid token is reported without stopping a running schedule',async()=>{
+ const h=await harness({state:{...initialState(),enabled:true,nextDue:Date.now()+600000,reason:'SCHEDULED'}});
+ assert.equal((await h.message({action:'set-slack-token',token:'not-a-token'})).event,'SLACK_TOKEN_INVALID');
+ assert.equal(h.db.state.enabled,true);assert.equal(h.db.slackToken,undefined);
+});
+test('slack test separates missing permission, network, Slack errors and acceptance without resending',async()=>{
+ const cases=[[{granted:false},'PERMISSION_MISSING','SETTINGS'],[{net:defaultNet({slack:'throw'})},'NETWORK_OR_RESPONSE_ERROR','OPEN_DM'],[{net:defaultNet({slack:'invalid_auth'})},'SLACK_ERROR','OPEN_DM'],[{},'ACCEPTED','POST_MESSAGE']];
+ for(const [opts,status,stage] of cases){
+  const h=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},...opts});
+  const r=await h.message({action:'slack-test'});
+  assert.equal(r.status,status);assert.equal(r.stage,stage);assert.equal(h.db.lastSlack.status,status);
+  assert.ok(h.net.requests.filter(q=>q.url.includes('conversations.open')).length<=1,'no automatic resend');
+  for(const q of h.net.requests)if(q.init.headers?.Authorization)assert.equal(q.init.headers.Authorization,'Bearer '+TOKEN);
+  for(const q of h.net.requests)assert.doesNotMatch(q.url,/xoxb/,'token never goes into a URL');
+ }
+ const off=await harness({configPatch:{slack:{...notifyConfig.slack}}});
+ assert.equal((await off.message({action:'slack-test'})).status,'NOT_CONFIGURED');
+});
+test('three posts without a branch move send one zero-output notice; a move resets the streak',async()=>{
+ let sha='a'.repeat(40);const net=defaultNet({sha:()=>sha});
+ const h=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},net});
+ const send=async()=>{h.db.state.nextDue=null;assert.equal((await h.message({action:'once'})).event,'CONFIRMED');};
+ await send();await send();assert.equal(h.net.posts().length,0);assert.equal(h.db.zeroOutput.count,2);
+ await send();assert.equal(h.net.posts().length,1);assert.match(h.net.posts()[0],/投稿が3件/);assert.match(h.net.posts()[0],/案件A/);
+ await send();assert.equal(h.net.posts().length,1,'notify once per streak');assert.equal(h.db.zeroOutput.count,4);
+ sha='b'.repeat(40);await send();assert.equal(h.db.zeroOutput.count,1);assert.equal(h.db.evidence.changed,true);
+ assert.equal(h.db.evidence.sha,sha);assert.equal(h.db.state.enabled,false);
+});
+test('a failed GitHub read is recorded but never blocks or fails the send',async()=>{
+ const h=await harness({configPatch:notifyConfig,granted:false});
+ assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
+ assert.equal(h.db.evidence.lastCheck.status,'PERMISSION_MISSING');assert.equal(h.db.state.sent,1);
+});
+test('a merged stop-condition PR ends the schedule after the post and notifies',async()=>{
+ const net=defaultNet({merged:true});
+ const h=await harness({configPatch:{...notifyConfig,github:{...notifyConfig.github,stopOnPr:7}},stored:{slackToken:TOKEN},net,state:{...initialState(),enabled:true,nextDue:Date.now()-1000,reason:'SCHEDULED'}});
+ await h.fireAlarm();
+ assert.equal(h.db.state.sent,1);assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.reason,'PR_MERGED');
+ assert.equal(h.alarm,null);assert.equal(h.db.lastResult.reason,'PR_MERGED');assert.match(h.net.posts().at(-1),/#7/);
+});
+test('an unattended stop is reported to Slack; a user stop is not',async()=>{
+ const h=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},probe:'AUTH_REQUIRED',state:{...initialState(),enabled:true,nextDue:Date.now()-1000,reason:'SCHEDULED'}});
+ await h.fireAlarm();
+ assert.equal(h.db.state.enabled,false);assert.equal(h.net.posts().length,1);assert.match(h.net.posts()[0],/AUTH_REQUIRED/);
+ const u=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},state:{...initialState(),enabled:true,nextDue:Date.now()+600000,reason:'SCHEDULED'}});
+ await u.message({action:'stop'});assert.equal(u.net.posts().length,0);
+});
+test('summary time schedules a daily JST alarm and the zero-output counter helper resets on change',()=>{
+ const now=Date.UTC(2026,11,1,0,30); // 09:30 JST
+ assert.equal(nextSummaryAt('07:00',now),Date.UTC(2026,11,1,22,0));
+ assert.equal(nextSummaryAt('10:00',now),Date.UTC(2026,11,1,1,0));
+ let z=nextZeroOutput(null,{sha:'x'});assert.deepEqual([z.count,z.changed,z.notify],[1,true,false]);
+ z=nextZeroOutput({sha:'x',count:2,notifiedForSha:null},{sha:'x'});assert.equal(z.notify,true);
+ z=nextZeroOutput({sha:'x',count:3,notifiedForSha:'x'},{sha:'x'});assert.equal(z.notify,false);
+ z=nextZeroOutput({sha:'x',count:9,notifiedForSha:'x'},{sha:'y'});assert.deepEqual([z.count,z.notifiedForSha],[1,null]);
+ for(const bad of [{github:{repo:'no-slash',branch:'so',stopOnPr:null}},{github:{repo:'o/r',branch:'a..b',stopOnPr:null}},{github:{repo:'o/r',branch:'so',stopOnPr:0}},{slack:{enabled:true,userId:'bob',summaryTime:null}},{slack:{enabled:true,userId:'U0123ABCD',summaryTime:'25:00'}}])
+  assert.throws(()=>validateConfig({...config,...bad}),/INVALID/);
 });

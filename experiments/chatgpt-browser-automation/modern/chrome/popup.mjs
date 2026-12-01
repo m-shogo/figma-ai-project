@@ -3,15 +3,24 @@ import {describe,report,time} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 const send=msg=>chrome.runtime.sendMessage(msg);
 let data={},busy=false;
-const UI_BUILD='0.3.0';
-const draft=()=>({version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked});
+const UI_BUILD='0.4.0';
+const draft=()=>{
+ const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
+ return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
+  projectName:el('project-name').value.trim(),
+  github:repo?{repo,branch:el('gh-branch').value.trim()||'so',stopOnPr:pr?Number(pr):null}:null,
+  slack:user||el('slack-enabled').checked?{enabled:el('slack-enabled').checked,userId:user,summaryTime:el('summary-time').value||null}:null};
+};
+const SETTINGS_IDS=['url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
 function controls(){
  const pending=!!data.state?.pending,enabled=!!data.state?.enabled,owner=el('owner').checked;
  const stale=data.workerBuild!==UI_BUILD;
  el('once').disabled=busy||pending||enabled||!owner||stale;
  el('start').disabled=busy||pending||enabled||!owner||stale;
  for(const id of ['save','probe'])el(id).disabled=busy||pending||enabled||stale;
- for(const id of ['url','interval','owner','prompt'])el(id).disabled=busy||pending||enabled;
+ for(const id of SETTINGS_IDS)el(id).disabled=busy||pending||enabled;
+ for(const id of ['slack-test','slack-summary'])el(id).disabled=busy||stale||!data.config?.slack?.userId||!data.hasSlackToken;
+ el('slack-token-state').textContent=data.hasSlackToken?'Tokenは保存済みです。変える場合だけ入力してください。':'Tokenは未保存です。';
  el('refresh').disabled=busy;
  el('recovery').hidden=!pending;
  el('resolve').disabled=busy||!pending||enabled||stale||!el('not-posted').checked||el('posted').checked;
@@ -19,12 +28,13 @@ function controls(){
  for(const b of document.querySelectorAll('.preset')){b.disabled=busy||pending||enabled;b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===Number(el('interval').value)));}
  el('prompt-count').textContent=`${el('prompt').value.length.toLocaleString('ja-JP')} / ${PROMPT_MAX.toLocaleString('ja-JP')}字`;
  el('send-help').textContent=stale?'拡張の内部処理が旧版です。Chromeの拡張機能管理で本拡張の再読み込みを押し、その後この画面を再読み込みしてください。':pending?'前回の送信結果が未確定です。再送しないでください。':enabled?'設定変更や単発送信の前に定期送信を停止してください。':!owner?'送信には上の確認が必要です。チェック後は送信ボタンが使えます。':'送信ボタンは、画面の設定を保存してから実行します。';
- el('unsaved').textContent=['url','prompt','intervalMinutes','exclusiveOwnerConfirmed'].some(k=>draft()[k]!==data.config?.[k])?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
+ el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
 }
 function render(){
  const v=describe(data);
  el('headline').textContent=v.title;el('guidance').textContent=v.help;el('outcome').dataset.tone=v.tone;
- el('schedule').textContent=v.schedule;el('sent').textContent=v.sent+'件';el('skipped').textContent=v.skipped+'件';
+ el('schedule').textContent=v.schedule;
+ if(v.slack){el('headline').textContent=v.slack.title+' / '+v.title;el('guidance').textContent=v.slack.help+' '+v.help;el('outcome').dataset.tone='warning';}el('sent').textContent=v.sent+'件';el('skipped').textContent=v.skipped+'件';
  el('next').textContent=v.next;el('cooldown').textContent=v.cooldown;
  const last=v.lastSent;
  el('last-sent').textContent=last?`最後に確認できた送信\n${time(last.confirmedAt)}\n送信先: ${last.url}\nFigma +「${last.prompt}」`:'拡張からの送信確認記録はありません。更新前の投稿はここには復元されません。';
@@ -39,13 +49,18 @@ async function refresh(){
 function showError(error){data={...data,lastResult:{event:'UI_ERROR',message:error.message}};render();}
 async function saveDraft(){
  let config;
- try{config=validateConfig(draft());}catch{throw Error('対象URL・本文・送信間隔を確認してください。URLは https://chatgpt.com/c/… またはプロジェクト内の https://chatgpt.com/g/…/c/…、本文は空でなく2万字以内、間隔は10〜60分です。');}
- if(!await chrome.permissions.contains({origins:['https://chatgpt.com/*']})&&!await chrome.permissions.request({origins:['https://chatgpt.com/*']}))throw Error('chatgpt.comのサイト権限が必要です。許可されていないため送信しません。');
+ try{config=validateConfig(draft());}catch(e){if(['GITHUB_INVALID','SLACK_INVALID','PROJECT_NAME_INVALID'].includes(e.message))throw Error(e.message==='GITHUB_INVALID'?'GitHubのリポジトリ（owner/name）・ブランチ・PR番号を確認してください。':e.message==='SLACK_INVALID'?'SlackのユーザーID（Uで始まる）とまとめの時刻を確認してください。':'案件名は40文字以内にしてください。');throw Error('対象URL・本文・送信間隔を確認してください。URLは https://chatgpt.com/c/… またはプロジェクト内の https://chatgpt.com/g/…/c/…、本文は空でなく2万字以内、間隔は10〜60分です。');}
+ const origins=['https://chatgpt.com/*',...(config.slack?.enabled?['https://slack.com/*']:[]),...(config.github?['https://api.github.com/*']:[])];
+ if(!await chrome.permissions.contains({origins})&&!await chrome.permissions.request({origins}))throw Error('必要なサイト権限（'+origins.map(o=>new URL(o.replace('*','')).host).join(' / ')+'）が許可されていません。');
+ const token=el('slack-token').value.trim();
+ if(token){const t=await send({action:'set-slack-token',token});if(t?.event!=='SLACK_TOKEN_SAVED')throw Error('Slack Bot Tokenの形式が違います（xoxb- で始まる値）。');el('slack-token').value='';}
  const result=await send({action:'configure',config});
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
 }
-try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
-for(const id of ['url','interval','owner','prompt','not-posted','posted'])el(id).addEventListener('input',controls);
+try{await refresh();if(data.config){el('url').value=data.config.url;el('interval').value=data.config.intervalMinutes;el('prompt').value=data.config.prompt;el('project-name').value=data.config.projectName??'';el('slack-enabled').checked=!!data.config.slack?.enabled;el('slack-user').value=data.config.slack?.userId??'';el('summary-time').value=data.config.slack?.summaryTime??'';el('gh-repo').value=data.config.github?.repo??'';el('gh-branch').value=data.config.github?.branch??'';el('gh-pr').value=data.config.github?.stopOnPr??'';el('owner').checked=data.config.exclusiveOwnerConfirmed;}controls();}catch(e){showError(e);}
+for(const id of [...SETTINGS_IDS,'not-posted','posted'])el(id).addEventListener('input',controls);
+const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
+for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
 for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();};
 for(const id of ['save','probe','once','start','stop','refresh','resolve','resolve-posted'])el(id).onclick=async()=>{
  busy=true;controls();

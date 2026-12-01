@@ -141,3 +141,10 @@ Human明示確認によるnot-posted保留解除を追加。expectedAttemptとco
 - 実装: 本文の複数行編集（2万字まで）、間隔10〜60分と10/30/60分プリセット、入力欄はinnerTextの空白正規化で照合、投稿確認は「新しいdata-turn-key・直前のユーザー投稿より後・本文一致・真正Figmaリンク・入力欄が空」、missing-alarm回復で保存済み期限を維持、期限前に鳴ったalarmの再予約、「投稿済みとして再確認する（再送なし）」。
 - 検証: Node 38件PASS。alarmの2修正は修正を外すとテストが落ちることを確認。ローカルfixture（実adapter、複数行本文、同一本文の旧投稿の再描画、投稿済み再確認、別本文の不一致）でpass=true。
 - 未検証: 実ChatGPTでの複数行一括挿入（合成pasteで段落を作る方式）と実DOMのdata-turn-key構造。旧実装では実測済みだったが、今回のコードでは未確認。拡張の再読み込みと単発送信はHuman操作。
+
+## 2026-12-01 — 再構築 R2（0.4.0）
+
+- 実装: Slack通知（停止・成果ゼロ・PR merge終了・朝のまとめ・手動テスト/まとめ）。DMを開いて送る。失敗は PERMISSION_MISSING / NETWORK_OR_RESPONSE_ERROR / SLACK_ERROR / NOT_CONFIGURED を段階（SETTINGS / OPEN_DM / POST_MESSAGE）付きで記録し、自動再送しない。GitHub公開APIで監視ブランチの最新commitを投稿確認ごとに取得し、変化なしのまま3件投稿で1回通知（ブランチが動けば0へ）。指定PRがmergeされたら定期送信を終了。
+- 秘密情報: Slack Bot Tokenは `storage.local` の別キーで書き込み専用。状態応答・コピー結果・技術情報に出さないことをテストで固定（テスト用storageが全キーを返していたため漏れを見逃しうる状態だった。実Chromeと同じくキー指定どおりに返すよう修正）。
+- 権限: 任意サイト権限に slack.com / api.github.com を追加し、CSPのconnect-srcをこの2つに限定。
+- 検証: Node 47件PASS。実Slack・実GitHubへの通信は未実施。
