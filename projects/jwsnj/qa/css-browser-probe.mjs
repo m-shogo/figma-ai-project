@@ -2109,7 +2109,22 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
              assert.ok(target,'card '+i+' has no exposed mouse target');
              await page.mouse.click(target.x,target.y);
              assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-pressed'))),[0,1,2,3].map(n=>String(n===i)));
+             // #869 keeps hover in front until the pointer actually leaves the card.
+             assert.equal(await button.evaluate(b=>b.closest('li').matches(':hover')),true);
+             assert.equal(await button.evaluate(b=>getComputedStyle(b.closest('li')).zIndex),'7');
              await button.evaluate(b=>b.blur());
+             const outside=await page.evaluate(()=>{
+               for(const y of [1,innerHeight-2,Math.floor(innerHeight/2)]) {
+                 for(const x of [1,innerWidth-2,Math.floor(innerWidth/2)]) {
+                   const hit=document.elementFromPoint(x,y);
+                   if(hit&&!hit.closest('.jwsnj_topAbout_card'))return {x,y};
+                 }
+               }
+               return null;
+             });
+             assert.ok(outside,'no point outside the cards');
+             await page.mouse.move(outside.x,outside.y);
+             assert.equal(await button.evaluate(b=>b.closest('li').matches(':hover')),false);
              assert.equal(await button.evaluate(b=>getComputedStyle(b.closest('li')).zIndex),'5');
            }
            console.log(JSON.stringify({topAboutMouse:'PASS',engine:name,width}));
