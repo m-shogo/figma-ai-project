@@ -14,6 +14,9 @@ export const normalizeText = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 export function normalizeChatUrl(raw) {
   let s = String(raw ?? '').trim();
   if (!s) return s;
+  // A URL copied together with a label or sentence: take the chatgpt.com URL.
+  const found = s.match(/(?:https?:\/\/)?chatgpt\.com\/[^\s<>"'「」）)]+/i);
+  if (found) s = found[0];
   if (/^chatgpt\.com\//i.test(s)) s = 'https://' + s;
   try {
     const u = new URL(s);

@@ -55,7 +55,7 @@ const messages={
  INSTALLED_OR_UPDATED:['定期送信は停止中です','拡張の更新後は安全のため停止します。設定と結果を確認してください。']
 };
 const slackStatus={ACCEPTED:'Slack受付済み（端末へのプッシュは未確認）',PERMISSION_MISSING:'slack.comのサイト権限がありません',NETWORK_OR_RESPONSE_ERROR:'通信結果を確認できません。自動再送はしません。',SLACK_ERROR:'Slackが受け付けませんでした',NOT_CONFIGURED:'Bot TokenかユーザーIDが未設定です',DISABLED:'通知はオフです'};
-const slackAction={PERMISSION_MISSING:'設定で「保存」を押し、slack.comのサイト権限を許可してください。',NETWORK_OR_RESPONSE_ERROR:'通信の一時的な失敗の可能性があります。「Slackテスト」を押して確かめてください。',SLACK_ERROR:'Bot Tokenが無効か、ユーザーIDが違う可能性があります。理由の英字コードを確認してください。',NOT_CONFIGURED:'Bot TokenとユーザーIDを設定してください。'};
+const slackAction={PERMISSION_MISSING:'右上の「保存して定期送信を開始」を押し、表示される確認で slack.com を「許可」してください。',NETWORK_OR_RESPONSE_ERROR:'通信の一時的な失敗の可能性があります。「Slackテスト」を押して確かめてください。',SLACK_ERROR:'Bot Tokenが無効か、ユーザーIDが違う可能性があります。理由の英字コードを確認してください。',NOT_CONFIGURED:'Bot TokenとユーザーIDを設定してください。'};
 export const slackLine=l=>l?`${slackStatus[l.status]??l.status} [${l.stage??'-'} / ${l.status}${l.error?' / '+l.error:''}] / ${time(l.at)}`:'記録なし';
 export const shortSha=sha=>typeof sha==='string'?sha.slice(0,7):'未取得';
 export const time=ms=>Number.isSafeInteger(ms)?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'medium'}).format(ms)+' JST':'なし';
@@ -71,18 +71,53 @@ export function describe(data={}){
  return {slack,code,title,help,tone:s.pending?'warning':code==='CONFIRMED'?'success':code==='IDLE_EMPTY'?'ready':'neutral',schedule:s.enabled?'定期送信オン':'定期送信オフ',sent:s.sent??0,skipped:s.skipped??0,next:s.enabled?time(data.alarm?.scheduledTime??s.nextDue):'予定なし',cooldown:time(s.nextDue),lastSent:data.lastSent??null,unknown:!!s.pending};
 }
 export function report(data={}){
- const v=describe(data),c=data.config??{},last=v.lastSent;
- const attempt=data.attemptDetails,failed=data.lastFailure??data.lastResult;
- const attemptText=data.state?.pending?`結果未確定の試行: ${time(attempt?.at??data.state.lastAttempt)} / ${attempt?.prompt??'詳細未記録（投稿の有無は不明）'}`:'結果未確定の送信: なし';
- const diagnostic=`設定画面の版: ${data.uiBuild??'未記録'} / 内部処理の版: ${data.workerBuild??'未記録'}\n元の停止原因: ${failed?.reason??failed?.event??data.state?.reason??'未記録'}\n処理段階: ${attempt?.outcome?.phase??'未記録'}\n送信ボタン操作: ${attempt?.outcome?.clickAttempted===true?'試行あり（投稿確認とは別）':attempt?.outcome?.clickAttempted===false?'操作前に停止':'不明'}`;
+ const v=describe(data),c=data.config??{},s=data.state??{},last=v.lastSent,x=data.extra??{};
+ const attempt=data.attemptDetails,failed=data.lastFailure??data.lastResult,out=attempt?.outcome;
+ const head=(p,n=40)=>{const t=String(p??'');return t?`${t.length}文字「${t.replace(/\s+/g,' ').slice(0,n)}${t.length>n?'…':''}」`:'未設定';};
+ const yes=b=>b===true?'許可':b===false?'未許可':'未確認';
  const ev=data.evidence,z=data.zeroOutput,g=c.github,pr=data.prStop;
- const git=!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'}\n確認したcommit: ${shortSha(ev.sha)} ${ev.url}${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?`\n直近の取得: 失敗 [${ev.lastCheck.status}] / ${time(ev.lastCheck.at)}`:''}\n変化なしのまま投稿: ${z?.count??0}件\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`;
- const prLine=g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし';
- const number=chatNumberOf(data.chatCounter,data.rolloverHistory),ro=data.rollover,lr=data.lastRollover;
- const rolloverLines=[`新チャット自動引継ぎ: ${c.rollover?.auto?'オン':'オフ'} / 前チャットのタブを閉じる: ${c.rollover?.closeOldTab===false?'オフ':'オン'}`,`引継ぎ履歴: ${data.rolloverHistory?.length??0}件 / いまは #${number}`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number} ${lr.how}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし'];
- const rec=data.recovery??{};
- const skipLines=[`見送りの内訳（新しい順・最大8件）: ${(rec.skipLog??[]).slice(0,8).map(x=>`${time(x.at)} ${x.cause}${x.alertText?`「${x.alertText.slice(0,40)}」`:''}`).join(' / ')||'なし'}`,rec.streak?`同じ原因の見送り: ${rec.streak.cause} が${rec.streak.count}回続いています（${time(rec.streak.since)}から。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)}）`:''].filter(Boolean);
- return ['Figma継続送信の結果',`案件: ${label(c)} #${number}`,...(v.slack?[`⚠ ${v.slack.title}: ${v.slack.help}`]:[]),`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,diagnostic,`定期実行: ${v.schedule}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`次回予定: ${v.next}`,`次に送信できる時刻: ${v.cooldown}`,`対象（設定）: ${c.url??'未設定'}`,`送信予定: Figma +「${c.prompt??'未設定'}」`,last?`${last.receipt==='HUMAN_CONFIRMED_POSTED'?`最後に確認できた送信: ${time(last.confirmedAt)}（投稿済みとして再確認した時刻）`:`最後に確認できた送信: ${time(last.confirmedAt)}`}\n送信先: ${last.url}\nアプリ: Figma\n本文: ${last.prompt}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）',attemptText,...skipLines,...rolloverLines,git,prLine,`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / 最終結果: ${slackLine(data.lastSlack)}`,`朝のまとめ: ${c.slack?.summaryTime??'なし'}`,'※投稿の確認と、Figma取得・案件実装の成功は別です。'].join('\n');
+ const number=chatNumberOf(data.chatCounter,data.rolloverHistory),ro=data.rollover,lr=data.lastRollover,rec=data.recovery??{};
+ const items=todo(data);
+ const L=[];
+ L.push(`Figma継続送信の診断（${time(Date.now())}）`);
+ L.push('■ いま必要なこと');
+ if(items.length)items.forEach((it,i)=>L.push(`${i+1}. [${it.level==='advice'?'助言':'必須'}] ${it.title} — ${it.how}`));
+ else L.push('なし（拡張の操作は不要です）');
+ L.push('■ 状態');
+ L.push(`案件: ${label(c)} / いまのチャット #${number}`,`状態: ${v.title}`,`理由: ${v.help}`,`診断コード: ${v.code}`,
+  `定期実行: ${v.schedule} / 次回予定: ${v.next} / 次に送信できる時刻: ${v.cooldown}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,
+  s.pending?`結果未確定の試行: ${(attempt?.at??s.lastAttempt)!=null?time(attempt?.at??s.lastAttempt):'時刻不明'} / ${attempt?.prompt?head(attempt.prompt,30):'詳細未記録（投稿の有無は不明）'}`:'結果未確定の送信: なし');
+ L.push('■ 設定のチェック');
+ L.push(`送信先（保存済み）: ${c.url??'未設定'}`);
+ if(x.draftUrl!==undefined&&x.draftUrl!==(c.url??''))L.push(`送信先（入力欄・未保存）: ${x.draftUrl||'（空）'}`);
+ if(x.draft)L.push(`入力欄のチェック: ${x.draft.ok?'OK':`NG（${x.draft.code}）`}`);
+ L.push(`本文（保存済み）: ${head(c.prompt)}`,`送信間隔: ${c.intervalMinutes?`${c.intervalMinutes}分`:'未設定'}${c.asap?'（空いたらすぐ送る）':''} / 並行実装なしの確認: ${c.exclusiveOwnerConfirmed?'済み':'未'}`,
+  `新チャット自動引継ぎ: ${c.rollover?.auto?'オン':'オフ'} / 新しいチャットへ切り替え: ${c.followNewChat===false?'オフ':'オン'} / 前チャットのタブを閉じる: ${c.rollover?.closeOldTab===false?'オフ':'オン'} / 固まった返答を止める: ${c.recovery?.stopDeadStream===false?'オフ':'オン'}`);
+ L.push('■ 権限・タブ');
+ L.push(`サイト権限: chatgpt.com ${yes(x.perms?.chatgpt)} / slack.com ${yes(x.perms?.slack)} / api.github.com ${yes(x.perms?.github)}`);
+ L.push(`送信先のタブ: ${x.targetTabs===undefined?'未確認':`${x.targetTabs}枚${x.targetTabs===0?'（開いていないので送れません）':x.targetTabs>1?'（重複しているので送れません）':''}`}`);
+ if(data.lastDuplicateTabs)L.push(`直近の重複タブ: ${data.lastDuplicateTabs.count}枚 / ${data.lastDuplicateTabs.windows}ウィンドウ（${time(data.lastDuplicateTabs.at)}）`);
+ L.push('■ 直近の失敗・停止');
+ L.push(`元の停止原因: ${failed?.reason??failed?.event??s.reason??'記録なし'}${failed?.at?`（${time(failed.at)}）`:''}`,
+  `処理段階: ${out?.phase??failed?.phase??'未記録'} / 送信ボタン操作: ${out?.clickAttempted===true?'押した（投稿確認とは別）':out?.clickAttempted===false?'押す前に停止':'不明'}`);
+ const alertText=out?.alertText??failed?.alertText;
+ if(alertText)L.push(`画面に出ていた表示: 「${alertText}」`);
+ if(out?.cause||failed?.cause)L.push(`中断の内訳: ${out?.cause??failed?.cause}`);
+ if(typeof (out?.tabHidden??failed?.tabHidden)==='boolean')L.push(`そのときタブは: ${(out?.tabHidden??failed?.tabHidden)?'裏側':'前面'}`);
+ L.push(`見送りの内訳（新しい順・最大8件）: ${(rec.skipLog??[]).slice(0,8).map(k=>`${time(k.at)} ${k.cause}${k.alertText?`「${k.alertText.slice(0,40)}」`:''}`).join(' / ')||'なし'}`);
+ if(rec.streak)L.push(`同じ原因の見送り: ${rec.streak.cause} が${rec.streak.count}回（${time(rec.streak.since)}から）`);
+ if(data.lastRejectedPost)L.push(`会話上限で受け付けられなかった投稿: ${time(data.lastRejectedPost.at)}`);
+ L.push('■ 送信・引継ぎ');
+ L.push(last?`最後に確認できた送信: ${time(last.confirmedAt)}${last.receipt==='HUMAN_CONFIRMED_POSTED'?'（再確認した時刻）':''}${last.receipt?` / ${last.receipt}`:''}\n送信先: ${last.url}\n本文: ${head(last.prompt)}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）');
+ L.push(`引継ぎ履歴: ${data.rolloverHistory?.length??0}件`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number} ${lr.how??''}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし');
+ L.push('■ Git・Slack');
+ L.push(!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'} / 確認したcommit: ${shortSha(ev.sha)} ${ev.url} / 変化なしのまま投稿: ${z?.count??0}件${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?` / 直近の取得失敗 [${ev.lastCheck.status}]`:''}\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`);
+ L.push(g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし');
+ L.push(`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / Bot Token: ${data.hasSlackToken?'保存済み':'未保存'} / 最終結果: ${slackLine(data.lastSlack)} / 朝のまとめ: ${c.slack?.summaryTime??'なし'}`);
+ L.push('■ 環境');
+ L.push(`設定画面の版: ${data.uiBuild??'未記録'} / 内部処理の版: ${data.workerBuild??'未記録'}${x.chrome?` / Chrome ${x.chrome}`:''}`);
+ L.push('※投稿の確認と、Figma取得・案件実装の成功は別です。Tokenやパスワードは含みません。');
+ return L.join('\n');
 }
 const prefix=c=>`【Figma継続送信】${label(c)}`;
 export function stopNotice(data,reason){
@@ -125,6 +160,11 @@ export function todo(data={}){
  else if(s.pending&&!data.rollover&&s.reason!=='RESULT_UNKNOWN_AUTO')add('required','送信結果を確認してください','対象チャットで今回の投稿の有無を確かめ、下の「未確定の送信を確認する」で投稿済みか未投稿かを選んでください。再送はしません。','recovery');
  const dup=code==='MULTIPLE_TARGET_TABS'||rec.streak?.cause==='MULTIPLE_TARGET_TABS';
  if(dup){const d=data.lastDuplicateTabs;add('required','同じチャットのタブが複数あります',`${d?`${d.count}枚（${d.windows}ウィンドウ）。位置: ${d.locations.map(l=>`ウィンドウ${l.windowId} の${l.index+1}番目${l.active?'（前面）':''}`).join(' / ')}。`:''}ボタンで1枚に片付けられます。`,'close-dups');}
+ const x=data.extra??{};
+ if(x.perms&&x.perms.chatgpt===false)add('required','chatgpt.com の権限がありません','「保存して定期送信を開始」を押し、表示される確認で「許可」を選んでください。権限が無いとチャットを読めず、送れません。');
+ if(x.draft&&!x.draft.ok)add('required','入力欄に直すところがあります',`「送信」の入力欄を確認してください（${x.draft.code}）。開始を押すと、直す欄に移動して赤く示します。`,'tab:send');
+ if(c.url&&x.targetTabs===0&&!data.rollover)add(s.enabled?'required':'advice','送信先のチャットが開いていません','送信先のチャットをChromeで1枚開いておいてください。開いていないと送れません（定期実行中は1回だけ自動で開き直します）。');
+ if(x.targetTabs>1&&code!=='MULTIPLE_TARGET_TABS')add('advice','送信先のチャットが複数のタブで開いています','このままだと送れません。「重複タブを片付ける」で1枚にできます。','close-dups');
  const stopHelp={AUTH_REQUIRED:['ChatGPTにログインしてください','ログインし直してから「定期送信を開始」を押してください。認証は自動操作しません。'],
   LIMIT:['利用上限で止まっています','上限が回復したら「定期送信を開始」を押してください。上限に当たらない想定なら、誤検出の可能性があるので画面の文言を確認してください。'],
   DRAFT_EXISTS:['入力欄に人の下書きがあります','対象チャットの入力欄を片付けてから「定期送信を開始」を押してください。拡張は上書きしません。'],

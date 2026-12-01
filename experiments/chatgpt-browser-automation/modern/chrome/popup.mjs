@@ -3,8 +3,8 @@ import {describe,report,time,todo} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
-let data={},busy=false;
-const UI_BUILD='0.9.6';
+let data={},busy=false,formReady=false;
+const UI_BUILD='0.9.7';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -98,7 +98,25 @@ function renderTimeline(){
 async function refresh(){
  const result=await send({action:'status'});
  if(!result||result.event)throw Error('内部処理を確認できません。拡張を再読み込みしてください。');
- data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD};render();
+ data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD,extra:await gatherExtra(result.config)};render();
+}
+// What the page itself can see, for the shared diagnosis: site permissions,
+// how many tabs show the target chat, and whether the form as typed is valid.
+async function gatherExtra(config){
+ const x={chrome:(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]??null};
+ try{
+  x.perms={};
+  for(const [k,o] of [['chatgpt','https://chatgpt.com/*'],['slack','https://slack.com/*'],['github','https://api.github.com/*']])x.perms[k]=await chrome.permissions.contains({origins:[o]});
+ }catch{delete x.perms;}
+ try{
+  if(config?.url&&x.perms?.chatgpt&&chrome.tabs?.query){
+   const plain=u=>{try{const v=new URL(u);return v.origin+v.pathname;}catch{return '';}};
+   x.targetTabs=(await chrome.tabs.query({url:'https://chatgpt.com/*'})).filter(t=>plain(t.url)===config.url).length;
+  }
+ }catch{}
+ // Only judge the form once it has been filled from storage.
+ if(formReady){const d=draft();x.draftUrl=d.url;try{validateConfig(d);x.draft={ok:true};}catch(e){x.draft={ok:false,code:String(e.message)};}}
+ return x;
 }
 function showError(error){data={...data,lastResult:{event:'UI_ERROR',message:error.message}};render();}
 // --- Auto-save -------------------------------------------------------------
@@ -125,9 +143,33 @@ async function restoreDraft(){
  const d=(await chrome.storage?.local?.get(DRAFT_KEY()))?.[DRAFT_KEY()];
  if(d?.fields){applyDraft(d.fields);el('autosave').textContent='前回の入力途中の内容を戻しました';controls();}
 }
+// Say exactly which field is wrong, take the person there and mark it.
+function invalidField(e){
+ const d=draft(),code=String(e?.message??'');
+ const where={TARGET_INVALID:['send','url'],'Invalid URL':['send','url'],PROMPT_INVALID:['send','prompt'],INTERVAL_INVALID:['send','interval'],OWNER_INVALID:['send','owner'],
+  PROJECT_NAME_INVALID:['notify','project-name'],GITHUB_INVALID:['notify','gh-repo'],SLACK_INVALID:['notify','slack-user'],ROLLOVER_INVALID:['rollover','initial-prompt']};
+ const key=/Invalid URL/.test(code)||!d.url?'Invalid URL':code;
+ const [tab,id]=where[key]??['send','url'];
+ const shown=d.url?`「${d.url.slice(0,80)}${d.url.length>80?'…':''}」`:'（空）';
+ const msg={
+  'Invalid URL':`送信先チャットのURLが読み取れません。いま入っている値: ${shown}。ChatGPTで送信先のチャットを開き、アドレスバーのURLをそのまま貼ってください（https://chatgpt.com/g/…/c/… の形）。`,
+  TARGET_INVALID:`送信先チャットのURLがチャットのページではありません。いま入っている値: ${shown}。https://chatgpt.com/g/…/c/… または https://chatgpt.com/c/… の形にしてください。`,
+  PROMPT_INVALID:`本文が${d.prompt.trim()?'2万字を超えています':'空です'}。「送信」の本文欄に送る内容を入れてください。`,
+  INTERVAL_INVALID:`送信間隔は10〜60分です（いま: ${el('interval').value||'空'}）。「10分」などのボタンを押してください。`,
+  OWNER_INVALID:'設定の形式が古いため保存できません。画面を再読み込みしてください。',
+  PROJECT_NAME_INVALID:'案件名は40文字以内にしてください。',
+  GITHUB_INVALID:'GitHubのリポジトリは owner/name、ブランチ名、PR番号（任意）を確認してください。',
+  SLACK_INVALID:'SlackのユーザーID（Uで始まる）と、まとめの時刻（HH:MM）を確認してください。',
+  ROLLOVER_INVALID:'初回だけ追加する引継ぎ文が長すぎます（2万字まで）。'}[key]??`設定を確認してください（${code}）。`;
+ showTab(tab);
+ for(const x of document.querySelectorAll('[aria-invalid="true"]'))x.removeAttribute('aria-invalid');
+ el(id).setAttribute('aria-invalid','true');el(id).focus();
+ el(id).addEventListener('input',()=>el(id).removeAttribute('aria-invalid'),{once:true});
+ return Error(msg);
+}
 async function saveDraft(){
  let config;
- try{config=validateConfig(draft());}catch(e){if(['GITHUB_INVALID','SLACK_INVALID','PROJECT_NAME_INVALID'].includes(e.message))throw Error(e.message==='GITHUB_INVALID'?'GitHubのリポジトリ（owner/name）・ブランチ・PR番号を確認してください。':e.message==='SLACK_INVALID'?'SlackのユーザーID（Uで始まる）とまとめの時刻を確認してください。':'案件名は40文字以内にしてください。');throw Error('対象URL・本文・送信間隔を確認してください。URLは https://chatgpt.com/c/… またはプロジェクト内の https://chatgpt.com/g/…/c/…、本文は空でなく2万字以内、間隔は10〜60分です。');}
+ try{config=validateConfig(draft());}catch(e){throw invalidField(e);}
  const origins=['https://chatgpt.com/*',...(config.slack?.enabled?['https://slack.com/*']:[]),...(config.github?['https://api.github.com/*']:[])];
  if(!await chrome.permissions.contains({origins})&&!await chrome.permissions.request({origins}))throw Error('必要なサイト権限（'+origins.map(o=>new URL(o.replace('*','')).host).join(' / ')+'）が許可されていません。');
  const token=el('slack-token').value.trim();
@@ -196,7 +238,7 @@ function renderTodo(){
  const hist=data.rolloverHistory??[];
  el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[h.trigger]??'手動'}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
 }
-try{await loadProfiles();await refresh();fillForm();await restoreDraft();controls();}catch(e){showError(e);}
+try{await loadProfiles();await refresh();fillForm();await restoreDraft();formReady=true;await refresh();controls();}catch(e){showError(e);}
 // The dashboard stays open in a tab, so follow the worker instead of waiting
 // for a click: refresh on any stored change (debounced), when the tab comes
 // back into view, and once a minute for relative times. Form fields are only
@@ -240,5 +282,5 @@ async function copy(text){
  try{await navigator.clipboard.writeText(text);el('copy-feedback').textContent='コピーしました。そのままチャットに貼り付けられます。';}
  catch{el('report').value=text;el('report').focus();el('report').select();el('copy-feedback').textContent='自動コピーできませんでした。選択された文字を⌘C / Ctrl+Cでコピーしてください。';}
 }
-el('copy-result').onclick=()=>copy(report(data));
+el('copy-result').onclick=async()=>{try{data={...data,extra:await gatherExtra(data.config)};}catch{}el('report').value=report(data);copy(report(data));};
 el('copy-prompt').onclick=()=>copy(el('prompt').value);

@@ -13,7 +13,7 @@ test('pending state overrides a prior success and never suggests retry',()=>{
 });
 test('copy report keeps actual sent payload distinct from current settings',()=>{
  const text=report({config:{url:'new-target',prompt:'new-prompt'},state:{sent:1},lastSent:{url:'old-target',prompt:'actual-payload',confirmedAt:0}});
- assert.match(text,/対象（設定）: new-target/);assert.match(text,/送信先: old-target/);assert.match(text,/本文: actual-payload/);
+ assert.match(text,/送信先（保存済み）: new-target/);assert.match(text,/送信先: old-target/);assert.match(text,/本文: 14文字「actual-payload」/);
  assert.doesNotMatch(text,/&#x20;|\\\n/);
 });
 test('state checks and configuration are never presented as a successful send',()=>{
@@ -29,7 +29,7 @@ test('legacy pending records report missing details as unknown rather than no at
 });
 test('original failure and pre-click stage survive a reconciliation message',()=>{
  const text=report({state:{pending:'x',reason:'RECONCILE_REQUIRED'},lastResult:{reason:'RECONCILE_REQUIRED'},lastFailure:{reason:'UI_TIMEOUT'},attemptDetails:{outcome:{phase:'SELECT_FIGMA',clickAttempted:false}}});
- assert.match(text,/元の停止原因: UI_TIMEOUT/);assert.match(text,/処理段階: SELECT_FIGMA/);assert.match(text,/操作前に停止/);
+ assert.match(text,/元の停止原因: UI_TIMEOUT/);assert.match(text,/処理段階: SELECT_FIGMA/);assert.match(text,/押す前に停止/);
 });
 test('old worker paired with new settings is explicitly blocked',()=>{
  const data={versionMismatch:true,uiBuild:'0.2.1',state:{pending:'old',reason:'UI_TIMEOUT'}};
@@ -41,7 +41,7 @@ test('posted reconciliation explains that the time is the re-check time and fail
  const done=describe({state:{sent:1,pending:null},lastResult:{event:'HUMAN_CONFIRMED_POSTED'}});
  assert.match(done.help,/再確認した時刻/);assert.match(done.help,/定期送信はオフ/);
  const text=report({state:{sent:1},lastSent:{url:'u',prompt:'p',confirmedAt:0,receipt:'HUMAN_CONFIRMED_POSTED'}});
- assert.match(text,/投稿済みとして再確認した時刻/);
+ assert.match(text,/再確認した時刻/);
  const miss=describe({state:{pending:'x',reason:'POSTED_NOT_FOUND'},lastResult:{event:'STOPPED',reason:'POSTED_NOT_FOUND'}});
  assert.equal(miss.code,'POSTED_NOT_FOUND');assert.equal(miss.tone,'warning');assert.match(miss.help,/再送せず/);
 });
@@ -60,4 +60,21 @@ test('いま必要なこと lists only what a person must do, with the fix, and 
  assert.equal(slack[0].title,'Slack通知が届いていません');assert.match(slack[0].how,/サイト権限/);
  const updated=todo({state:{enabled:false,reason:'INSTALLED_OR_UPDATED'},config:{url:'u'}});
  assert.equal(updated[0].level,'advice');assert.equal(updated[0].action,'tab:send');
+});
+test('the shared diagnosis starts with what to do and says which permission, tab or field is the problem',async()=>{
+ const {todo}=await import('../modern/chrome/presentation.mjs');
+ const base={config:{url:'https://chatgpt.com/c/x',prompt:'p',intervalMinutes:10},state:{enabled:true},uiBuild:'1',workerBuild:'1'};
+ const noPerm={...base,extra:{perms:{chatgpt:false,slack:false,github:false},draft:{ok:true}}};
+ assert.match(todo(noPerm)[0].title,/chatgpt\.com の権限/);assert.match(report(noPerm),/chatgpt\.com 未許可/);
+ const noTab={...base,extra:{perms:{chatgpt:true},targetTabs:0}};
+ assert.equal(todo(noTab)[0].level,'required');assert.match(report(noTab),/送信先のタブ: 0枚（開いていないので送れません）/);
+ const twoTabs={...base,extra:{perms:{chatgpt:true},targetTabs:2}};
+ assert.equal(todo(twoTabs)[0].action,'close-dups');
+ const badDraft={...base,state:{enabled:false},extra:{draft:{ok:false,code:'TARGET_INVALID'},draftUrl:'送信先：abc'}};
+ const r=report(badDraft);
+ assert.match(r,/入力欄のチェック: NG（TARGET_INVALID）/);assert.match(r,/送信先（入力欄・未保存）: 送信先：abc/);
+ assert.ok(r.indexOf('■ いま必要なこと')<r.indexOf('■ 状態'),'what to do comes first');
+ const fail={...base,lastFailure:{reason:'TRANSIENT_PAGE_ERROR',phase:'PREFLIGHT',alertText:'Message delivery timed out',tabHidden:true,at:0}};
+ assert.match(report(fail),/画面に出ていた表示: 「Message delivery timed out」/);assert.match(report(fail),/そのときタブは: 裏側/);
+ assert.doesNotMatch(report({...base,hasSlackToken:true}),/xox/);
 });

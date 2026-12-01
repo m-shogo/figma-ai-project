@@ -116,7 +116,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.9.6');
+ assert.equal(result.workerBuild,'0.9.7');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -175,7 +175,7 @@ test('project chat URLs are accepted while other paths and decorations are rejec
 });
 test('pasted chat URLs with a trailing slash, query, fragment or no scheme are reduced to the chat URL',()=>{
  const want='https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/12345678-90ab-cdef-1234-567890abcdef';
- for(const raw of [want,' '+want+' ',want+'/',want+'?model=gpt-5',want+'#x','chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/12345678-90ab-cdef-1234-567890abcdef'])
+ for(const raw of [want,' '+want+' ',want+'/',want+'?model=gpt-5',want+'#x','chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/12345678-90ab-cdef-1234-567890abcdef','送信先：'+want,'これ見て '+want+' よろしく','「'+want+'」'])
   assert.equal(normalizeChatUrl(raw),want,raw);
  assert.doesNotThrow(()=>validateConfig({...config,url:normalizeChatUrl(want+'?model=gpt-5')}));
  for(const raw of ['https://example.com/c/12345678-90ab-cdef-1234-567890abcdef','https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef/project'])
