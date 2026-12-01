@@ -2,7 +2,7 @@
 // No browser UI simulation or live-send claim.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CONNECTOR,initialState,validateConfig,normalizeText,normalizeChatUrl,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
+import {CONNECTOR,initialState,validateConfig,normalizeText,normalizeChatUrl,cleanPrompt,composeMessage,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
 import {report,describe} from '../modern/chrome/presentation.mjs';
 const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-000000000000',connector:CONNECTOR,prompt:'慎重に進んで',intervalMinutes:60,owner:'this-mac',exclusiveOwnerConfirmed:true};
 async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false}}={}){
@@ -116,7 +116,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.9.7');
+ assert.equal(result.workerBuild,'0.9.9');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -587,3 +587,36 @@ test('a scheduled slot follows a new chat first and sends there',async()=>{
  assert.equal(h.db.config.url,A);assert.equal(h.db.lastSent.url,A);assert.equal(h.db.state.sent,1);
 });
 
+
+test('text copied from a ChatGPT post loses the markdown Figma mention and line-end backslashes, keeping every word',()=>{
+ const copied='[$figma](app://connector_68df038e0ba48191908c8434991bbac2)  【JWSNJ：ブラウザ経由の実装継続】\\\n目的は実装です。\\\n対象：GitHub m-shogo/figma-ai-project / so\\\n【終了】\n最後の行。';
+ assert.equal(cleanPrompt(copied),'【JWSNJ：ブラウザ経由の実装継続】\n目的は実装です。\n対象：GitHub m-shogo/figma-ai-project / so\n【終了】\n最後の行。');
+ assert.equal(cleanPrompt('@figma 本文'),'本文');
+ assert.equal(cleanPrompt('普通の本文\n2行目'),'普通の本文\n2行目','plain text is unchanged');
+ assert.equal(cleanPrompt('C:\\path\\ と書く'),'C:\\path\\ と書く','a backslash inside a line stays');
+});
+test('a body saved with the copied markdown is sent clean',async()=>{
+ const h=await harness({configPatch:{prompt:'[$figma](app://connector_68df038e0ba48191908c8434991bbac2) 本文1\\\n本文2'}});
+ assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
+ assert.equal(h.db.lastSent.prompt,'本文1\n本文2');
+});
+
+test('the always-included text is posted every time, with or without a body, and never doubles',async()=>{
+ const always='[$figma](app://connector_68df038e0ba48191908c8434991bbac2) 【毎回】\\\n2行目';
+ assert.equal(composeMessage({alwaysText:always,prompt:'本文'}),'【毎回】\n2行目\n本文');
+ assert.equal(composeMessage({alwaysText:always,prompt:''}),'【毎回】\n2行目');
+ assert.doesNotThrow(()=>validateConfig({...config,alwaysText:always,prompt:''}),'an empty body is fine with an always text');
+ assert.throws(()=>validateConfig({...config,alwaysText:'',prompt:'  '}),/PROMPT_INVALID/);
+ const h=await harness({configPatch:{...projectConfig,alwaysText:always,prompt:'今回の本文'}});
+ const st=await h.message({action:'status'});
+ assert.equal(st.config.prompt,'今回の本文','status returns stored settings, not the composed message');
+ assert.equal((await h.message({action:'once'})).event,'CONFIRMED');
+ assert.equal(h.db.lastSent.prompt,'【毎回】\n2行目\n今回の本文');
+ h.db.state.nextDue=null;
+ assert.equal((await h.message({action:'rollover'})).event,'ROLLOVER_COMPLETE');
+ assert.equal(h.db.config.prompt,'今回の本文','a rollover keeps the stored body as is');
+ assert.equal(h.db.config.alwaysText,always);
+ assert.match(h.initialCalls[0].prompt,/【今回の実装継続指示】\n【毎回】\n2行目\n今回の本文$/);
+ const e=await harness({configPatch:{alwaysText:'だけ',prompt:''}});
+ assert.equal((await e.message({action:'once'})).event,'CONFIRMED');assert.equal(e.db.lastSent.prompt,'だけ');
+});

@@ -91,7 +91,7 @@ export function report(data={}){
  L.push(`送信先（保存済み）: ${c.url??'未設定'}`);
  if(x.draftUrl!==undefined&&x.draftUrl!==(c.url??''))L.push(`送信先（入力欄・未保存）: ${x.draftUrl||'（空）'}`);
  if(x.draft)L.push(`入力欄のチェック: ${x.draft.ok?'OK':`NG（${x.draft.code}）`}`);
- L.push(`本文（保存済み）: ${head(c.prompt)}`,`送信間隔: ${c.intervalMinutes?`${c.intervalMinutes}分`:'未設定'}${c.asap?'（空いたらすぐ送る）':''} / 並行実装なしの確認: ${c.exclusiveOwnerConfirmed?'済み':'未'}`,
+ L.push(`毎回つける文: ${head(c.alwaysText)}`,`本文（保存済み）: ${head(c.prompt)}`,`送信間隔: ${c.intervalMinutes?`${c.intervalMinutes}分`:'未設定'}${c.asap?'（空いたらすぐ送る）':''} / 並行実装なしの確認: ${c.exclusiveOwnerConfirmed?'済み':'未'}`,
   `新チャット自動引継ぎ: ${c.rollover?.auto?'オン':'オフ'} / 新しいチャットへ切り替え: ${c.followNewChat===false?'オフ':'オン'} / 前チャットのタブを閉じる: ${c.rollover?.closeOldTab===false?'オフ':'オン'} / 固まった返答を止める: ${c.recovery?.stopDeadStream===false?'オフ':'オン'}`);
  L.push('■ 権限・タブ');
  L.push(`サイト権限: chatgpt.com ${yes(x.perms?.chatgpt)} / slack.com ${yes(x.perms?.slack)} / api.github.com ${yes(x.perms?.github)}`);

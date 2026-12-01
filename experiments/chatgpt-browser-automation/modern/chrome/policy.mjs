@@ -26,12 +26,31 @@ export function normalizeChatUrl(raw) {
     return s;
   }
 }
+// Text copied from a ChatGPT post carries the Figma mention as markdown
+// ("[$figma](app://connector_…)") and a "\" before every line break. Neither
+// becomes a real mention when pasted; the extension selects Figma itself on
+// every send, so both are removed from the body.
+// What is posted every time: the always-included text, then the body.
+export function composeMessage(c) {
+  return [cleanPrompt(c?.alwaysText), cleanPrompt(c?.prompt)].filter(t => normalizeText(t)).join('\n');
+}
+export function cleanPrompt(raw) {
+  return String(raw ?? '')
+    .replace(/\[\$?figma\]\(app:\/\/connector_[0-9a-z]+\)/gi, '')
+    .replace(/^[ \t]*@figma\b[ \t]*/i, '')
+    .replace(/[ \t]*\\[ \t]*$/gm, '')
+    .replace(/^[ \t]+(?=\S)/, '')
+    .replace(/^\s*\n/, '');
+}
 export function validateConfig(c) {
   if (!c || c.version !== 1) throw Error('CONFIG_INVALID');
   const u = new URL(c.url);
   if (u.origin !== 'https://chatgpt.com' || !CHAT_PATH.test(u.pathname) || u.search || u.hash || u.username || u.password) throw Error('TARGET_INVALID');
   if (c.connector !== CONNECTOR) throw Error('PROMPT_INVALID');
-  if (typeof c.prompt !== 'string' || !normalizeText(c.prompt) || c.prompt.length > PROMPT_MAX) throw Error('PROMPT_INVALID');
+  if (typeof c.prompt !== 'string' || c.alwaysText !== undefined && typeof c.alwaysText !== 'string') throw Error('PROMPT_INVALID');
+  // The body may be empty when the always-included text carries the message.
+  const message = composeMessage(c);
+  if (!normalizeText(message) || message.length > PROMPT_MAX) throw Error('PROMPT_INVALID');
   if (!Number.isInteger(c.intervalMinutes) || c.intervalMinutes < INTERVAL_MIN || c.intervalMinutes > INTERVAL_MAX) throw Error('INTERVAL_INVALID');
   if (c.owner !== 'this-mac' || typeof c.exclusiveOwnerConfirmed !== 'boolean') throw Error('OWNER_INVALID');
   if (c.projectName !== undefined && (typeof c.projectName !== 'string' || c.projectName.length > 40)) throw Error('PROJECT_NAME_INVALID');

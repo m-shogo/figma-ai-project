@@ -129,7 +129,9 @@
       <section class="card">
         <h2><svg class="ico"><use href="#i-send"/></svg>送信する内容</h2>
         <div class="prompt"><span class="app-tag">Figma</span><span>＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button"><svg class="ico"><use href="#i-copy"/></svg>本文をコピー</button></div>
-        <label for="prompt">本文（複数行可・2万字まで）</label><textarea id="prompt" rows="12" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
+        <label for="always-text">毎回つける文（本文に関係なく、送るたびに必ず入れます）</label><textarea id="always-text" rows="10" maxlength="20000" autocomplete="off" placeholder="例: 【JWSNJ：ブラウザ経由の実装継続】…"></textarea>
+        <p class="hint">ChatGPTの投稿からコピーした文をそのまま貼れます。先頭の「[$figma](…)」と行末の「\」は自動で取り除き、Figmaは毎回、拡張が本物を付けます。</p>
+        <label for="prompt">本文（任意・毎回つける文の後に続けます）</label><textarea id="prompt" rows="6" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
         <label for="url">送信先チャット</label><input id="url" type="url" placeholder="https://chatgpt.com/g/…/c/…" autocomplete="off">
         <p class="hint">このURLのチャットだけに送ります。対象タブをChromeで1枚だけ開いておいてください。</p>
       </section>

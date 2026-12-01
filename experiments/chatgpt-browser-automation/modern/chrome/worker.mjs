@@ -1,4 +1,4 @@
-import {validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
+import {cleanPrompt,composeMessage,validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
 import {operate} from './adapter.mjs';
 import {postSlack,fetchBranchHead,fetchPullState} from './remote.mjs';
 import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice,rolloverNotice,rolloverHumanNotice,skipNotice,stallNotice} from './presentation.mjs';
@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.9.7';
+const WORKER_BUILD='0.9.9';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -32,7 +32,16 @@ const F=()=>flags[current]??={halted:false,cancellation:0};
 let queue=Promise.resolve();
 function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; }
 // slackToken is deliberately absent: status, reports and diagnostics never carry it.
-const read=()=>S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats']);
+// Settings saved by an older page may still hold text copied from a post
+// ("[$figma](…)", trailing "\\"); the body sent is always the cleaned one.
+const rawConfig=async()=>(await S.get(['config'])).config;
+const read=async()=>{
+  const d=await S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats']);
+  // prompt here is the full message posted (always-included text + body).
+  // Writers that change the URL re-read the stored config (rawConfig).
+  if(d.config?.prompt!=null)d.config={...d.config,prompt:composeMessage(d.config),...(d.config.rollover?{rollover:{...d.config.rollover,initialPrompt:cleanPrompt(d.config.rollover.initialPrompt)}}:{})};
+  return d;
+};
 async function notify(kind,text,{force=false}={}){
   const {config:c}=await read();
   if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
@@ -451,7 +460,7 @@ async function beginRollover(trigger){
 async function completeRollover(txn,newUrl,turnKey,how){
   const {config:c,state:s,rolloverHistory=[]}=await read();
   if(!newUrl||chatIdOf(newUrl)===chatIdOf(txn.fromUrl)||projectPathOf(newUrl)!==txn.projectPath)throw Error('NEW_CHAT_URL_UNCONFIRMED');
-  const now=Date.now(),config={...c,url:newUrl};
+  const now=Date.now(),config={...await rawConfig(),url:newUrl};
   const history=[...rolloverHistory,{number:txn.number,from:txn.fromUrl,to:newUrl,startedAt:txn.startedAt,at:now,trigger:txn.trigger,how}].slice(-50);
   let closed=0;
   if(c.rollover?.closeOldTab!==false){
@@ -520,6 +529,8 @@ async function dispatch(msg) {
     await settleKnownPreSendStop();await releaseVerifiedUnsentCooldown();
     const {slackToken}=await S.get('slackToken');
     const {slackToken:_never,...data}=await read();
+    // The page edits the stored settings, not the composed message.
+    data.config=await rawConfig();
     return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,hasSlackToken:!!slackToken};
   }
   if(msg.action==='set-slack-token') {
@@ -698,7 +709,7 @@ async function followNewChat(){
   if(found.size!==1)return found.size>1?{event:'MULTIPLE_NEW_CHATS',count:found.size}:null;
   const [[,url]]=[...found];
   const now=Date.now(),number=chatNumberOf(chatCounter,rolloverHistory)+1;
-  const config={...c,url};
+  const config={...await rawConfig(),url};
   await S.set({config,chatCounter:number,knownChats:[...new Set([...knownChats,cur])].slice(-200),
     rolloverHistory:[...rolloverHistory,{number,from:c.url,to:url,at:now,trigger:'NEW_CHAT_TAB',how:'FOLLOWED_OPEN_TAB'}].slice(-50),
     lastRollover:{number,trigger:'NEW_CHAT_TAB',fromUrl:c.url,newUrl:url,completedAt:now,how:'FOLLOWED_OPEN_TAB'}});
