@@ -147,6 +147,8 @@ Preload数の多さをqualityにしない。
 
 Check actual request/waterfall when performance is material.
 
+同じ family を、サブセットしていない自前ファイルと、全 weight 軸の外部 CSS の両方で配らない。日本語の全文字ファイルやアイコンフォント一式を `fetchpriority="high"` で先に取ると、Hero 画像の high priority と帯域を分け合う。Lighthouse が `font-display: swap` を出しても、フィールド CLS がすでに悪いページでは思考停止で swap にしない。表示の役割とずれ量で選ぶ。
+
 ---
 
 ## 7. CJK / Japanese typography
