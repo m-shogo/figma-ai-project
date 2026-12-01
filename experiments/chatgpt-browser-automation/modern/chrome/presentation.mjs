@@ -55,7 +55,7 @@ const messages={
  INSTALLED_OR_UPDATED:['定期送信は停止中です','拡張の更新後は安全のため停止します。設定と結果を確認してください。']
 };
 const slackStatus={ACCEPTED:'Slack受付済み（端末へのプッシュは未確認）',PERMISSION_MISSING:'slack.comのサイト権限がありません',NETWORK_OR_RESPONSE_ERROR:'通信結果を確認できません。自動再送はしません。',SLACK_ERROR:'Slackが受け付けませんでした',NOT_CONFIGURED:'Bot TokenかユーザーIDが未設定です',DISABLED:'通知はオフです'};
-const slackAction={PERMISSION_MISSING:'右上の「保存して定期送信を開始」を押し、表示される確認で slack.com を「許可」してください。',NETWORK_OR_RESPONSE_ERROR:'通信の一時的な失敗の可能性があります。「Slackテスト」を押して確かめてください。',SLACK_ERROR:'Bot Tokenが無効か、ユーザーIDが違う可能性があります。理由の英字コードを確認してください。',NOT_CONFIGURED:'Bot TokenとユーザーIDを設定してください。'};
+const slackAction={PERMISSION_MISSING:'右上の「保存して定期送信を開始」を押し、表示される確認で slack.com のサイト権限を「許可」してください。',NETWORK_OR_RESPONSE_ERROR:'通信の一時的な失敗の可能性があります。「Slackテスト」を押して確かめてください。',SLACK_ERROR:'Bot Tokenが無効か、ユーザーIDが違う可能性があります。理由の英字コードを確認してください。',NOT_CONFIGURED:'Bot TokenとユーザーIDを設定してください。'};
 export const slackLine=l=>l?`${slackStatus[l.status]??l.status} [${l.stage??'-'} / ${l.status}${l.error?' / '+l.error:''}] / ${time(l.at)}`:'記録なし';
 export const shortSha=sha=>typeof sha==='string'?sha.slice(0,7):'未取得';
 export const time=ms=>Number.isSafeInteger(ms)?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'medium'}).format(ms)+' JST':'なし';
