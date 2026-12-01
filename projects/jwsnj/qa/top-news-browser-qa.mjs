@@ -711,7 +711,14 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.ok(combined.docFits && combined.previous.bottom <= combined.course.y + 1 &&
           combined.course.bottom <= combined.next.y + 1 &&
           combined.aboutCards.every(card => card.bottom <= combined.course.y + 1), JSON.stringify(combined));
-        assert.ok(near(combined.blossom.width,12) && near(combined.blossom.height,12), JSON.stringify(combined.blossom));
+        // Keep the known visual failure strict, but collect independent
+        // interaction evidence and restore the ordinary URL before failing.
+        const courseBlossomMatches = near(combined.blossom.width,12) && near(combined.blossom.height,12);
+        if (!courseBlossomMatches) {
+          const message = 'Course blossom expected 12×12: ' + JSON.stringify(combined.blossom);
+          failures.push({engine:engineName,width,message});
+          console.error(JSON.stringify({topCombinedBlossom:'FAIL',engine:engineName,width,message}));
+        }
         for (const card of combined.cards) {
           assert.ok(card.fits && near(card.photo.width/card.photo.height,1.5,0.02) &&
             near(card.copy.y-card.photo.bottom,courseDesktop?24:20) &&
@@ -745,7 +752,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               document.querySelector('[data-course-viewport]')?.swiper?.activeIndex===3);
           }
         }
-        console.log(JSON.stringify({topCombined:'PASS',engine:engineName,width,desktop:courseDesktop}));
+        console.log(JSON.stringify({topCombinedLayoutAndControls:'PASS',engine:engineName,width,desktop:courseDesktop}));
         // The ordinary URL still returns the five real fixture posts.
         assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
         assert.equal(await rows.count(),5);
@@ -753,6 +760,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(await page.locator('[data-about-card]').count(),0);
         assert.equal(await page.locator('#top_notice-01').count(),0);
         assert.deepEqual((await rows.locator('.title').allTextContents()).map(title=>Number(title.match(/No([0-9])/)[1])),[5,4,3,2,1]);
+        console.log(JSON.stringify({topCombined:courseBlossomMatches?'PASS':'FAIL',engine:engineName,width,desktop:courseDesktop,ordinaryUrlRestored:true}));
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         failures.push({ engine: engineName, width, message: String(error) });
