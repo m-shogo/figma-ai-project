@@ -192,23 +192,64 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
       (!lastBefore || !!(lastBefore.compareDocumentPosition(t.body) & Node.DOCUMENT_POSITION_FOLLOWING))) ?? null;
   };
   let clicked = false;
-  let phase = 'PREPARE_INPUT';
-  try {
-    input.focus();
-    if (!document.execCommand('insertText',false,'@Figma')) throw Error('INPUT_UNSUPPORTED');
-    if (rendered(input) !== '@Figma') throw Error('INPUT_CHANGED');
-    phase = 'SELECT_FIGMA';
-    const candidate = await wait(() => button('Figma Create designs, ship to code'));
-    candidate.click();
-    await wait(() => input.querySelector('[app-mention-path]'));
-    const mentions = input.querySelectorAll('[app-mention-path]');
-    if (mentions.length !== 1 || mentions[0].getAttribute('app-mention-path') !== connector || mentions[0].getAttribute('contenteditable') !== 'false') throw Error('MENTION_UNVERIFIED');
-    phase = 'ADD_PROMPT';
+  let phase = 'PASTE_MESSAGE';
+  const toEnd = () => {
     input.focus();
     const selection = getSelection();
     const range = document.createRange(); range.selectNodeContents(input); range.collapse(false);
     selection.removeAllRanges(); selection.addRange(range);
-    if (!insert(' '+prompt)) throw Error('INPUT_UNSUPPORTED');
+  };
+  const clearOwn = () => {
+    input.focus();
+    const range = document.createRange(); range.selectNodeContents(input);
+    const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+    document.execCommand('delete');
+  };
+  // One paste: the Figma mention and the whole message together, as rich
+  // clipboard data. ChatGPT turns the mention markup into its real app mention
+  // (checked on the live page 2026-12-01; the icon URL is not needed).
+  const pasteWithMention = () => {
+    const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const lines = String(prompt).split('\n');
+    const chip = `<span app-mention-name="figma" app-mention-display-name="Figma" app-mention-path="${esc(connector)}" contenteditable="false">Figma</span>`;
+    const html = `<p>${chip} ${esc(lines[0])}</p>` + lines.slice(1).map(l => `<p>${l ? esc(l) : '<br>'}</p>`).join('');
+    const data = new DataTransfer();
+    data.setData('text/html', html);
+    data.setData('text/plain', `Figma ${prompt}`);
+    const event = new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true});
+    input.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const mentionOk = () => {
+    const mentions = input.querySelectorAll('[app-mention-path]');
+    return mentions.length === 1 && mentions[0].getAttribute('app-mention-path') === connector && mentions[0].getAttribute('contenteditable') === 'false';
+  };
+  let method = 'PASTE';
+  try {
+    toEnd();
+    if (!pasteWithMention()) throw Error('INPUT_UNSUPPORTED');
+    // Give the editor a moment to build the mention; then check text and app.
+    const pasted = await settle(() => rendered(input) === expected && mentionOk(), 2000);
+    if (!pasted) {
+      // Fallback only if ChatGPT stops converting pasted mentions: clear our
+      // own text and select Figma from the @ menu, then add the text.
+      method = 'MENU';
+      clearOwn();
+      if (rendered(input) || input.querySelector('[app-mention-path]')) throw Error('INPUT_CHANGED');
+      phase = 'SELECT_FIGMA';
+      input.focus();
+      if (!document.execCommand('insertText',false,'@Figma')) throw Error('INPUT_UNSUPPORTED');
+      if (rendered(input) !== '@Figma') throw Error('INPUT_CHANGED');
+      const candidate = await wait(() => button('Figma Create designs, ship to code'));
+      candidate.click();
+      await wait(() => input.querySelector('[app-mention-path]'));
+      if (!mentionOk()) throw Error('MENTION_UNVERIFIED');
+      phase = 'ADD_PROMPT';
+      toEnd();
+      if (!insert(' '+prompt)) throw Error('INPUT_UNSUPPORTED');
+    }
+    const mentions = input.querySelectorAll('[app-mention-path]');
+    if (!mentionOk()) throw Error('MENTION_UNVERIFIED');
     // Real character differences are still rejected; only whitespace is folded.
     if (rendered(input) !== expected) throw Error('INPUT_CHANGED');
     phase = 'FIND_SEND';
@@ -235,7 +276,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
         return posted ? {here, posted} : null;
       }, 30000);
       if (landed.left) throw Error('NEW_CHAT_URL_UNCONFIRMED');
-      return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:landed.posted.key,newUrl:landed.here.url};
+      return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:landed.posted.key,newUrl:landed.here.url,method};
     }
     const posted = await wait(receipt);
     // The post is drawn before the server accepts it. Observed 2026-12-01: in a
@@ -250,7 +291,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     }, 3000);
     if (refusal === 'CONVERSATION_FULL') return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     if (refusal) return {event:'RESULT_UNKNOWN',cause:refusal,phase,clickAttempted:true,turnKey:posted.key,...detail()};
-    return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key};
+    return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key,method};
   } catch(e) {
     // Keep partial draft for inspection. Never automatically clear/retry it.
     // Keep the cause (UI_TIMEOUT / USER_OR_NAVIGATION / NEW_CHAT_URL_UNCONFIRMED) for the human.

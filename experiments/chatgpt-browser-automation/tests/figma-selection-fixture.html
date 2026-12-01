@@ -21,13 +21,31 @@ const postTurn=lines=>{
 };
 // An older identical post is already on screen. Re-rendering it must not count.
 postTurn(prompt.split('\n'));
+// Like ChatGPT: rich paste turns mention markup into a real (non-editable) mention.
+// ?nomention=1 imitates a ChatGPT that stops doing so (the adapter must fall back).
 input.addEventListener('paste',e=>{
+ const html=e.clipboardData.getData('text/html');
+ if(html&&input.textContent===''){
+  e.preventDefault();
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  for(const para of doc.querySelectorAll('p')){
+   const p=document.createElement('p');
+   for(const n of para.childNodes){
+    if(n.nodeType===1&&n.hasAttribute('app-mention-path')&&!new URLSearchParams(location.search).has('nomention')){const m=document.createElement('span');m.setAttribute('app-mention-path',n.getAttribute('app-mention-path'));m.contentEditable='false';m.textContent='Figma';p.append(m);}
+    else if(n.nodeName!=='BR')p.append(document.createTextNode(n.textContent));
+   }
+   input.append(p);
+  }
+  if(!document.querySelector('[aria-label="Send"]')){const send=document.createElement('button');send.setAttribute('aria-label','Send');send.textContent='Send';send.onclick=onSend;document.body.append(send);}
+  return;
+ }
  const text=e.clipboardData.getData('text/plain');e.preventDefault();
  const [head,...rest]=text.split('\n');
  input.lastChild.append(head);
  for(const line of rest){const p=document.createElement('p');p.textContent=line;input.append(p);}
 });
 input.addEventListener('input',()=>{
+ if(!input.textContent)document.querySelector('[aria-label="Send"]')?.remove();
  if(input.textContent==='@Figma'&&!candidates.firstChild){
   const button=document.createElement('button');
   button.innerHTML='<span style="display:block">Figma</span><span style="display:block">Create designs, ship to code</span>';
@@ -37,19 +55,21 @@ input.addEventListener('input',()=>{
    input.replaceChildren();const line=document.createElement('p');const mention=document.createElement('span');
    mention.setAttribute('app-mention-path',connector);mention.contentEditable='false';mention.textContent='Figma';
    line.append(mention,document.createTextNode(''));input.append(line);candidates.replaceChildren();
+   document.querySelector('[aria-label="Send"]')?.remove();
    const send=document.createElement('button');send.setAttribute('aria-label','Send');send.textContent='Send';
-   send.onclick=()=>{
+   send.onclick=onSend;
+   document.body.append(send);
+  };
+ }
+});
+function onSend(){
     // Simulate a re-render of the old turn before the new one arrives.
     sent.firstChild.replaceWith(sent.firstChild.cloneNode(true));
     setTimeout(()=>postTurn(prompt.split('\n')),300);
     // ?full=1: the post is drawn, then the conversation-length alert appears.
     if(new URLSearchParams(location.search).has('full'))setTimeout(()=>{const a=document.createElement('div');a.setAttribute('role','alert');a.textContent="You've reached the maximum length for this conversation, but you can keep talking by starting a new chat.";document.body.append(a);},900);
-    input.replaceChildren();send.remove();
-   };
-   document.body.append(send);
-  };
- }
-});
+    input.replaceChildren();document.querySelector('[aria-label="Send"]')?.remove();
+}
 document.getElementById('run').onclick=async()=>{
  document.getElementById('run').disabled=true;
  const args={url:location.href,connector,prompt,attempt:'local-fixture'};
@@ -60,7 +80,7 @@ document.getElementById('run').onclick=async()=>{
  if(full){document.getElementById('result').textContent=JSON.stringify({pass:outcome.event==='CONVERSATION_FULL'&&outcome.afterSend===true&&outcome.clickAttempted===true,outcome},null,2);return;}
  const pass=outcome.event==='CONFIRMED'&&outcome.turnKey==='turn-2'&&
   verify.event==='POSTED_VERIFIED'&&verify.turnKey==='turn-2'&&wrong.event==='POSTED_NOT_FOUND'&&
-  candidateText.textContent==='FigmaCreate designs, ship to code';
+  (new URLSearchParams(location.search).has('nomention')?outcome.method==='MENU'&&candidateText?.textContent==='FigmaCreate designs, ship to code':outcome.method==='PASTE');
  document.getElementById('result').textContent=JSON.stringify({pass,outcome,verify,wrong,candidateText},null,2);
 };
 </script></html>
