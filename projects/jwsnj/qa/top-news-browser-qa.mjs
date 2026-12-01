@@ -642,9 +642,116 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           }
           console.log(JSON.stringify({topNewsSparse:'PASS',engine:engineName,width,mode}));
         }
+        // Compose existing presentation owners in one actual TOP request.
+        const combinedUrl = new URL(base.href);
+        combinedUrl.searchParams.set('jwsnj_about_qa', '1');
+        combinedUrl.searchParams.set('jwsnj_notice_qa', 'single');
+        combinedUrl.searchParams.set('jwsnj_course_qa', '1');
+        assert.equal((await page.goto(combinedUrl.href, { waitUntil: 'load' })).status(), 200);
+        await page.evaluate(() => document.fonts.ready);
+        const course = page.locator('main.global_contents > [data-course]');
+        const courseCards = course.locator('[data-course-card]');
+        const controls = course.locator('[data-course-controls]');
+        const dots = course.locator('[data-course-dot]');
+        assert.equal(await course.count(), 1);
+        assert.equal(await courseCards.count(), 5);
+        assert.deepEqual(await courseCards.locator('h3').allTextContents(), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
+        assert.equal(await courseCards.locator('a[href]').count(), 5);
+        assert.equal(await page.locator('#top_notice-01').count(), 1);
+        assert.equal(await page.locator('[data-about-card]').count(), 4);
+        assert.equal(await rows.count(), 5);
+        const courseImages = await course.locator('img').evaluateAll(imgs => Promise.all(imgs.map(async img => {
+          img.loading = 'eager';
+          await img.decode();
+          return { source: img.currentSrc, width: img.naturalWidth, height: img.naturalHeight };
+        })));
+        assert.equal(courseImages.length, 9);
+        assert.ok(courseImages.every(img => img.width > 0 && img.height > 0 && new URL(img.source).origin === base.origin), JSON.stringify(courseImages));
+        const desktop = await page.evaluate(() => matchMedia('(min-width: 67.5rem)').matches);
+        if (!desktop) {
+          await course.locator('[data-course-viewport]').evaluate(el => {
+            if (!el.swiper || el.swiper.destroyed) throw Error('Course Swiper missing');
+          });
+          assert.equal(await controls.isVisible(), true);
+        } else {
+          assert.equal(await controls.isVisible(), false);
+        }
+        const combined = await course.evaluate(el => {
+          const rect = node => {
+            const r = node.getBoundingClientRect();
+            return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+          };
+          const list = el.querySelector('[data-course-list]');
+          const viewport = el.querySelector('[data-course-viewport]');
+          const previous = el.previousElementSibling;
+          const next = el.nextElementSibling;
+          const art = el.querySelector('.jwsnj_topCourse_art');
+          const blossom = el.querySelector('.jwsnj_topCourse_ja img');
+          return { course: rect(el), list: rect(list), viewport: rect(viewport), art: rect(art),
+            blossom: rect(blossom), previous: rect(previous), next: rect(next),
+            aboutCards: [...previous.querySelectorAll('[data-about-card]')].map(rect),
+            cards: [...list.children].map(card => {
+              const photo = card.querySelector('.jwsnj_topCourse_crop');
+              const copy = card.querySelector('.jwsnj_topCourse_copy');
+              const arrow = card.querySelector('.jwsnj_topCourse_arrow');
+              return { box: rect(card), photo: rect(photo), copy: rect(copy), arrow: rect(arrow),
+                fits: copy.scrollWidth <= copy.clientWidth + 1, radius: getComputedStyle(photo).borderRadius };
+            }), gap: getComputedStyle(list).columnGap, display: getComputedStyle(list).display,
+            swiper: Boolean(viewport.swiper && !viewport.swiper.destroyed),
+            docFits: document.documentElement.scrollWidth <= innerWidth + 1 };
+        });
+        console.log(JSON.stringify({topCombined:'MEASURED',engine:engineName,width,desktop,combined,courseImages}));
+        if (width === 375 || width === 1380) {
+          await prepareTopCapture(page, engineName, width, 'about');
+          await course.screenshot({path:'form-qa-results/top-combined-course-'+engineName+'-'+width+'.png',
+            style:'#global_header { visibility: hidden !important; }'});
+          await page.screenshot({path:'form-qa-results/top-combined-page-'+engineName+'-'+width+'.png',fullPage:true,
+            style:'#global_header { visibility: hidden !important; }'});
+        }
+        assert.ok(combined.docFits && combined.previous.bottom <= combined.course.y + 1 &&
+          combined.course.bottom <= combined.next.y + 1 &&
+          combined.aboutCards.every(card => card.bottom <= combined.course.y + 1), JSON.stringify(combined));
+        assert.ok(near(combined.blossom.width,12) && near(combined.blossom.height,12), JSON.stringify(combined.blossom));
+        for (const card of combined.cards) {
+          assert.ok(card.fits && near(card.photo.width/card.photo.height,1.5,0.02) &&
+            near(card.copy.y-card.photo.bottom,desktop?24:20) &&
+            near(card.arrow.width,desktop?32:24) && card.radius==='5px', JSON.stringify(card));
+        }
+        if (desktop) {
+          assert.equal(combined.display,'grid');
+          assert.equal(combined.swiper,false);
+          assert.equal(combined.gap,'40px');
+          assert.ok(near(combined.cards[0].box.y,combined.cards[2].box.y) &&
+            combined.cards[3].box.y>combined.cards[0].box.bottom &&
+            combined.art.x>=combined.cards[4].box.right-1, JSON.stringify(combined));
+        } else {
+          assert.equal(combined.display,'flex');
+          assert.equal(combined.swiper,true);
+          assert.equal(await dots.count(),5);
+          await course.locator('[data-course-next]').click();
+          await page.waitForFunction(() => document.querySelector('[data-course-dot="1"]')?.getAttribute('aria-current') === 'true');
+          await dots.nth(4).focus();
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(() => document.querySelector('[data-course-dot="4"]')?.getAttribute('aria-current') === 'true');
+          assert.equal(await course.locator('[data-course-next]').getAttribute('aria-disabled'),'true');
+          await course.locator('[data-course-prev]').click();
+          await page.waitForFunction(() => document.querySelector('[data-course-dot="3"]')?.getAttribute('aria-current') === 'true');
+          if (width===375) {
+            await page.setViewportSize({width:1380,height:900});
+            await page.waitForFunction(() => document.querySelector('[data-course-controls]')?.hidden &&
+              !document.querySelector('[data-course-viewport]')?.swiper);
+            await page.setViewportSize({width,height:900});
+            await page.waitForFunction(() => !document.querySelector('[data-course-controls]')?.hidden &&
+              document.querySelector('[data-course-viewport]')?.swiper?.activeIndex===3);
+          }
+        }
+        console.log(JSON.stringify({topCombined:'PASS',engine:engineName,width,desktop}));
         // The ordinary URL still returns the five real fixture posts.
         assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
         assert.equal(await rows.count(),5);
+        assert.equal(await page.locator('[data-course]').count(),0);
+        assert.equal(await page.locator('[data-about-card]').count(),0);
+        assert.equal(await page.locator('#top_notice-01').count(),0);
         assert.deepEqual((await rows.locator('.title').allTextContents()).map(title=>Number(title.match(/No([0-9])/)[1])),[5,4,3,2,1]);
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/top-news-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
