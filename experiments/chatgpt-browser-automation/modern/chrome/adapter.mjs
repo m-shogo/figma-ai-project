@@ -10,7 +10,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // last reply, used to tell a live stream from a dead one. No reply text kept.
   const detail = () => {
     const alert = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible).map(el => norm(el.textContent)).find(Boolean);
-    const replies = document.querySelectorAll('[data-message-author-role="assistant"]');
+    const replies = document.querySelectorAll('[data-message-author-role="assistant"], [data-conversation-role="assistant"]');
     const last = replies[replies.length-1];
     return {alertText: alert ? alert.slice(0,200) : null, assistantLength: last ? (last.textContent || '').length : null};
   };
