@@ -250,15 +250,19 @@ repo直下、Docker Desktop起動済みのWindowsを想定。dirty treeや別own
 - 完了報告は#523/#524の既存行へ、tested SHA、実行日時、版、対象path、実操作/画像/ログ、PASS/PARTIAL/BLOCKED、PR/commit、次の担当条件。実機未確認をCIで代用しない。更新された正本に従って独立作業を継続し、承認待ちだけを理由に全作業を止めない。
 
 
-### 2026-12-01 — Chat / Cursor / Human の最終切り分け（観測so 6d9f1514）
+### 2026-12-01 — Chat / Cursor / Human の最終切り分け（観測so e4c268d、Cursor開始READY）
 既存CUR-01〜09の順序・受入条件を維持し、以下は残件の担当境界のみ。新規owner設定や仕様承認ではない。
 
 | 担当 | 残件 | 状態 |
 |---|---|---|
-| Chat | #860 TOP combined: Course既存表示とSwiper、About/Notice/Newsの同一実WP fixture、境界/操作の受入 | head b8b72cb14564d2a292dfae80fba164e49b4d01f7、CI/画像未受入。write scopeはqa/form-render-shortcode.php、qa/top-news-browser-qa.mjs。#664のproduction pathsに触れない。実測差分の修正はowner確認後。 |
+| Chat → Cursor連携 | #860 TOP combined: Course既存表示とSwiper、About/Notice/Newsの同一実WP fixture | head372b6c94fe4fbc383ca9925bd473395bfc49018c、実WP layout/controls15/15・花FAIL15/15。既存qa/form-render-shortcode.php、qa/top-news-browser-qa.mjsを再利用し、#664担当調整後のCSS修正と組み合わせて受入。Chat/ Cursor同時編集禁止。 |
 | Chat | 承認済み表示の独立差分、既存CI・証拠整理 | 検証済みの繰り返しではなく実測不具合優先。MV拒否の再試行/迂回なし。 |
 | Cursor | CUR-01/03/04/06/08/09: ローカルDB/Pro/ACF編集、実サイトmenu、フォーム、実端末、正式font・編集画面 | 実環境でしか確定できない項目。前節のcommand・paths・受入条件使用。 |
 | Cursor | CUR-02/05/07: Course既存adapterと登録済fieldの実データ、既存TOPのCMS、公式素材 | #664旧PRの一括merge禁止。#524ノード/権利、実データ承認、既存ownerを確認。#860のfixtureと同じテストを再作成しない。 |
 | Human | 534:1706、共通Slider操作/CMS、Small独自意匠、media-text caption、未決URL/学校情報、透かしなし原本、Pro定義/通知先、必要なWP依存変更 | 未承認のまま変更しない。これらに依存しない作業は止めない。 |
 
-#860はFigma PC114:635/SP279:2336/279:2385正式skill/fresh session 1b4008b8-d627-49b2-b953-c58612493937の高精細context/画像、既存5 WebP/3 SVGパス確認済み。既存marked local fixtureでAbout4/Course5/Notice1/News5の同時表示、3engine×5幅、Swiper前後・dot/keyboard・375→1380→375、通常URL復元を検証する候補。まだPASSではない。MV/CTA/バナー/CMS・本番全ページは未受入。#523/#524 OPEN、#664/#785保留、schedule/owner変更なし。
+#860はFigma PC114:635/SP279:2336/279:2385正式skill/fresh session 1b4008b8-d627-49b2-b953-c58612493937の高精細context/画像、既存5 WebP/3 SVGパス確認済み。実WP46570417665/job142379887084・artifact15451096296: About4/Course5/Notice1/News5同時表示、3engine×5幅のlayout/control15/15、SP前後・dot/keyboard9/9、375→1380→375状態維持3/3、通常URL復元15/15。Course花12pxが105.4〜559pxに拡大するFAIL15/15のためPR未merge。PC114:110/SP279:2341の正式Figma寸法、既存About/Newsの局所CSS契約に合わせた修正候補は最小Chromium5幅で12×12確認済み。実WP未修正。#664 comment7300154634参照。最新so e4c268dと旧base6d9f151で#860の2対象blobが一致、観測時mergeable=true、ただし失敗中のままmergeしない。
+
+#862は6373fb4115a68533b90134fa76edb5d0fb76265fにmerge、既存静的CIでQA JS12/PHP12の構文チェック追加。#863はe4c268d2d453f9453c58634a281e455499af34ecにmerge、CI4/4・隔離CSS run46572760830/job142387653886 editorBanner60/60、artifact15451581017の12PNG確認。既存editor banner PHP/実CSSのhelper doublesによる受入で、実ACF・正式写真の視覚一致ではない。これらと#855/#856を再作成しない。JS内生成PHPは構文チェックだけでなく生成コードを実行して確認する。
+
+**Cursor開始順（最新の残件のみ）:** ローカル環境・backup・最新so・write scopeを確認し、#664の局所修正と#860の既存QA統合を先行。#664旧PR丸ごとmerge禁止。続けて実ACF/管理画面・menu・TOP実データ/MV、#524の正式素材、Proフォーム・実端末を既存CUR-01〜09で進める。背景WebP3種のsrc/theme一致済み、Figma原画像との対応だけ未確定。正式font・実環境・MV・CTA/バナー/CMS・本番全ページの受入は未完。配色はHuman指示により変更しない。#785版gate、534:1706未承認、#523/#524 OPEN、owner/schedule変更なし。Chat側は独立した実証済み不具合に限り進行し、Cursor担当を重複実装しない。
