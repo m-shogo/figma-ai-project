@@ -91,3 +91,28 @@ add_action('get_template_part_template-parts/_top-news', static function () {
   };
   add_action('pre_get_posts', $filter);
 });
+
+
+// Render the existing Course presentation only when its real adapter has no
+// items, in the marked disposable TOP request. Never mutate ACF or WP data.
+add_action('get_template_part_template-parts/_top-course-view', static function ($slug, $name, $args) {
+  if (!is_front_page() || ($_GET['jwsnj_course_qa'] ?? null) !== '1' || !empty($args['items'])) {
+    return;
+  }
+  $fixture_home = (int) get_option('jwsnj_top_news_qa_home', 0);
+  $fixture_archive = (int) get_option('jwsnj_top_news_qa_archive', 0);
+  if (!$fixture_home || get_queried_object_id() !== $fixture_home ||
+    get_post_meta($fixture_home, '_jwsnj_top_news_qa', true) !== '1' ||
+    !$fixture_archive || (int) get_option('page_for_posts') !== $fixture_archive ||
+    get_post_meta($fixture_archive, '_jwsnj_top_news_qa', true) !== '1') {
+    return;
+  }
+  $items = require '/project/tests/fixtures/top-course.php';
+  // The already assigned QA archive is a real local destination for testing
+  // focus/arrow treatment. It is not a school Course URL.
+  foreach ($items as &$item) {
+    $item['url'] = get_permalink($fixture_archive);
+  }
+  unset($item);
+  load_template(get_theme_file_path('template-parts/_top-course-view.php'), false, ['items' => $items]);
+}, 10, 3);
