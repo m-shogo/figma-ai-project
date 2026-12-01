@@ -1254,7 +1254,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        const s = style(selector);
        return {display: s.display, row: s.gridRowStart, column: s.gridColumnStart, ratio: s.aspectRatio};
      });
-     const data = {variants, details: style('.gf_details').display, identity: style('.gf_information').flexBasis, links: style('.gf_links-wrap').flexBasis};
+     const data = {variants, details: style('.gf_details').display, identity: style('.gf_information').flexBasis, links: style('.gf_links-wrap').flexBasis, linksDisplay: style('.gf_links-wrap').display};
      fixture.remove();
      return data;
    });
@@ -1266,12 +1266,13 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    assert.equal(footer.details, desktop ? 'flex' : 'grid');
    assert.equal(footer.identity, desktop ? '308px' : 'auto');
    assert.equal(footer.links, desktop ? '541px' : 'auto');
+   assert.equal(footer.linksDisplay, desktop ? 'block' : 'none');
    report.push({name, width, footer});
  }
   // Footer identity Figma 114:487 / 279:2769; existing site-name owner, exact saved mark.
   // The markup is rendered by the actual template with explicit isolated WP stubs.
   const footerTemplate = resolve(root, 'template-parts/_footer.php');
-  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
+  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} function esc_attr($v){return htmlspecialchars($v,ENT_QUOTES);} function get_template_part($name,$variant=null,$args=[]){if($name!=="template-parts/_sp-fixed-cta" || $args!==["space"=>true]){throw new RuntimeException("unexpected footer template part");} require dirname($GLOBALS["argv"][1])."/_sp-fixed-cta.php";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
   const footerMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校 学校案内'], {encoding:'utf8'});
   const linkedFooterMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校', 'https://example.test/qa-privacy'], {encoding:'utf8'});
   for (const width of [320, 375, 768, 1080, 1380]) {
