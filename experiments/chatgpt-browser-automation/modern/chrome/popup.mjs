@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false;
-const UI_BUILD='0.9.0';
+const UI_BUILD='0.9.1';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:el('url').value.trim(),connector:CONNECTOR,prompt:el('prompt').value,intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -167,6 +167,15 @@ function renderTodo(){
  el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${h.trigger==='CONVERSATION_FULL'?'会話上限':'手動'}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
 }
 try{await loadProfiles();await refresh();fillForm();controls();}catch(e){showError(e);}
+// The dashboard stays open in a tab, so follow the worker instead of waiting
+// for a click: refresh on any stored change (debounced), when the tab comes
+// back into view, and once a minute for relative times. Form fields are only
+// filled on load or profile switch, so typing is never overwritten.
+let refreshTimer=null;
+const softRefresh=()=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>{if(!busy&&!document.hidden)refresh().catch(showError);},400);};
+chrome.storage?.onChanged?.addListener((changes,area)=>{if(area==='local')softRefresh();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)softRefresh();});
+setInterval(softRefresh,60000);
 for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
 for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};

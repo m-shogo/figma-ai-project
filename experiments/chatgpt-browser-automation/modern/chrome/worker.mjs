@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.9.0';
+const WORKER_BUILD='0.9.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -687,7 +687,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
       const st=(await chrome.storage.local.get(k+'state'))[k+'state'];
       await chrome.storage.local.set({[k+'cancelledAttempt']:st?.pending??null});
       if(validState(st))await chrome.storage.local.set({[k+'state']:{...st,enabled:false,reason:'USER_STOP',lastOutputAt:Date.now()}});
-      await chrome.action.setBadgeText({text:'OFF'});
+      await updateToolbar();
       reply({event:'STOPPED',reason:'USER_STOP'});
     })().catch(()=>reply({event:'STOP_FAILED'}));
     // The full record (original failure, last result) follows in the queue.
@@ -728,4 +728,6 @@ chrome.runtime.onStartup.addListener(()=>{(async()=>{
 chrome.runtime.onInstalled.addListener(()=>{(async()=>{for(const {id} of await listProfiles())withProfile(id,()=>stop('INSTALLED_OR_UPDATED')).catch(()=>{});})();});
 // A service-worker restart may happen without a browser startup event.
 // The failure path stays inside the queue so it cannot race a status read.
-const booted=(async()=>{for(const {id} of await listProfiles())await withProfile(id,async()=>{try{await bootProfile();}catch(e){await stop(e.message);}}).catch(()=>{});})();
+// The toolbar icon is set from stored states at every worker start, so a
+// browser restart never shows "off" while a schedule is running.
+const booted=(async()=>{for(const {id} of await listProfiles())await withProfile(id,async()=>{try{await bootProfile();}catch(e){await stop(e.message);}}).catch(()=>{});await updateToolbar().catch(()=>{});})();

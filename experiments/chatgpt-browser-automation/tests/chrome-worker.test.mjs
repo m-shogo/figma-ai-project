@@ -113,7 +113,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.9.0');
+ assert.equal(result.workerBuild,'0.9.1');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -536,4 +536,11 @@ test('the toolbar icon switches between on, off and attention across profiles',a
  await h.message({action:'stop'});await h.message({action:'status'});
  assert.equal(h.icons.at(-1),'icons/icon-off-16.png');
  await h.message({action:'start'});assert.equal(h.icons.at(-1),'icons/icon-on-16.png');
+});
+test('a worker start sets the toolbar icon from stored states, and an emergency stop leaves no stale badge text',async()=>{
+ const h=await harness({state:{...initialState(),enabled:true,nextDue:Date.now()+600000,reason:'SCHEDULED'}});
+ assert.equal(h.icons.at(-1),'icons/icon-on-16.png','running schedule shows the green icon right after start');
+ const badges=[];globalThis.chrome.action.setBadgeText=async x=>{badges.push(x.text);};
+ await h.message({action:'stop'});
+ assert.ok(badges.every(t=>t===''),'no ON/OFF text badge');assert.equal(h.icons.at(-1),'icons/icon-off-16.png');
 });
