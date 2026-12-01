@@ -149,7 +149,9 @@
     }
   }
   .jwsnj_topMv_visitLabel {
-    max-width: min(100%, calc(109 * var(--to-rem-func)));
+    /* Keep the natural two-line label inside the white face; a 109px
+       hard cap clips the last glyph to a third line in fallback fonts. */
+    max-width: calc(100% - 16 * var(--to-rem-func));
     font-family: var(--font-jwsnj-ja);
     font-size: calc(13 * var(--to-rem-func));
     font-weight: 500;
@@ -157,7 +159,6 @@
     letter-spacing: 0.05em;
     overflow-wrap: anywhere;
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      max-width: min(100%, calc(126 * var(--to-rem-func)));
       font-size: calc(15 * var(--to-rem-func));
     }
   }

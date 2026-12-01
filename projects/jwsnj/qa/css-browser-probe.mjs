@@ -107,9 +107,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    const geometry=()=>mv.evaluate(el=>{
      const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
      const photo=el.querySelector('.jwsnj_topMv_viewport'), badge=el.querySelector('.jwsnj_topMv_visit'),control=el.querySelector('.jwsnj_topMv_toggle');
+     const label=el.querySelector('.jwsnj_topMv_visitLabel'),face=el.querySelector('.jwsnj_topMv_visitFace');
      const b=control.getBoundingClientRect();
      const hit=b.width&&b.height?document.elementFromPoint(b.x+b.width/2,b.y+b.height/2):null;
-     return {photo:rect(photo),badge:rect(badge),button:rect(control),after:rect(document.querySelector('#mv-after')),hit:hit===control||control.contains(hit),
+     return {photo:rect(photo),badge:rect(badge),face:rect(face),label:rect(label),labelLineHeight:parseFloat(getComputedStyle(label).lineHeight),labelFits:label.scrollWidth<=label.clientWidth+1,button:rect(control),after:rect(document.querySelector('#mv-after')),hit:hit===control||control.contains(hit),
        desktop:matchMedia('(min-width: 67.5rem)').matches,visiblePhotos:[...el.querySelectorAll('.jwsnj_topMv_grid:not([aria-hidden]) img')].filter(img=>img.getClientRects().length).map(img=>({loaded:img.naturalWidth>0,file:new URL(img.currentSrc).pathname.split('/').pop(),position:getComputedStyle(img).objectPosition,source:[img.naturalWidth,img.naturalHeight]})),fits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1};
    });
    for(const width of [320,375,767,768,1079,1080,1380]){
@@ -123,6 +124,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      assert.ok(near(rest.badge.width,rest.desktop?180:140)&&near(rest.badge.height,rest.badge.width),JSON.stringify(rest));
      assert.ok(near(rest.photo.right-rest.badge.right,rest.desktop?48:20)&&near(rest.badge.bottom-rest.photo.bottom,rest.desktop?14:11),JSON.stringify(rest));
      assert.ok(rest.fits&&rest.after.y>=rest.badge.bottom-1&&rest.visiblePhotos.length===(rest.desktop?6:4)&&rest.visiblePhotos.every(x=>x.loaded),JSON.stringify(rest));
+     assert.ok(rest.labelFits&&near(rest.label.height,2*rest.labelLineHeight)&&rest.label.x>=rest.face.x&&rest.label.right<=rest.face.right+1,JSON.stringify(rest));
      const bus=rest.visiblePhotos.filter(x=>x.file==='img_mv-06.webp');
      assert.equal(bus.length,1);
      assert.deepEqual(bus[0].source,[1280,960]);
