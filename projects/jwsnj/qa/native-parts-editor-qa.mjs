@@ -349,17 +349,11 @@ try {
     }
   } finally {
     await page.evaluate(() => { wp.data.dispatch('core/editor').setDeviceType('Desktop'); });
+    await page.waitForFunction(() => wp.data.select('core/editor').getDeviceType() === 'Desktop');
   }
   assert.deepEqual((await inspect()).content, previewBaseline.content, 'device changes must not alter saved block markup');
   assert.deepEqual((await inspect()).invalid, previewBaseline.invalid, 'device changes must not invalidate blocks');
   console.log(JSON.stringify({ nativeEditorDevicePreviewSummary: previewEvidence, failures: previewFailures }));
-  assert.deepEqual(previewFailures, [], 'actual WordPress device preview must retain theme styling');
-  assert.equal(previewEvidence.length, 4);
-  assert.ok(previewEvidence[0].viewport > previewEvidence[1].viewport &&
-    previewEvidence[1].viewport > previewEvidence[2].viewport &&
-    Math.abs(previewEvidence[0].viewport - previewEvidence[3].viewport) <= 1,
-  'desktop/tablet/mobile/desktop must exercise distinct canvas widths and restore the original width');
-
   const editorEvidence = [];
   for (const width of [1380, 1024]) {
     await page.setViewportSize({ width, height: 900 });
@@ -1010,6 +1004,13 @@ try {
     await tableFront.close();
   }
   console.log(JSON.stringify({ tableEditorPersistence: 'PASS', invalid: tableAfter.invalid.length, edited: true, saved: true, reopened: true, frontend: true }));
+  // Do not prevent the existing independent editor fixtures from running.
+  assert.deepEqual(previewFailures, [], 'actual WordPress device preview must retain theme styling');
+  assert.equal(previewEvidence.length, 4);
+  assert.ok(previewEvidence[0].viewport > previewEvidence[1].viewport &&
+    previewEvidence[1].viewport > previewEvidence[2].viewport &&
+    Math.abs(previewEvidence[0].viewport - previewEvidence[3].viewport) <= 1,
+  'desktop/tablet/mobile/desktop must exercise distinct canvas widths and restore the original width');
 } finally {
   const activePage = browser.contexts()[0]?.pages()[0];
   if (activePage) await activePage.screenshot({ path: 'form-qa-results/native-parts-editor-final-state.png' }).catch(() => {});
