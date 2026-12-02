@@ -1,7 +1,9 @@
 <?php
 // Normal posts: reuse the news hero and existing WordPress content ownership.
-$posts_id = get_option('show_on_front') === 'posts' ? 0 : (int) get_option('page_for_posts');
-$posts_url = '';
+// front-page.php delegates is_home() to the posts index.
+$posts_on_front = get_option('show_on_front') === 'posts';
+$posts_id = $posts_on_front ? 0 : (int) get_option('page_for_posts');
+$posts_url = $posts_on_front ? esc_url(home_url('/')) : '';
 if ($posts_id && $posts_id !== (int) get_option('page_on_front')
   && get_post_type($posts_id) === 'page' && get_post_status($posts_id) === 'publish') {
   $posts_url = esc_url(get_permalink($posts_id));
@@ -9,8 +11,6 @@ if ($posts_id && $posts_id !== (int) get_option('page_on_front')
 if (!$posts_url) {
   $posts_id = 0;
 }
-// Latest-posts front is only a valid return link when the actual front template
-// is configured to render the posts index; do not link to the old sample TOP.
 $context = ['news_archive' => true, 'news_single' => true, 'posts_page_id' => $posts_id, 'posts_page_url' => $posts_url];
 ?>
 <main id="global_contents" class="global_contents" itemscope itemprop="mainContentOfPage">
