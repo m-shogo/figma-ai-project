@@ -92,6 +92,76 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           }
         }
         console.log(JSON.stringify({ nativeTextBoxes: 'PASS', engine: engineName, width, metrics }));
+
+        // Saved native Groups render direct children in current WordPress.
+        // Check the CSS owner at the edge, not a substitute DOM fixture.
+        const listBoxes = page.locator('.block-editor_wrap .wp-block-group:is(.qa-box-list-unordered, .qa-box-list-ordered, .qa-box-list-annotation, .qa-box-list-authored)');
+        assert.equal(await listBoxes.count(), 8);
+        const oldRoot = await page.evaluate(() => document.documentElement.style.fontSize);
+        const rootSize = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        let listChecks = 0;
+        try {
+          for (const scale of ([375, 1380].includes(width) ? [1, 1.5, 2] : [1])) {
+            await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, rootSize * scale);
+            const boxes = await listBoxes.evaluateAll(elements => elements.map(box => {
+              const list = box.firstElementChild;
+              const style = getComputedStyle(box);
+              const ls = getComputedStyle(list);
+              const b = box.getBoundingClientRect();
+              const l = list.getBoundingClientRect();
+              const rows = [...list.children];
+              return {
+                type: ['unordered', 'ordered', 'annotation', 'authored'].find(type => box.classList.contains('qa-box-list-' + type)),
+                bordered: box.classList.contains('is-style-jwsnj-bordered-box'),
+                direct: list.matches('ul.wp-block-list, ol.wp-block-list') && list.parentElement === box,
+                tag: list.tagName,
+                start: list.getAttribute('start'),
+                margin: parseFloat(ls.marginTop),
+                padding: parseFloat(style.paddingTop),
+                border: parseFloat(style.borderTopWidth),
+                edge: l.top - b.top,
+                marginBottom: parseFloat(ls.marginBottom),
+                root: parseFloat(getComputedStyle(document.documentElement).fontSize),
+                desktop: matchMedia('(min-width: 48rem)').matches,
+                authored: list.style.marginTop,
+                count: rows.length,
+                fits: l.left >= b.left - 1 && l.right <= b.right + 1 &&
+                  rows.every(row => row.scrollWidth <= row.clientWidth + 1)
+              };
+            }));
+            for (const box of boxes) {
+              const detail = JSON.stringify({ engineName, width, scale, box });
+              assert.ok(box.direct, detail);
+              assert.equal(box.count, 2, detail);
+              assert.equal(box.desktop, width >= 768, detail);
+              near(box.root, rootSize * scale, detail);
+              near(box.padding, (box.desktop ? 40 : 32) * scale, detail);
+              near(box.margin, box.type === 'authored' ? 28 : 0, detail);
+              near(box.edge, box.border + box.padding + box.margin, detail);
+              assert.equal(box.tag, box.type === 'ordered' ? 'OL' : 'UL', detail);
+              if (box.type === 'ordered') assert.equal(box.start, '12', detail);
+              if (box.type === 'annotation') near(box.marginBottom, 0, detail);
+              if (box.type === 'authored') assert.equal(box.authored, '28px', detail);
+              assert.ok(box.fits, detail);
+              listChecks++;
+            }
+            assert.equal(new Set(boxes.map(box => box.bordered + ':' + box.type)).size, 8);
+            if (scale === 1 && [375, 1380].includes(width)) {
+              for (const type of ['unordered', 'ordered', 'annotation', 'authored']) {
+                const pair = listBoxes.filter({ has: page.locator('.wp-block-list') }).and(page.locator('.qa-box-list-' + type));
+                assert.equal(await pair.count(), 2);
+                for (let index = 0; index < 2; index++) {
+                  await pair.nth(index).screenshot({ path: 'form-qa-results/native-box-list-' + engineName + '-' + width + '-' + type + '-' + index + '.png' });
+                }
+              }
+            }
+            console.log(JSON.stringify({ nativeBoxListEdge: 'PASS', engine: engineName, width, scale, boxes }));
+          }
+          assert.equal(listChecks, [375, 1380].includes(width) ? 24 : 8);
+        } finally {
+          await page.evaluate(value => { document.documentElement.style.fontSize = value; }, oldRoot);
+        }
+
       } catch (error) {
         await page.screenshot({ path: 'form-qa-results/native-text-boxes-failure-' + engineName + '-' + width + '.png' }).catch(() => {});
         throw error;
