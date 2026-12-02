@@ -316,6 +316,75 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           return rect.left >= host.left - 1 && rect.right <= host.right + 1 && rect.height >= 49;
         }));
         assert.ok(fitting, 'native button fits containing block');
+        // Use actual WP-rendered core/button markup, with browser-only
+        // variations for the missing-URL and small-button states.
+        const probeId = 'qa-native-button-state';
+        await buttons.first().evaluate((source, id) => {
+          const fixture = document.createElement('div');
+          fixture.id = id;
+          const before = document.createElement('button');
+          before.type = 'button';
+          before.textContent = 'QA focus start';
+          fixture.append(before);
+          for (const small of [false, true]) {
+            const group = source.closest('.wp-block-buttons').cloneNode(false);
+            group.classList.toggle('small', small);
+            for (const outline of [false, true]) {
+              for (const linked of [false, true]) {
+                const item = source.closest('.wp-block-button').cloneNode(true);
+                item.classList.toggle('is-style-outline', outline);
+                const link = item.querySelector('.wp-block-button__link');
+                if (!linked) link.removeAttribute('href');
+                link.dataset.qaLinked = String(linked);
+                group.append(item);
+              }
+            }
+            fixture.append(group);
+          }
+          source.closest('.wp-block-buttons').after(fixture);
+        }, probeId);
+        const buttonFixture = root.locator('#' + probeId);
+        const stateLinks = buttonFixture.locator('.wp-block-button__link');
+        const readState = el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color,
+          getComputedStyle(el, '::before').backgroundColor, getComputedStyle(el, '::after').color];
+        try {
+          assert.equal(await stateLinks.count(), 8);
+          assert.equal(await page.evaluate(() => matchMedia('(any-hover: hover)').matches), true);
+          for (const link of await stateLinks.all()) {
+            const linked = await link.getAttribute('data-qa-linked') === 'true';
+            await link.scrollIntoViewIfNeeded();
+            await page.mouse.move(0, 0);
+            const rest = await link.evaluate(readState);
+            const initial = await link.boundingBox();
+            await link.hover();
+            assert.equal(await link.evaluate(el => el.matches(':hover')), true);
+            const hovered = await link.evaluate(readState);
+            if (linked) assert.notDeepEqual(hovered, rest);
+            else assert.deepEqual(hovered, rest);
+            const end = await link.boundingBox();
+            assert.ok(Math.abs(initial.width - end.width) <= 1 && Math.abs(initial.height - end.height) <= 1);
+            assert.ok(await link.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+            await page.mouse.move(0, 0);
+            assert.deepEqual(await link.evaluate(readState), rest);
+            await buttonFixture.locator('button').focus();
+            await link.focus();
+            assert.equal(await link.evaluate(el => el === document.activeElement), linked);
+          }
+          await buttonFixture.locator('button').focus();
+          for (const link of await stateLinks.all()) {
+            if (await link.getAttribute('data-qa-linked') !== 'true') continue;
+            await page.keyboard.press('Tab');
+            assert.equal(await link.evaluate(el => el === document.activeElement), true);
+            assert.ok(await link.evaluate(el => el.matches(':focus-visible')));
+          }
+          if (width === 375 || width === 1380) {
+            await buttonFixture.screenshot({ path: 'form-qa-results/native-button-state-' + engineName + '-' + width + '.png' });
+          }
+          console.log(JSON.stringify({ nativeButtonState: 'PASS', engine: engineName, width, cases: 8, source: 'WP-rendered DOM variants' }));
+        } finally {
+          await buttonFixture.evaluate(el => el.remove());
+          await page.mouse.move(0, 0);
+        }
         const details = root.locator('details.wp-block-details');
         assert.equal(await details.count(), 3);
         const states = [];
