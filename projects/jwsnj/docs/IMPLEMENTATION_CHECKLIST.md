@@ -101,11 +101,10 @@ ChatGPT/Cursor共用の着手・受入チェック。既存の共通 W1–W10、
 | P10 | Gallery: 2/3列のSP配置・間隔、3:2 crop、caption、zoomの位置/hover/keyboard/close。 |
 | P11 | Large Navigation: 画像と矢印・タイトル/本文、カード間隔、0/1/複数/長文/画像なし/リンクなし、既存表示PHP共有。 |
 | P12 | Small Navigation: 既存CMSの動作/長文/空状態。専用Figma未確定をデザイン合格としない。 |
-
-- 2026-12-02 C17/P11: #882 merge e3e2fa0、最新head93278e1のStatic 46785977716/job143135889528 parts114/114、Guard 46785977762/job143135889646 2 commits/0 failed、Audit 46785977789 PASS。空一覧を初回有効行まで出力しない。処理と整形を別commitにする。PC384:817/SP442:3079新session571fecc4-e57c-4277-bcde-1d82ee94f383 context/画像確認。P12兄弟の同一空一覧を旧PHPで再現（新テスト旧1/2失敗、新2/2成功、PHP lint成功）。Small専用Figma未確定のため表示CSS/画像/文言/リンク判定/ACF定義/TOP変更なし。実ACF Proと実機はCUR-04/08・#523の残QA。Small最新CIと差分確認が次READY。#881は末尾追記のみのためP11/P12付近の独立追記、他の記録を保持。
-
 | P13 | 共通slider: Figma画像幅/ratio/radius/captionは確認対象。操作/CMS未承認を勝手に作らない、確定後は既存Swiper。 |
 | P14 | Gutenberg editor canvasとfrontの差、既存native/ACFブロック保存再編集。core/tabs版gate、無断更新なし。 |
+
+- 2026-12-02 C17/P11: #882 merge e3e2fa0、最新head93278e1のStatic 46785977716/job143135889528 parts114/114、Guard 46785977762/job143135889646 2 commits/0 failed、Audit 46785977789 PASS。空一覧を初回有効行まで出力しない。処理と整形を別commitにする。PC384:817/SP442:3079新session571fecc4-e57c-4277-bcde-1d82ee94f383 context/画像確認。P12兄弟の同一空一覧を旧PHPで再現（新テスト旧1/2失敗、新2/2成功、PHP lint成功）。Small専用Figma未確定のため表示CSS/画像/文言/リンク判定/ACF定義/TOP変更なし。実ACF Proと実機はCUR-04/08・#523の残QA。Small最新CIと差分確認が次READY。#881は末尾追記のみのためP11/P12付近の独立追記、他の記録を保持。
 
 ### Header（H）— PC603:2939、開状態599:2726 / SP480:3954
 | ID | 確認する細部 |
