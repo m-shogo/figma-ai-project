@@ -904,7 +904,7 @@ body._open-bg {
       cursor: default;
     }
     @media (any-hover: hover) {
-      &:hover {
+      &:where([href]):hover {
         opacity: var(--opacity-hover);
       }
     }
