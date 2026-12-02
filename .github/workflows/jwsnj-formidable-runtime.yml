@@ -149,6 +149,7 @@ jobs:
           cd ../..
           node projects/jwsnj/qa/parts-text-boxes-browser-qa.mjs "${WP_URL}/?page_id=${boxes_id}"
       - name: Actual fiscal archive query and pagination
+        if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
         run: |
           cd runtime/wordpress
           source scripts/runtime-env.sh
