@@ -38,3 +38,13 @@ test('ordered list and annotation selectors retain separate ownership', () => {
   assert.match(css, /ol\.wp-block-list:not\(\.annotation-list\)/);
   assert.match(css, /ul\.annotation-list/);
 });
+
+test('authored native list color reaches nested item text and numeric markers only', () => {
+  const common = css.slice(0, from);
+  assert.match(common, /color:\s*var\(--color-text\);/);
+  assert.match(common, /&:where\(\.wp-block-list\.has-text-color \*\)\s*\{\s*color:\s*inherit;/);
+  const numbered = css.slice(until, css.indexOf('  ul.annotation-list {', until));
+  assert.match(numbered, /&:where\(\.wp-block-list\.has-text-color \*\)::marker\s*\{\s*color:\s*currentColor;/);
+  assert.match(block, /background-color:\s*var\(--color-accent\)/);
+  assert.match(css, /color:\s*#d50b0b/);
+});
