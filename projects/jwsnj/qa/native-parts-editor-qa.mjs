@@ -248,6 +248,7 @@ try {
   // Actual WordPress device preview changes the editing canvas, not just
   // the outer browser viewport. Tablet/mobile can create a new iframe.
   // Reacquire the canvas each time and measure in its own document.
+  const probeDevicePreview = async (variant, desktopIframe) => {
   const previewBaseline = await inspect();
   const previewEvidence = [];
   const previewFailures = [];
@@ -315,14 +316,15 @@ try {
           })
         }));
         const fonts = await collectFonts(canvas);
-        const evidence = { device, index, measured, frameState, fonts };
-        previewEvidence.push({ device, viewport: measured.viewport, iframe: frameState.iframe });
+        const evidence = { variant, device, index, measured, frameState, fonts };
+        previewEvidence.push({ variant, device, viewport: measured.viewport, iframe: frameState.iframe });
         console.log(JSON.stringify({ nativeEditorDevicePreview: 'MEASURED', ...evidence }));
         await canvas.locator('h2').filter({ hasText: '大見出しとテキストの検証' }).scrollIntoViewIfNeeded();
-        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + index + '-' + device + '-heading.png' });
+        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-heading.png' });
         await canvas.locator('.wp-block-button__link').last().scrollIntoViewIfNeeded();
-        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + index + '-' + device + '-button.png' });
-        assert.ok(device === 'Desktop' || frameState.iframe, 'non-desktop preview must use its own content document');
+        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-button.png' });
+        assert.equal(frameState.iframe, device === 'Desktop' ? desktopIframe : true, 'preview must exercise the expected document boundary');
+        assert.deepEqual(frameState.palette, { theme: '#f8f8f8', core: '#f8f8f8' });
         assert.ok(measured.headings.every(h => !h.missing && h.width > 0));
         const sizes = measured.desktopMedia ? ['30px', '24px', '18px'] : ['24px', '22px', '18px'];
         assert.deepEqual(measured.headings.map(h => h.fontSize), sizes);
@@ -340,11 +342,11 @@ try {
         assert.equal(frameState.button[0].icon, '"\uf061"');
         assert.equal(frameState.button[1].icon, '"\uf1c1"');
         assertFontAssets(fonts);
-        console.log(JSON.stringify({ nativeEditorDevicePreview: 'PASS', device, viewport: measured.viewport }));
+        console.log(JSON.stringify({ nativeEditorDevicePreview: 'PASS', variant, device, viewport: measured.viewport }));
       } catch (error) {
-        previewFailures.push({ device, index, message: String(error) });
-        console.log(JSON.stringify({ nativeEditorDevicePreview: 'FAIL', device, index, message: String(error) }));
-        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + index + '-' + device + '-failure.png' });
+        previewFailures.push({ variant, device, index, message: String(error) });
+        console.log(JSON.stringify({ nativeEditorDevicePreview: 'FAIL', variant, device, index, message: String(error) }));
+        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-failure.png' });
       }
     }
   } finally {
@@ -353,7 +355,10 @@ try {
   }
   assert.deepEqual((await inspect()).content, previewBaseline.content, 'device changes must not alter saved block markup');
   assert.deepEqual((await inspect()).invalid, previewBaseline.invalid, 'device changes must not invalidate blocks');
-  console.log(JSON.stringify({ nativeEditorDevicePreviewSummary: previewEvidence, failures: previewFailures }));
+  console.log(JSON.stringify({ nativeEditorDevicePreviewSummary: previewEvidence, variant, failures: previewFailures }));
+  return { previewFailures, previewEvidence };
+  };
+  const nativePreview = await probeDevicePreview('native', true);
   const editorEvidence = [];
   for (const width of [1380, 1024]) {
     await page.setViewportSize({ width, height: 900 });
@@ -1004,13 +1009,56 @@ try {
     await tableFront.close();
   }
   console.log(JSON.stringify({ tableEditorPersistence: 'PASS', invalid: tableAfter.invalid.length, edited: true, saved: true, reopened: true, frontend: true }));
+  // Exercise the WordPress 7.0 legacy-block fallback in the actual editor.
+  // This block exists only in the disposable browser session; never save it.
+  await openEditor();
+  const savedNative = await inspect();
+  const legacyName = 'jwsnj-qa/legacy-canvas';
+  let legacyPreview;
+  try {
+    const version = await page.evaluate(name => {
+      wp.blocks.registerBlockType(name, {
+        apiVersion: 2, title: 'QA legacy canvas', category: 'text',
+        edit() {
+          return wp.element.createElement('p', wp.blockEditor.useBlockProps(), 'QA legacy canvas');
+        },
+        save() {
+          return wp.element.createElement('p', wp.blockEditor.useBlockProps.save(), 'QA legacy canvas');
+        }
+      });
+      const store = wp.data.select('core/block-editor');
+      const block = wp.blocks.createBlock(name);
+      // The production inserter allowlist is not changed by this QA-only probe.
+      wp.data.dispatch('core/block-editor').resetBlocks([...store.getBlocks(), block]);
+      return wp.blocks.getBlockType(name)?.apiVersion;
+    }, legacyName);
+    assert.equal(version, 2);
+    await page.waitForFunction(name => {
+      const blocks = wp.data.select('core/block-editor').getBlocks();
+      return blocks.some(block => block.name === name) &&
+        !document.querySelector('iframe[name="editor-canvas"]') &&
+        document.querySelector('.editor-styles-wrapper h2.wp-block-heading');
+    }, legacyName, { timeout: 20000 });
+    assert.equal((await inspect()).counts[legacyName], 1);
+    legacyPreview = await probeDevicePreview('legacy-v2', false);
+  } finally {
+    // Reload instead of serializing the test-only block. Verify the stored
+    // post is unchanged; no savePost is called in the legacy probe.
+    await openEditor();
+    const restoredNative = await inspect();
+    assert.equal(restoredNative.content, savedNative.content);
+    assert.deepEqual(restoredNative.invalid, savedNative.invalid);
+    assert.deepEqual(restoredNative.counts, savedNative.counts);
+  }
   // Do not prevent the existing independent editor fixtures from running.
+  for (const { previewFailures, previewEvidence } of [nativePreview, legacyPreview]) {
   assert.deepEqual(previewFailures, [], 'actual WordPress device preview must retain theme styling');
   assert.equal(previewEvidence.length, 4);
   assert.ok(previewEvidence[0].viewport > previewEvidence[1].viewport &&
     previewEvidence[1].viewport > previewEvidence[2].viewport &&
     Math.abs(previewEvidence[0].viewport - previewEvidence[3].viewport) <= 1,
   'desktop/tablet/mobile/desktop must exercise distinct canvas widths and restore the original width');
+  }
 } finally {
   const activePage = browser.contexts()[0]?.pages()[0];
   if (activePage) await activePage.screenshot({ path: 'form-qa-results/native-parts-editor-final-state.png' }).catch(() => {});
