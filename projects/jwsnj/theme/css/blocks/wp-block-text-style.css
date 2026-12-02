@@ -45,13 +45,15 @@
   p.has-x-large-font-size {
     font-size: 1.5rem !important;
   }
-  p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
+  p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center, .has-background, .has-text-color, .has-small-font-size, .has-medium-font-size, .has-large-font-size, .has-x-large-font-size) {
     font-family: var(--font-jwsnj-ja);
     font-size: 1rem;
     font-weight: 400;
     letter-spacing: 0.05em;
     line-height: 1.6;
-    color: var(--color-text);
+    &:where(:not(.has-text-color)) {
+      color: var(--color-text);
+    }
     overflow-wrap: anywhere;
     word-break: normal;
     line-break: strict;
@@ -72,7 +74,7 @@
   }
 
   /* MARK: 特定のブロックとの余白 */
-  p:is(:not([class]), .has-background, .has-text-align-left, .has-text-align-right, .has-text-align-center),
+  p:is(:not([class]), .has-background, .has-text-align-left, .has-text-align-right, .has-text-align-center, .has-text-color, .has-small-font-size, .has-medium-font-size, .has-large-font-size, .has-x-large-font-size),
   ul,
   ol,
   .wp-block-flexible-table-block-table,
@@ -81,7 +83,7 @@
   .wp-block-table,
   .wp-block-image,
   .wp-block-buttons {
-    & + p:is(:not([class]), .has-background, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
+    & + p:is(:not([class]), .has-background, .has-text-align-left, .has-text-align-right, .has-text-align-center, .has-text-color, .has-small-font-size, .has-medium-font-size, .has-large-font-size, .has-x-large-font-size) {
       margin-top: var(--wp-block-margin-small);
     }
   }
