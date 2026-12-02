@@ -20,6 +20,11 @@ Human「パーツ集のサンプル？参考覚えてGIT入れといて これ�
 | Details | 通常/FAQ、長いsummary、画像/表の内包、開閉・keyboard・reduced motion |
 | その他 | separator、引用、ページ内リンク、投稿出力、Large/Small Navigation（画像なし・長文・外部リンク）、タブ（長文・複合内容）、端末別表示 |
 
+
+### P02/P05 相互干渉検証（2026-12-02、受入保留）
+- #892 493d73e / #893 70f003f は未merge。両PRの正確なCSS blob c059543a80e9122bbe9b7ce13ca2fd6dd6146043 / 440f2aaf0d5214377f3092511dda38846f08607d をローカルgit blob SHAで照合。既存style.cssと同じList→Paragraph順、代表base/色tokenと合成DOM、Chromium 4幅320/375/768/1380 × 100/150/200% × 両scope × 3リスト（通常ul/明示色ol/明示色注釈）× 3段落（通常/明示色・大/背景・白文字・小）=216/216 PASS。通常16px/注釈20pxの後段落余白、指定文字色と入れ子、番号色、後続通常段落への色漏れなし、font-size/line-height、長文overflowを検証。375/1380画像2枚を目視。最初の合成fixtureは通常pに不要な空class属性を付け、共通normalizeを省いていたため144/216。nativeの属性なしpと既存wrap相当を再現して修正した（production修正や閾値緩和なし）。実WP/正式font/全体視覚受入ではない。
+- #893 Static46834281151/job143298731125 parts125/125、CSS46834281416/job143298732234 resize18/18・textBox15/15、Guard/Audit成功。実WP46834281226/job143298731697 FAIL：navigation-browser-qa.mjs:593:24 非表示要素scrollIntoView、通常News15/15 PASS後のTOP統合15/15 FAIL（1!=0）。新規色変種の実WP受入ではない。#892 Static125/125/CSS成功（既存証拠）、WP46832667469/job143293348495は観測時ブラウザ導入工程。既存#872/#880/#664の契約修復を優先し、FAILの免除や同条件再実行、新規CMS/owner変更をしない。正式skill・新session c3d92bcd-9cfd-42a9-b20f-7236d162ec08、PC357:1004/SP442:2816 context/画像確認。次READY：両PRの実WP受入と最新base統合、保存・再編集で指定色/組版の実証、PC/SP画像。候補の同時適用は未merge。#523/#524、#785、534:1706、schedule変更なし。
+
 ## 実際の WordPress 確認手順（#523 の実機 QA）
 1. ローカル/使い捨てWPに検証専用固定ページを下書き作成。既存ページや公開コンテンツを上書きしない。
 2. 原文を直接公開しない。現Themeの登録済みブロック、ACF field key、プラグインとバージョンを照合。旧投稿ID・画像ID・patternName・旧環境URL/パス・外部URL・イベントCPTを実環境の検証専用データへ置換。原文に含む空のmedia figure、重複段落、素のpは意図/ブロック妥当性を確認。画像は保存済み正規素材またはローカルQAダミー、外部画像への依存は避ける。新規ACF JSON、CPT、未承認プラグインを導入しない。未対応ブロックは個別に未検証記録。Cursor側の正式CMS接続を妨げない。
