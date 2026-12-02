@@ -53,6 +53,8 @@ on:
       - 'projects/jwsnj/theme/css/blocks/wp-block-table-style.css'
       - 'projects/jwsnj/theme/js/table-scroll-hint.js'
       - 'projects/jwsnj/theme/css/blocks/wp-block-heading-style.css'
+      - 'projects/jwsnj/qa/seed-native-text-list-support-qa.php'
+      - 'projects/jwsnj/qa/native-text-list-support-browser-qa.mjs'
       - 'projects/jwsnj/theme/css/blocks/wp-block-text-style.css'
       - 'projects/jwsnj/theme/css/blocks/wp-block-list-style.css'
       - 'projects/jwsnj/theme/css/blocks/wp-block-buttonLink-style.css'
@@ -191,6 +193,19 @@ jobs:
           [[ "$parts_id" =~ ^[0-9]+$ ]]
           cd ../..
           node projects/jwsnj/qa/native-details-fallback-qa.mjs "${WP_URL}/?page_id=${parts_id}"
+      # Paragraph-only coverage is independent of navigation and TOP.
+      - name: Actual native paragraph authored styles
+        if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
+        env:
+          CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          docker compose run --rm -e WP_ENVIRONMENT_TYPE=local -e JWSNJ_PARTS_QA_DISPOSABLE=1 cli eval-file /project/qa/seed-native-text-list-support-qa.php
+          support_id="$(docker compose run --rm cli option get jwsnj_native_text_list_support_qa_page_id)"
+          [[ "$support_id" =~ ^[0-9]+$ ]]
+          cd ../..
+          node projects/jwsnj/qa/native-text-list-support-browser-qa.mjs "${WP_URL}/?page_id=${support_id}" paragraph
       # Independent coverage must report even when a previous browser check
       # failed. Keep the job failed; do not use continue-on-error.
       - name: In-page links in disposable WordPress
