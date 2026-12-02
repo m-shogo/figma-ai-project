@@ -55,6 +55,7 @@ on:
       - 'projects/jwsnj/theme/css/blocks/wp-block-heading-style.css'
       - 'projects/jwsnj/qa/seed-native-text-list-support-qa.php'
       - 'projects/jwsnj/qa/native-text-list-support-browser-qa.mjs'
+      - 'projects/jwsnj/qa/native-text-list-support-editor-qa.mjs'
       - 'projects/jwsnj/theme/css/blocks/wp-block-text-style.css'
       - 'projects/jwsnj/theme/css/blocks/wp-block-list-style.css'
       - 'projects/jwsnj/theme/css/blocks/wp-block-buttonLink-style.css'
@@ -226,6 +227,7 @@ jobs:
       # Native support regression is independent of navigation and TOP.
       # Preserve the failed job status; do not suppress earlier failures.
       - name: Actual native list authored color
+        id: native_support_list
         if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
         env:
           CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
@@ -237,6 +239,21 @@ jobs:
           [[ "$support_id" =~ ^[0-9]+$ ]]
           cd ../..
           node projects/jwsnj/qa/native-text-list-support-browser-qa.mjs "${WP_URL}/?page_id=${support_id}" list
+      - name: Actual native support editor save/reopen
+        if: ${{ !cancelled() && steps.native_support_list.outcome == 'success' }}
+        env:
+          CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+          JWSNJ_PARTS_QA_DISPOSABLE: '1'
+          QA_WP_ADMIN_USER: fixture-admin
+          QA_WP_ADMIN_PASSWORD: fixture-admin-change-me
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          support_id="$(docker compose run --rm cli option get jwsnj_native_text_list_support_qa_page_id)"
+          [[ "$support_id" =~ ^[0-9]+$ ]]
+          [[ "$(docker compose run --rm cli post meta get "$support_id" _jwsnj_native_text_list_support_qa)" == "1" ]]
+          cd ../..
+          node projects/jwsnj/qa/native-text-list-support-editor-qa.mjs "${WP_URL}/?page_id=${support_id}"
       # TOP changes Reading assignments only after the other disposable tests.
       - name: Actual static TOP News and shared post rows
         if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
