@@ -47,6 +47,9 @@ on:
       - 'projects/jwsnj/qa/fixtures/parts-catalog-text-boxes.html'
       - 'projects/jwsnj/qa/seed-parts-text-boxes-qa.php'
       - 'projects/jwsnj/qa/parts-text-boxes-browser-qa.mjs'
+      - 'projects/jwsnj/qa/seed-native-text-list-support-qa.php'
+      - 'projects/jwsnj/qa/native-text-list-support-browser-qa.mjs'
+      - 'projects/jwsnj/qa/native-text-list-support-editor-qa.mjs'
       - 'projects/jwsnj/theme/css/blocks/wp-block-columns-style.css'
       - 'projects/jwsnj/theme/css/blocks/wp-block-group-style.css'
       - 'projects/jwsnj/theme/css/blocks/wp-block-hidden-style.css'
@@ -78,7 +81,8 @@ env:
 jobs:
   wp-form:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Browser OS dependencies alone exhausted the previous 20-minute budget.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -149,6 +153,7 @@ jobs:
           cd ../..
           node projects/jwsnj/qa/parts-text-boxes-browser-qa.mjs "${WP_URL}/?page_id=${boxes_id}"
       - name: Actual fiscal archive query and pagination
+        if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
         run: |
           cd runtime/wordpress
           source scripts/runtime-env.sh
@@ -221,6 +226,36 @@ jobs:
           [[ "$parts_id" =~ ^[0-9]+$ ]]
           cd ../..
           node projects/jwsnj/qa/native-parts-editor-qa.mjs "${WP_URL}/?page_id=${parts_id}"
+      # Native support regression is independent of navigation and TOP.
+      # Preserve the failed job status; do not suppress earlier failures.
+      - name: Actual native paragraph and list authored styles (combined)
+        id: native_support_list
+        if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
+        env:
+          CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          docker compose run --rm -e WP_ENVIRONMENT_TYPE=local -e JWSNJ_PARTS_QA_DISPOSABLE=1 cli eval-file /project/qa/seed-native-text-list-support-qa.php
+          support_id="$(docker compose run --rm cli option get jwsnj_native_text_list_support_qa_page_id)"
+          [[ "$support_id" =~ ^[0-9]+$ ]]
+          cd ../..
+          node projects/jwsnj/qa/native-text-list-support-browser-qa.mjs "${WP_URL}/?page_id=${support_id}" combined
+      - name: Actual native support editor save/reopen
+        if: ${{ !cancelled() && steps.native_support_list.outcome == 'success' }}
+        env:
+          CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+          JWSNJ_PARTS_QA_DISPOSABLE: '1'
+          QA_WP_ADMIN_USER: fixture-admin
+          QA_WP_ADMIN_PASSWORD: fixture-admin-change-me
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          support_id="$(docker compose run --rm cli option get jwsnj_native_text_list_support_qa_page_id)"
+          [[ "$support_id" =~ ^[0-9]+$ ]]
+          [[ "$(docker compose run --rm cli post meta get "$support_id" _jwsnj_native_text_list_support_qa)" == "1" ]]
+          cd ../..
+          node projects/jwsnj/qa/native-text-list-support-editor-qa.mjs "${WP_URL}/?page_id=${support_id}"
       # TOP changes Reading assignments only after the other disposable tests.
       - name: Actual static TOP News and shared post rows
         if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
