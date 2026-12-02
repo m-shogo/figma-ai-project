@@ -9,6 +9,9 @@
     }
     $title = trim((string) get_sub_field('title'));
     $text = trim((string) get_sub_field('text'));
+    // trim() does not remove all Unicode whitespace (e.g. full-width spaces).
+    $title = preg_match('/\A[\s\p{Z}]+\z/u', $title) === 1 ? '' : $title;
+    $text = preg_match('/\A[\s\p{Z}]+\z/u', $text) === 1 ? '' : $text;
     $url = esc_url((string) get_sub_field('url'));
     $target = get_sub_field('target');
     $has_text = $title !== '' || $text !== '';
