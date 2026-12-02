@@ -15,9 +15,9 @@ function get_sub_field($key) { global $rows, $i; return $rows[$i][$key] ?? ''; }
 function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function esc_url($s) { return preg_match('/^javascript:/i', $s) ? '' : esc_html($s); }
 function wp_kses_post($s) { return strip_tags($s, '<img>'); }
-function get_post_meta($id, $key, $single) { return $id === 101 ? 'QA image' : ''; }
+function get_post_meta($id, $key, $single) { return $id === 101 ? 'QA image' : ($id === 102 ? "\u{3000}\u{00a0}" : ''); }
 function wp_get_attachment_image($id, $size, $icon, $attrs) {
-  return $id === 101 ? '<img src="/fixture.webp" alt="' . esc_html($attrs['alt']) . '">' : '';
+  return in_array($id, [101, 102], true) ? '<img src="/fixture.webp" alt="' . esc_html($attrs['alt']) . '">' : '';
 }
 function get_template_part($path, $name, $args) { global $theme; include $theme . $path . '.php'; }
 include $theme . 'acf/blocks/navigationLarge.php';
@@ -44,4 +44,24 @@ test('blank rows do not change surrounding valid card output or native link sema
   assert.match(mixed, /<a class="module_navigationCard">/);
   assert.match(mixed, /&lt;初等部&gt;/);
   assert.doesNotMatch(mixed, /javascript:|#qa-unused|href=""/);
+});
+
+test('Unicode whitespace-only labels do not create empty cards or alter valid siblings', () => {
+  const blanks = ['\u3000', '\u00a0', '\u2003', ' \n\u3000\u00a0'].map(value => ({
+    title: value, text: value, url: '#qa-unused'
+  }));
+  assert.equal(render(blanks), '');
+  const valid = [{ title: '0', text: '前　後', url: '#qa-zero' },
+    { title: '学校案内', text: '長い文字列'.repeat(40), url: '#qa-normal' }];
+  const compact = value => value.replace(/>\s+</g, '><');
+  assert.equal(compact(render([blanks[0], valid[0], blanks[1], valid[1]])), compact(render(valid)));
+  assert.equal(compact(render([{ title: '\u3000', text: '0', url: '#qa-zero' }])),
+    compact(render([{ title: '', text: '0', url: '#qa-zero' }])));
+});
+
+test('image-only large card with whitespace-only alt stays noninteractive', () => {
+  const output = render([{ image: 102, title: '\u3000', text: '\u00a0', url: '#qa-unused' }]);
+  assert.match(output, /<img[^>]+alt=""/);
+  assert.doesNotMatch(output, /href=|<h2|module_navigationCard_text/);
+  assert.match(render([{ image: 101, url: '#qa-image' }]), /href="#qa-image"/);
 });
