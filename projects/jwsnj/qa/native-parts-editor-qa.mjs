@@ -249,114 +249,114 @@ try {
   // the outer browser viewport. Tablet/mobile can create a new iframe.
   // Reacquire the canvas each time and measure in its own document.
   const probeDevicePreview = async (variant, desktopIframe) => {
-  const previewBaseline = await inspect();
-  const previewEvidence = [];
-  const previewFailures = [];
-  const previewModes = ['Desktop', 'Tablet', 'Mobile', 'Desktop'];
-  await page.setViewportSize({ width: 1380, height: 900 });
-  try {
-    for (const [index, device] of previewModes.entries()) {
-      try {
-        const previous = await page.evaluate(() => {
-          const iframe = document.querySelector('iframe[name="editor-canvas"]');
-          return { device: wp.data.select('core/editor').getDeviceType(),
-            width: iframe?.contentWindow?.innerWidth ?? window.innerWidth };
-        });
-        await page.evaluate(device => {
-          wp.data.dispatch('core/editor').setDeviceType(device);
-        }, device);
-        await page.waitForFunction(({ device, previous }) => {
-          if (wp.data.select('core/editor').getDeviceType() !== device) return false;
-          const iframe = document.querySelector('iframe[name="editor-canvas"]');
-          if (device !== 'Desktop' && !iframe) return false;
-          const doc = iframe ? iframe.contentDocument : document;
-          const win = doc?.defaultView;
-          if (!win || doc.readyState !== 'complete' ||
-            !doc.querySelector('.editor-styles-wrapper h2.wp-block-heading')) return false;
-          return previous.device === device || win.innerWidth !== previous.width;
-        }, { device, previous }, { timeout: 15000 });
-        const canvas = await frame.count()
-          ? page.frameLocator('iframe[name="editor-canvas"]').locator('.editor-styles-wrapper').first()
-          : page.locator('.editor-styles-wrapper').first();
-        await canvas.waitFor({ state: 'visible' });
-        await canvas.evaluate(async el => {
-          const doc = el.ownerDocument;
-          await doc.fonts.ready;
-          const win = doc.defaultView;
-          // Wait for the native preview's width animation to settle, without
-          // waiting for the very stylesheet values this test must diagnose.
-          let stable = 0;
-          let last = win.innerWidth;
-          const deadline = win.performance.now() + 3000;
-          while (stable < 5 && win.performance.now() < deadline) {
-            await new Promise(resolve => win.requestAnimationFrame(resolve));
-            const width = win.innerWidth;
-            stable = width === last ? stable + 1 : 0;
-            last = width;
-          }
-          if (stable < 5) throw new Error('device preview width did not settle');
-        });
-        const measured = await collectHeadings(canvas);
-        const frameState = await canvas.evaluate(el => ({
-          iframe: el.ownerDocument.defaultView !== el.ownerDocument.defaultView.top,
-          ancestry: [el, el.parentElement, el.ownerDocument.documentElement].map(node => ({
-            tag: node?.tagName, classes: node?.className
-          })),
-          palette: {
-            theme: el.ownerDocument.defaultView.getComputedStyle(el).getPropertyValue('--editor-palette-gray').trim(),
-            core: el.ownerDocument.defaultView.getComputedStyle(el).getPropertyValue('--wp--preset--color--gray').trim()
-          },
-          button: [...el.querySelectorAll('.wp-block-button__link')].map(node => {
-            const win = el.ownerDocument.defaultView;
-            const s = win.getComputedStyle(node);
-            const icon = win.getComputedStyle(node, '::after');
-            return { text: node.textContent.trim(), font: s.fontFamily, color: s.color,
-              fontSize: s.fontSize, width: node.getBoundingClientRect().width,
-              overflow: node.scrollWidth - node.clientWidth, icon: icon.content };
-          })
-        }));
-        const fonts = await collectFonts(canvas);
-        const evidence = { variant, device, index, measured, frameState, fonts };
-        previewEvidence.push({ variant, device, viewport: measured.viewport, iframe: frameState.iframe });
-        console.log(JSON.stringify({ nativeEditorDevicePreview: 'MEASURED', ...evidence }));
-        await canvas.locator('h2').filter({ hasText: '大見出しとテキストの検証' }).scrollIntoViewIfNeeded();
-        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-heading.png' });
-        await canvas.locator('.wp-block-button__link').last().scrollIntoViewIfNeeded();
-        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-button.png' });
-        assert.equal(frameState.iframe, device === 'Desktop' ? desktopIframe : true, 'preview must exercise the expected document boundary');
-        assert.deepEqual(frameState.palette, { theme: '#f8f8f8', core: '#f8f8f8' });
-        assert.ok(measured.headings.every(h => !h.missing && h.width > 0));
-        const sizes = measured.desktopMedia ? ['30px', '24px', '18px'] : ['24px', '22px', '18px'];
-        assert.deepEqual(measured.headings.map(h => h.fontSize), sizes);
-        assert.ok(measured.headings.every(h => h.fontWeight === '500' &&
-          h.fontFamily.includes('Zen Kaku Gothic New') && Object.values(h.variables).every(Boolean)));
-        assert.equal(measured.headings[0].borderBottom, '3px');
-        assert.equal(measured.headings[1].background, 'rgb(107, 210, 206)');
-        assert.match(measured.headings[2].backgroundImage, /ico_blossom\.svg/);
-        assert.equal(measured.headings[2].paddingLeft, '26px');
-        assert.ok(measured.headings.every(h => Math.abs(h.width - measured.headings[0].width) <= 1 &&
-          Math.abs(h.left - measured.headings[0].left) <= 1), 'heading alignment changed in device preview');
-        assert.equal(frameState.button.length, 2);
-        assert.ok(frameState.button.every(button => button.width > 0 && button.overflow <= 1 &&
-          button.fontSize === '16px' && button.font.includes('Zen Kaku Gothic New')));
-        assert.equal(frameState.button[0].icon, '"\uf061"');
-        assert.equal(frameState.button[1].icon, '"\uf1c1"');
-        assertFontAssets(fonts);
-        console.log(JSON.stringify({ nativeEditorDevicePreview: 'PASS', variant, device, viewport: measured.viewport }));
-      } catch (error) {
-        previewFailures.push({ variant, device, index, message: String(error) });
-        console.log(JSON.stringify({ nativeEditorDevicePreview: 'FAIL', variant, device, index, message: String(error) }));
-        await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-failure.png' });
+    const previewBaseline = await inspect();
+    const previewEvidence = [];
+    const previewFailures = [];
+    const previewModes = ['Desktop', 'Tablet', 'Mobile', 'Desktop'];
+    await page.setViewportSize({ width: 1380, height: 900 });
+    try {
+      for (const [index, device] of previewModes.entries()) {
+        try {
+          const previous = await page.evaluate(() => {
+            const iframe = document.querySelector('iframe[name="editor-canvas"]');
+            return { device: wp.data.select('core/editor').getDeviceType(),
+              width: iframe?.contentWindow?.innerWidth ?? window.innerWidth };
+          });
+          await page.evaluate(device => {
+            wp.data.dispatch('core/editor').setDeviceType(device);
+          }, device);
+          await page.waitForFunction(({ device, previous }) => {
+            if (wp.data.select('core/editor').getDeviceType() !== device) return false;
+            const iframe = document.querySelector('iframe[name="editor-canvas"]');
+            if (device !== 'Desktop' && !iframe) return false;
+            const doc = iframe ? iframe.contentDocument : document;
+            const win = doc?.defaultView;
+            if (!win || doc.readyState !== 'complete' ||
+              !doc.querySelector('.editor-styles-wrapper h2.wp-block-heading')) return false;
+            return previous.device === device || win.innerWidth !== previous.width;
+          }, { device, previous }, { timeout: 15000 });
+          const canvas = await frame.count()
+            ? page.frameLocator('iframe[name="editor-canvas"]').locator('.editor-styles-wrapper').first()
+            : page.locator('.editor-styles-wrapper').first();
+          await canvas.waitFor({ state: 'visible' });
+          await canvas.evaluate(async el => {
+            const doc = el.ownerDocument;
+            await doc.fonts.ready;
+            const win = doc.defaultView;
+            // Wait for the native preview's width animation to settle, without
+            // waiting for the very stylesheet values this test must diagnose.
+            let stable = 0;
+            let last = win.innerWidth;
+            const deadline = win.performance.now() + 3000;
+            while (stable < 5 && win.performance.now() < deadline) {
+              await new Promise(resolve => win.requestAnimationFrame(resolve));
+              const width = win.innerWidth;
+              stable = width === last ? stable + 1 : 0;
+              last = width;
+            }
+            if (stable < 5) throw new Error('device preview width did not settle');
+          });
+          const measured = await collectHeadings(canvas);
+          const frameState = await canvas.evaluate(el => ({
+            iframe: el.ownerDocument.defaultView !== el.ownerDocument.defaultView.top,
+            ancestry: [el, el.parentElement, el.ownerDocument.documentElement].map(node => ({
+              tag: node?.tagName, classes: node?.className
+            })),
+            palette: {
+              theme: el.ownerDocument.defaultView.getComputedStyle(el).getPropertyValue('--editor-palette-gray').trim(),
+              core: el.ownerDocument.defaultView.getComputedStyle(el).getPropertyValue('--wp--preset--color--gray').trim()
+            },
+            button: [...el.querySelectorAll('.wp-block-button__link')].map(node => {
+              const win = el.ownerDocument.defaultView;
+              const s = win.getComputedStyle(node);
+              const icon = win.getComputedStyle(node, '::after');
+              return { text: node.textContent.trim(), font: s.fontFamily, color: s.color,
+                fontSize: s.fontSize, width: node.getBoundingClientRect().width,
+                overflow: node.scrollWidth - node.clientWidth, icon: icon.content };
+            })
+          }));
+          const fonts = await collectFonts(canvas);
+          const evidence = { variant, device, index, measured, frameState, fonts };
+          previewEvidence.push({ variant, device, viewport: measured.viewport, iframe: frameState.iframe });
+          console.log(JSON.stringify({ nativeEditorDevicePreview: 'MEASURED', ...evidence }));
+          await canvas.locator('h2').filter({ hasText: '大見出しとテキストの検証' }).scrollIntoViewIfNeeded();
+          await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-heading.png' });
+          await canvas.locator('.wp-block-button__link').last().scrollIntoViewIfNeeded();
+          await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-button.png' });
+          assert.equal(frameState.iframe, device === 'Desktop' ? desktopIframe : true, 'preview must exercise the expected document boundary');
+          assert.deepEqual(frameState.palette, { theme: '#f8f8f8', core: '#f8f8f8' });
+          assert.ok(measured.headings.every(h => !h.missing && h.width > 0));
+          const sizes = measured.desktopMedia ? ['30px', '24px', '18px'] : ['24px', '22px', '18px'];
+          assert.deepEqual(measured.headings.map(h => h.fontSize), sizes);
+          assert.ok(measured.headings.every(h => h.fontWeight === '500' &&
+            h.fontFamily.includes('Zen Kaku Gothic New') && Object.values(h.variables).every(Boolean)));
+          assert.equal(measured.headings[0].borderBottom, '3px');
+          assert.equal(measured.headings[1].background, 'rgb(107, 210, 206)');
+          assert.match(measured.headings[2].backgroundImage, /ico_blossom\.svg/);
+          assert.equal(measured.headings[2].paddingLeft, '26px');
+          assert.ok(measured.headings.every(h => Math.abs(h.width - measured.headings[0].width) <= 1 &&
+            Math.abs(h.left - measured.headings[0].left) <= 1), 'heading alignment changed in device preview');
+          assert.equal(frameState.button.length, 2);
+          assert.ok(frameState.button.every(button => button.width > 0 && button.overflow <= 1 &&
+            button.fontSize === '16px' && button.font.includes('Zen Kaku Gothic New')));
+          assert.equal(frameState.button[0].icon, '"\uf061"');
+          assert.equal(frameState.button[1].icon, '"\uf1c1"');
+          assertFontAssets(fonts);
+          console.log(JSON.stringify({ nativeEditorDevicePreview: 'PASS', variant, device, viewport: measured.viewport }));
+        } catch (error) {
+          previewFailures.push({ variant, device, index, message: String(error) });
+          console.log(JSON.stringify({ nativeEditorDevicePreview: 'FAIL', variant, device, index, message: String(error) }));
+          await page.screenshot({ path: 'form-qa-results/native-editor-device-' + variant + '-' + index + '-' + device + '-failure.png' });
+        }
       }
+    } finally {
+      await page.evaluate(() => { wp.data.dispatch('core/editor').setDeviceType('Desktop'); });
+      await page.waitForFunction(() => wp.data.select('core/editor').getDeviceType() === 'Desktop');
     }
-  } finally {
-    await page.evaluate(() => { wp.data.dispatch('core/editor').setDeviceType('Desktop'); });
-    await page.waitForFunction(() => wp.data.select('core/editor').getDeviceType() === 'Desktop');
-  }
-  assert.deepEqual((await inspect()).content, previewBaseline.content, 'device changes must not alter saved block markup');
-  assert.deepEqual((await inspect()).invalid, previewBaseline.invalid, 'device changes must not invalidate blocks');
-  console.log(JSON.stringify({ nativeEditorDevicePreviewSummary: previewEvidence, variant, failures: previewFailures }));
-  return { previewFailures, previewEvidence };
+    assert.deepEqual((await inspect()).content, previewBaseline.content, 'device changes must not alter saved block markup');
+    assert.deepEqual((await inspect()).invalid, previewBaseline.invalid, 'device changes must not invalidate blocks');
+    console.log(JSON.stringify({ nativeEditorDevicePreviewSummary: previewEvidence, variant, failures: previewFailures }));
+    return { previewFailures, previewEvidence };
   };
   const nativePreview = await probeDevicePreview('native', true);
   const editorEvidence = [];
@@ -1052,12 +1052,12 @@ try {
   }
   // Do not prevent the existing independent editor fixtures from running.
   for (const { previewFailures, previewEvidence } of [nativePreview, legacyPreview]) {
-  assert.deepEqual(previewFailures, [], 'actual WordPress device preview must retain theme styling');
-  assert.equal(previewEvidence.length, 4);
-  assert.ok(previewEvidence[0].viewport > previewEvidence[1].viewport &&
-    previewEvidence[1].viewport > previewEvidence[2].viewport &&
-    Math.abs(previewEvidence[0].viewport - previewEvidence[3].viewport) <= 1,
-  'desktop/tablet/mobile/desktop must exercise distinct canvas widths and restore the original width');
+    assert.deepEqual(previewFailures, [], 'actual WordPress device preview must retain theme styling');
+    assert.equal(previewEvidence.length, 4);
+    assert.ok(previewEvidence[0].viewport > previewEvidence[1].viewport &&
+      previewEvidence[1].viewport > previewEvidence[2].viewport &&
+      Math.abs(previewEvidence[0].viewport - previewEvidence[3].viewport) <= 1,
+    'desktop/tablet/mobile/desktop must exercise distinct canvas widths and restore the original width');
   }
 } finally {
   const activePage = browser.contexts()[0]?.pages()[0];
