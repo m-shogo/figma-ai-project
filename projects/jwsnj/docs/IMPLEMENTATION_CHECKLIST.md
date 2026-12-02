@@ -104,6 +104,8 @@ ChatGPT/Cursor共用の着手・受入チェック。既存の共通 W1–W10、
 | P13 | 共通slider: Figma画像幅/ratio/radius/captionは確認対象。操作/CMS未承認を勝手に作らない、確定後は既存Swiper。 |
 | P14 | Gutenberg editor canvasとfrontの差、既存native/ACFブロック保存再編集。core/tabs版gate、無断更新なし。 |
 
+- 2026-12-02 P07/C17: 既存ScrollHint初期化が例外を投げるfault injectionで後続表の初期化が停止することをGit正本JSで再現。optional enhancementの失敗を表単位に隔離、partial vendor hintはlistener参照を壊さずhidden/aria-hidden、CSS inline復元、ネイティブスクロールと既存Tab/aria維持、再試行なし。正常な後続表は既存ヒントを表示。旧/新の隔離JS doublesで例外・後続表・resize復帰を確認。正式Figma session bf901fc9-908f-4fbf-89a1-01cf09aca604 PC357:970/SP445:3237 context/画像確認。実WPでの発生は未確認、CSS・素材・ACF定義・vendorコード不変。既存Static/WP CIと実画像は未確認。次READY: 最新CIの結果確認、#885の実デバイス切替結果を優先。
+
 - 2026-12-02 P09/C17: ページ内リンクの全角・NBSP・EM spaceのみのラベルがPHP trimを通過し、空リンクと誤った列数を生成することを実PHP＋ACF/WP doublesで再現。Unicode空白のみを除外し、非空文字の全角空白・改行・0・既存fragment・escapingを保持。旧2/2失敗、新2/2成功、PHP lint PASS。元blob08fc5da、新06ad61b、test79cb980はローカル実行とGit一致。正式Figma session a33f5e41-e848-4ab2-a08a-08d63dc54e5c PC357:1022/SP442:2948 context/画像照合。CSS/JS/ACF schema/ownerは変更なし。実ACF Pro/PC/SP/keyboardは#523/CUR-08残検証。#885デバイス切替QAとは別作業、次READYは各最新CIと実ログ。
 
 - 2026-12-02 C17/P11: #882 merge e3e2fa0、最新head93278e1のStatic 46785977716/job143135889528 parts114/114、Guard 46785977762/job143135889646 2 commits/0 failed、Audit 46785977789 PASS。空一覧を初回有効行まで出力しない。処理と整形を別commitにする。PC384:817/SP442:3079新session571fecc4-e57c-4277-bcde-1d82ee94f383 context/画像確認。P12兄弟の同一空一覧を旧PHPで再現（新テスト旧1/2失敗、新2/2成功、PHP lint成功）。Small専用Figma未確定のため表示CSS/画像/文言/リンク判定/ACF定義/TOP変更なし。実ACF Proと実機はCUR-04/08・#523の残QA。Small最新CIと差分確認が次READY。#881は末尾追記のみのためP11/P12付近の独立追記、他の記録を保持。
