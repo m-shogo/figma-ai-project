@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {describe,report} from '../modern/chrome/presentation.mjs';
+import {describe,report,todo} from '../modern/chrome/presentation.mjs';
 test('existing OWNER_UNCONFIRMED state explains that no message was sent',()=>{
  const data={config:{exclusiveOwnerConfirmed:false,prompt:'慎重に進んで'},state:{enabled:false,reason:'OWNER_UNCONFIRMED',sent:0,pending:null}};
  assert.equal(describe(data).title,'送信していません');
@@ -46,7 +46,7 @@ test('posted reconciliation explains that the time is the re-check time and fail
  assert.equal(miss.code,'POSTED_NOT_FOUND');assert.equal(miss.tone,'warning');assert.match(miss.help,/再送せず/);
 });
 test('いま必要なこと lists only what a person must do, with the fix, and stays empty during automatic checks',async()=>{
- const {todo}=await import('../modern/chrome/presentation.mjs');
+
  assert.deepEqual(todo({state:{enabled:true,pending:'p',reason:'RESULT_UNKNOWN_AUTO'},config:{url:'u'}}),[],'no human action while the extension re-checks');
  const auth=todo({state:{enabled:false,reason:'AUTH_REQUIRED'},lastResult:{event:'STOPPED',reason:'AUTH_REQUIRED'},config:{url:'u'}});
  assert.equal(auth[0].level,'required');assert.match(auth[0].how,/ログイン/);
@@ -62,7 +62,7 @@ test('いま必要なこと lists only what a person must do, with the fix, and 
  assert.equal(updated[0].level,'advice');assert.equal(updated[0].action,'tab:send');
 });
 test('the shared diagnosis starts with what to do and says which permission, tab or field is the problem',async()=>{
- const {todo}=await import('../modern/chrome/presentation.mjs');
+
  const base={config:{url:'https://chatgpt.com/c/x',prompt:'p',intervalMinutes:10},state:{enabled:true},uiBuild:'1',workerBuild:'1'};
  const noPerm={...base,extra:{perms:{chatgpt:false,slack:false,github:false},draft:{ok:true}}};
  assert.match(todo(noPerm)[0].title,/chatgpt\.com の権限/);assert.match(report(noPerm),/chatgpt\.com 未許可/);
@@ -77,4 +77,11 @@ test('the shared diagnosis starts with what to do and says which permission, tab
  const fail={...base,lastFailure:{reason:'TRANSIENT_PAGE_ERROR',phase:'PREFLIGHT',alertText:'Message delivery timed out',tabHidden:true,at:0}};
  assert.match(report(fail),/画面に出ていた表示: 「Message delivery timed out」/);assert.match(report(fail),/そのときタブは: 裏側/);
  assert.doesNotMatch(report({...base,hasSlackToken:true}),/xox/);
+});
+test('a running project chat without auto-rollover gets a warning before it fills up',()=>{
+ const url='https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-x/c/11111111-1111-4111-8111-111111111111';
+ const off=todo({state:{enabled:true},config:{url,rollover:{auto:false}}});
+ assert.ok(off.some(i=>i.title.includes('自動引継ぎがオフ')));
+ const on=todo({state:{enabled:true},config:{url,rollover:{auto:true}}});
+ assert.ok(!on.some(i=>i.title.includes('自動引継ぎがオフ')));
 });

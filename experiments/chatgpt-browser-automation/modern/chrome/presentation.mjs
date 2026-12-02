@@ -190,6 +190,8 @@ export function todo(data={}){
  if(!s.enabled&&!s.pending&&['INSTALLED_OR_UPDATED','PRE_SEND_STOP','HUMAN_CONFIRMED_NOT_POSTED','HUMAN_CONFIRMED_POSTED','ROLLOVER_COMPLETE','ROLLOVER_ABANDONED'].includes(code)&&c.url)
   add('advice','定期送信は止まっています','続ける場合は「送信」タブで「保存して定期送信を開始」を押してください。','tab:send');
  if(data.draftBackup&&Date.now()-data.draftBackup.at<24*3600000)add('advice','拡張が消した下書きがあります',`${time(data.draftBackup.at)}に入力欄の文字（${data.draftBackup.text.length}文字）を消して送りました。必要ならコピーして戻せます。`,'copy-draft');
+ // Human 2026-12-02: a full chat must not stop the run. Warn before it happens.
+ if(s.enabled&&c.url&&/\/g\/g-p-[0-9a-f]{32}/.test(c.url)&&!c.rollover?.auto)add('advice','新チャット自動引継ぎがオフです','このままだと会話の長さの上限で定期送信が止まります。「引継ぎ」タブで「自動で引き継ぐ」をオンにして保存してください。','tab:rollover');
  // A long streak of the same skip is not "nothing to do" (0.20.0).
  if(s.enabled&&rec.streak&&rec.streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
  return items;
