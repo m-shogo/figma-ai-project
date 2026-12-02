@@ -37,3 +37,22 @@ test('small navigation preserves valid cards, long text, disabled links and esca
   assert.match(mixed, /&lt;初等部&gt;/);
   assert.doesNotMatch(mixed, /javascript:|#qa-unused|href=""/);
 });
+
+test('small navigation keeps zero labels and suppresses whitespace-only sibling elements', () => {
+  const titleOnly = render([{ title: '0', text: ' \n ', url: '#qa-zero' }]);
+  assert.match(titleOnly, /href="#qa-zero"/);
+  assert.match(titleOnly, /<h2 class="title">0<\/h2>/);
+  assert.doesNotMatch(titleOnly, /class="text"/);
+  const bodyOnly = render([{ title: ' \t ', text: '0', url: '#qa-zero' }]);
+  assert.match(bodyOnly, /href="#qa-zero"/);
+  assert.match(bodyOnly, /<div class="text">0<\/div>/);
+  assert.doesNotMatch(bodyOnly, /class="title"/);
+  const unlinked = render([{ title: '0', text: '0' }]);
+  assert.match(unlinked, /class="is-disabled"/);
+  assert.match(unlinked, /<h2 class="title">0<\/h2>/);
+  assert.match(unlinked, /<div class="text">0<\/div>/);
+  assert.doesNotMatch(unlinked, /href=/);
+  const multiline = render([{ title: '  A\nB  ', text: '  C\nD  ' }]);
+  assert.match(multiline, /<h2 class="title">A<br\s*\/?>\nB<\/h2>/);
+  assert.match(multiline, /<div class="text">C<br\s*\/?>\nD<\/div>/);
+});
