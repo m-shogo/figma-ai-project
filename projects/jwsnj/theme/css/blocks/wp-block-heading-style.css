@@ -46,7 +46,7 @@
       margin-bottom: calc(40 * var(--to-rem-func));
     }
     /* The heading's bottom margin owns the Figma heading-to-body gap. */
-    & + p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
+    & + p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center, .has-background, .has-text-color, .has-small-font-size, .has-medium-font-size, .has-large-font-size, .has-x-large-font-size) {
       margin-top: 0;
     }
     & + :is(h1, h2, h3, h4, h5, h6):is(:not([class]), .wp-block-heading) {
@@ -77,7 +77,7 @@
       margin-bottom: calc(30 * var(--to-rem-func));
     }
     /* The heading's bottom margin owns the Figma heading-to-body gap. */
-    & + p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
+    & + p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center, .has-background, .has-text-color, .has-small-font-size, .has-medium-font-size, .has-large-font-size, .has-x-large-font-size) {
       margin-top: 0;
     }
     & + :is(h1, h2, h3, h4, h5, h6):is(:not([class]), .wp-block-heading) {
@@ -102,7 +102,7 @@
     word-break: normal;
     line-break: strict;
     /* The heading's bottom margin owns the Figma heading-to-body gap. */
-    & + p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
+    & + p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center, .has-background, .has-text-color, .has-small-font-size, .has-medium-font-size, .has-large-font-size, .has-x-large-font-size) {
       margin-top: 0;
     }
     & + :is(h1, h2, h3, h4, h5, h6):is(:not([class]), .wp-block-heading) {

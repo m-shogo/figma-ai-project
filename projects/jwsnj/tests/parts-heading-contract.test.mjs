@@ -235,3 +235,16 @@ test('Figma heading-to-paragraph spacing has a single owner in normal and non-co
     assert.match(heading, /& \+ p:is\([^\n]+\) \{\s*margin-top: 0;/);
   }
 });
+
+test('heading spacing includes native styled paragraphs without broadening to custom components', () => {
+  const supported = ['has-background', 'has-text-color', 'has-small-font-size', 'has-medium-font-size', 'has-large-font-size', 'has-x-large-font-size'];
+  for (const heading of [h2, h3, h4]) {
+    const owner = heading.match(/& \+ p:is\(([^\n]+)\) \{\s*margin-top: 0;\s*\}/);
+    assert.ok(owner, 'Missing heading-to-paragraph spacing owner');
+    const selectors = owner[1].split(', ');
+    for (const name of supported) assert.ok(selectors.includes('.' + name), name);
+    assert.ok(selectors.includes(':not([class])'));
+    assert.ok(selectors.includes('.wp-block-paragraph'));
+    assert.doesNotMatch(owner[0], /!important/);
+  }
+});
