@@ -105,38 +105,38 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, rootSize * scale);
             const boxes = await listBoxes.evaluateAll(elements => {
               const measure = (box, origin) => {
-              const first = box.firstElementChild;
-              const wrapped = first?.matches('.wp-block-group__inner-container') ?? false;
-              const list = wrapped ? first.firstElementChild : first;
-              if (!list?.matches('ul.wp-block-list, ol.wp-block-list') || box.children.length !== 1 || (wrapped && first.children.length !== 1)) {
-                throw new Error('Unexpected box/list structure: ' + box.outerHTML.slice(0, 1800));
-              }
-              const style = getComputedStyle(box);
-              const ls = getComputedStyle(list);
-              const b = box.getBoundingClientRect();
-              const l = list.getBoundingClientRect();
-              const rows = [...list.children];
-              return {
-                type: ['unordered', 'ordered', 'annotation', 'authored'].find(type => box.classList.contains('qa-box-list-' + type)),
-                bordered: box.classList.contains('is-style-jwsnj-bordered-box'),
-                origin,
-                structure: wrapped ? 'wrapped' : 'direct',
-                wrapperClass: wrapped ? first.className : null,
-                validParent: list.parentElement === (wrapped ? first : box),
-                tag: list.tagName,
-                start: list.getAttribute('start'),
-                margin: parseFloat(ls.marginTop),
-                padding: parseFloat(style.paddingTop),
-                border: parseFloat(style.borderTopWidth),
-                edge: l.top - b.top,
-                marginBottom: parseFloat(ls.marginBottom),
-                root: parseFloat(getComputedStyle(document.documentElement).fontSize),
-                desktop: matchMedia('(min-width: 48rem)').matches,
-                authored: list.style.marginTop,
-                count: rows.length,
-                fits: l.left >= b.left - 1 && l.right <= b.right + 1 &&
-                  rows.every(row => row.scrollWidth <= row.clientWidth + 1)
-              };
+                const first = box.firstElementChild;
+                const wrapped = first?.matches('.wp-block-group__inner-container') ?? false;
+                const list = wrapped ? first.firstElementChild : first;
+                if (!list?.matches('ul.wp-block-list, ol.wp-block-list') || box.children.length !== 1 || (wrapped && first.children.length !== 1)) {
+                  throw new Error('Unexpected box/list structure: ' + box.outerHTML.slice(0, 1800));
+                }
+                const style = getComputedStyle(box);
+                const ls = getComputedStyle(list);
+                const b = box.getBoundingClientRect();
+                const l = list.getBoundingClientRect();
+                const rows = [...list.children];
+                return {
+                  type: ['unordered', 'ordered', 'annotation', 'authored'].find(type => box.classList.contains('qa-box-list-' + type)),
+                  bordered: box.classList.contains('is-style-jwsnj-bordered-box'),
+                  origin,
+                  structure: wrapped ? 'wrapped' : 'direct',
+                  wrapperClass: wrapped ? first.className : null,
+                  validParent: list.parentElement === (wrapped ? first : box),
+                  tag: list.tagName,
+                  start: list.getAttribute('start'),
+                  margin: parseFloat(ls.marginTop),
+                  padding: parseFloat(style.paddingTop),
+                  border: parseFloat(style.borderTopWidth),
+                  edge: l.top - b.top,
+                  marginBottom: parseFloat(ls.marginBottom),
+                  root: parseFloat(getComputedStyle(document.documentElement).fontSize),
+                  desktop: matchMedia('(min-width: 48rem)').matches,
+                  authored: list.style.marginTop,
+                  count: rows.length,
+                  fits: l.left >= b.left - 1 && l.right <= b.right + 1 &&
+                    rows.every(row => row.scrollWidth <= row.clientWidth + 1)
+                };
               };
               return elements.flatMap(box => {
                 const saved = measure(box, 'saved');
