@@ -1,5 +1,5 @@
 <?php if (have_rows('navigation-large')) : ?>
-  <ul class="module_navigation --large">
+  <?php $has_navigation_cards = false; ?>
     <?php while (have_rows('navigation-large')) : the_row(); ?>
       <?php
       $image = get_sub_field('image');
@@ -11,6 +11,10 @@
       $image_html = $image ? wp_get_attachment_image($image, 'full', false, ['alt' => $image_alt]) : '';
       if (!$image_html && trim($title) === '' && trim($text) === '') {
         continue;
+      }
+      if (!$has_navigation_cards) {
+        echo '<ul class="module_navigation --large">';
+        $has_navigation_cards = true;
       }
       ?>
       <li class="navigation">
@@ -27,5 +31,7 @@
         ]); ?>
       </li>
     <?php endwhile; ?>
-  </ul>
+  <?php if ($has_navigation_cards) : ?>
+    </ul>
+  <?php endif; ?>
 <?php endif; ?>
