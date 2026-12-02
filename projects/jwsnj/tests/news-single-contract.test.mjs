@@ -42,3 +42,26 @@ test('single return link occupies the first grid row without a phantom mobile ro
   assert.match(css,/\.back\s*\{[\s\S]*?@media \(calc\(768 \* \(1 \/ 16 \* 1rem\)\) <= width\)\s*\{\s*grid-column: 2;\s*grid-row: 1;\s*\}/);
   assert.match(css,/gap: calc\(40 \* var\(--to-rem-func\)\) calc\(16 \* var\(--to-rem-func\)\)/);
 });
+
+test('detail list return follows actual WordPress Reading settings without fabricating a destination', () => {
+  const part = read('template-parts/_news-single.php');
+  const cases = [
+    [['posts', 5, '/school/', 'publish'], 0, '/school/'],
+    [['posts', 0, '/', 'publish'], 0, '/'],
+    [['page', 5, '/news/?a=1&b=2', 'publish'], 5, '/news/?a=1&amp;b=2'],
+    [['page', 0, '/', 'publish'], 0, ''],
+    [['page', 1, '/', 'publish'], 0, ''],
+    [['page', 5, '/news/', 'draft'], 0, ''],
+    [['page', 5, 'javascript:alert(1)', 'publish'], 0, ''],
+    [['posts', 5, 'javascript:alert(1)', 'publish'], 0, '']
+  ];
+  const stub = '$fixture=json_decode($argv[1],true); function get_option($k){global $fixture;return ["show_on_front"=>$fixture[0],"page_for_posts"=>$fixture[1],"page_on_front"=>1][$k];} function home_url($p){global $fixture;return $fixture[2];} function get_post_type($id){return "page";} function get_post_status($id){global $fixture;return $fixture[3];} function get_permalink($id){global $fixture;return $fixture[2];} function esc_url($s){return str_starts_with($s,"javascript:")?"":htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function get_the_time($f){return "2026-12-02";} function get_the_modified_date($f){return "2026-12-02";} function the_time($f){echo "2026-12-02";} function the_title(){echo "Test";} function the_content(){echo "Body";} function post_password_required(){return false;} function get_template_part($p,$n=null,$a=[]){echo "<!--".$p." ".json_encode($a,JSON_UNESCAPED_SLASHES)."-->";} ?>';
+  for (const [fixture, id, url] of cases) {
+    const html = execFileSync('php', ['-r', stub + part, JSON.stringify(fixture)], {encoding:'utf8'});
+    const pager = JSON.parse(html.match(/<!--template-parts\/_news-single-pager (.*?)-->/)[1]);
+    const context = JSON.parse(html.match(/<!--template-parts\/_breadCrumb (.*?)-->/)[1]);
+    assert.equal(pager.posts_url, url, JSON.stringify(fixture));
+    assert.equal(context.posts_page_id, id);
+    assert.equal(context.posts_page_url, url);
+  }
+});
