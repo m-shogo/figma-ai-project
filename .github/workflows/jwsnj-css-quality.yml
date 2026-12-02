@@ -24,7 +24,9 @@ jobs:
     defaults:
       run:
         shell: bash
-    timeout-minutes: 20
+    # Run 46854407467 spent 17m installing pinned npm tools before probes.
+    # Keep every check mandatory, with a bounded setup-delay allowance.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

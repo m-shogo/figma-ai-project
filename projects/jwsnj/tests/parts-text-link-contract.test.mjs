@@ -62,7 +62,7 @@ test('inline PDF and attachment glyphs match PC/SP size and distinct colors', ()
 test('inline hover fades decoration color without changing geometry; focus is immediate', () => {
   assert.match(css, /transition:\s*color var\(--transition-duration\), text-decoration-color var\(--transition-duration\)/);
   assert.match(css, /&:focus-visible\s*\{\s*text-decoration-color:\s*currentColor;\s*transition:\s*none;/);
-  assert.match(css, /@media \(any-hover: hover\)\s*\{\s*&:hover\s*\{\s*text-decoration-color:\s*currentColor;/);
+  assert.match(css, /@media \(any-hover: hover\)\s*\{\s*&:hover:where\(\[href\]\)\s*\{\s*text-decoration-color:\s*currentColor;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none;/);
 });
 
@@ -71,4 +71,14 @@ test('query/fragment file icons use a resolved path marker and never a raw suffi
   assert.ok(css.includes("[data-jwsnj-file-icon='pdf']"));
   assert.ok(css.includes("[data-jwsnj-file-icon='file']"));
   assert.ok(css.includes(":where(:not([href*='?'], [href*='#']))"));
+});
+
+test('href-less inline anchors do not advertise hover or stale file-link icons', () => {
+  const external = css.split('\n').find(line => line.includes("&[target='_blank']:where(:not("));
+  assert.ok(external && external.trimEnd().endsWith(':where([href]),'));
+  for (const kind of ['pdf', 'file']) {
+    assert.ok(css.includes("&[data-jwsnj-file-icon='" + kind + "']:where([href]) {"));
+  }
+  assert.match(css, /&:hover:where\(\[href\]\)\s*\{/);
+  assert.doesNotMatch(css, /&:hover\s*\{/);
 });
