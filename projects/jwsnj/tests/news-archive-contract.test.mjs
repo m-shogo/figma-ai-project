@@ -342,3 +342,26 @@ test('archive breadcrumb omits parent categories whose filtered URL is unusable'
   assert.match(html,/aria-current="page">Current &amp; category</);
   assert.deepEqual([...html.matchAll(/itemprop="position" content="(\d+)"/g)].map(m=>Number(m[1])),[1,2,3,4]);
 });
+
+test('archive pager does not emit unusable filtered destinations', () => {
+  const part = read('template-parts/_pagination-news.php');
+  const stub = '$fixture=json_decode($argv[1],true); $wp_query=(object)["max_num_pages"=>12]; function get_query_var($k){return 6;} function get_pagenum_link($n){global $fixture;return $fixture[$n]??("/news/page/".$n."/?a=1&b=2");} function esc_url($s){$s=trim($s);return str_starts_with($s,"javascript:")?"":htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+  const cases = [
+    [{5:'javascript:alert(1)'}, [5], ['prev']],
+    [{7:'   '}, [7], ['next']],
+    [{4:'',8:'javascript:alert(1)'}, [4,8], []],
+    [{4:'',5:'',7:'',8:''}, [4,5,7,8], ['prev','next']]
+  ];
+  for (const [invalid, missing, disabled] of cases) {
+    const html = execFileSync('php',['-r',stub+part,JSON.stringify(invalid)],{encoding:'utf8'});
+    assert.doesNotMatch(html,/href=""/);
+    assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
+    assert.match(html,/aria-current="page">6</);
+    for (const n of missing) assert.doesNotMatch(html,new RegExp('aria-label="'+n+'ページ"'));
+    for (const direction of ['prev','next']) {
+      if (disabled.includes(direction)) assert.match(html,new RegExp('<span class="'+direction+'" aria-disabled="true"'));
+      else assert.match(html,new RegExp('<a class="'+direction+'" href="[^"]+\\?a=1&amp;b=2"'));
+    }
+    assert.equal((html.match(/<a class="page-numbers/g)||[]).length,4-missing.length);
+  }
+});
