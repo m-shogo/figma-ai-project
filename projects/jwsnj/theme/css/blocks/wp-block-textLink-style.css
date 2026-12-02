@@ -28,7 +28,7 @@
         outline-offset: calc(2 * var(--to-rem-func));
       }
       /* Figma PC 344:1029 / SP 442:2882: orange icon, distinct from coral text. */
-      &[target='_blank']:where(:not([href$='.pdf' i], [href$='.doc' i], [href$='.docx' i], [href$='.docm' i], [href$='.xls' i], [href$='.xlsx' i], [href$='.xlsm' i], [href$='.png' i], [href$='.jpg' i], [href$='.jpeg' i], [href$='.gif' i], [href$='.webp' i])):where(:not([href*='?'], [href*='#'])),
+      &[target='_blank']:where(:not([href$='.pdf' i], [href$='.doc' i], [href$='.docx' i], [href$='.docm' i], [href$='.xls' i], [href$='.xlsx' i], [href$='.xlsm' i], [href$='.png' i], [href$='.jpg' i], [href$='.jpeg' i], [href$='.gif' i], [href$='.webp' i])):where(:not([href*='?'], [href*='#'])):where([href]),
       &[target='_blank']:where([href*='?'], [href*='#']):where(:not([data-jwsnj-file-icon='pdf'], [data-jwsnj-file-icon='file'])) {
         &::after {
           content: '';
@@ -42,7 +42,7 @@
         }
       }
       &[href$='.pdf' i]:where(:not([href*='?'], [href*='#'])),
-      &[data-jwsnj-file-icon='pdf'] {
+      &[data-jwsnj-file-icon='pdf']:where([href]) {
         &::after {
           content: var(--icon-pdf);
           font-family: var(--font-awesome);
@@ -63,7 +63,7 @@
       &[href$='.jpeg' i]:where(:not([href*='?'], [href*='#'])),
       &[href$='.gif' i]:where(:not([href*='?'], [href*='#'])),
       &[href$='.webp' i]:where(:not([href*='?'], [href*='#'])),
-      &[data-jwsnj-file-icon='file'] {
+      &[data-jwsnj-file-icon='file']:where([href]) {
         &::after {
           content: var(--icon-file);
           font-family: var(--font-awesome);
@@ -76,7 +76,7 @@
 
       /* hover */
       @media (any-hover: hover) {
-        &:hover {
+        &:hover:where([href]) {
           text-decoration-color: currentColor;
         }
       }
