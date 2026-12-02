@@ -5,9 +5,13 @@
     $image = get_sub_field('image');
     $title = (string) get_sub_field('title');
     $text = (string) get_sub_field('text');
+    // trim() does not remove all Unicode whitespace (e.g. full-width spaces).
+    $title = preg_match('/\A[\s\p{Z}]+\z/u', $title) === 1 ? '' : $title;
+    $text = preg_match('/\A[\s\p{Z}]+\z/u', $text) === 1 ? '' : $text;
     $url = (string) get_sub_field('url');
     $target = get_sub_field('target');
     $image_alt = $image ? trim((string) get_post_meta($image, '_wp_attachment_image_alt', true)) : '';
+    $image_alt = preg_match('/\A[\s\p{Z}]+\z/u', $image_alt) === 1 ? '' : $image_alt;
     $image_html = $image ? wp_get_attachment_image($image, 'full', false, ['alt' => $image_alt]) : '';
     if (!$image_html && trim($title) === '' && trim($text) === '') {
       continue;

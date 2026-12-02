@@ -10,7 +10,7 @@ function the_row() { global $i; ++$i; }
 function get_sub_field($key) { global $rows, $i; return $rows[$i][$key] ?? ''; }
 function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function esc_url($s) { return preg_match('/^javascript:/i', $s) ? '' : esc_html($s); }
-function wp_get_attachment_image_url($id, $size) { return $id === 101 ? '/fixture.webp' : false; }
+function wp_get_attachment_image_url($id, $size) { return in_array($id, [101, 102], true) ? '/fixture.webp' : false; }
 include $argv[2];
 `;
 const render = rows => execFileSync('php', ['-r', stub, Buffer.from(JSON.stringify(rows)).toString('base64'), template], { encoding: 'utf8' }).trim();
@@ -55,4 +55,24 @@ test('small navigation keeps zero labels and suppresses whitespace-only sibling 
   const multiline = render([{ title: '  A\nB  ', text: '  C\nD  ' }]);
   assert.match(multiline, /<h2 class="title">A<br\s*\/?>\nB<\/h2>/);
   assert.match(multiline, /<div class="text">C<br\s*\/?>\nD<\/div>/);
+});
+
+test('Unicode whitespace-only labels do not create empty cards or alter valid siblings', () => {
+  const blanks = ['\u3000', '\u00a0', '\u2003', ' \n\u3000\u00a0'].map(value => ({
+    title: value, text: value, url: '#qa-unused'
+  }));
+  assert.equal(render(blanks), '');
+  const valid = [{ title: '0', text: '前　後', url: '#qa-zero' },
+    { title: '学校案内', text: '長い文字列'.repeat(40), url: '#qa-normal' }];
+  const compact = value => value.replace(/>\s+</g, '><');
+  assert.equal(compact(render([blanks[0], valid[0], blanks[1], valid[1]])), compact(render(valid)));
+  assert.equal(compact(render([{ title: '\u3000', text: '0', url: '#qa-zero' }])),
+    compact(render([{ title: '', text: '0', url: '#qa-zero' }])));
+});
+
+test('image-only small card with whitespace-only labels stays noninteractive', () => {
+  const output = render([{ image: 102, title: '\u3000', text: '\u00a0', url: '#qa-unused' }]);
+  assert.match(output, /<img[^>]+alt=""/);
+  assert.doesNotMatch(output, /href=|<h2|class="text"/);
+  assert.match(output, /class="is-disabled"/);
 });
