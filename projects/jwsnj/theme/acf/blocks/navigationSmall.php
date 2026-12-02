@@ -1,5 +1,5 @@
 <?php if (have_rows('navigation-small')) : ?>
-  <ul class="module_navigation --small">
+  <?php $has_navigation_cards = false; ?>
     <?php while (have_rows('navigation-small')) : the_row(); ?>
       <?php
       $image = get_sub_field('image');
@@ -16,6 +16,10 @@
         continue;
       }
       $has_link = $url !== '' && $has_text;
+      if (!$has_navigation_cards) {
+        echo '<ul class="module_navigation --small">';
+        $has_navigation_cards = true;
+      }
       ?>
       <li class="navigation">
         <a<?php if ($has_link) : ?> href="<?php echo $url; ?>"<?php if ($target) : ?> target="_blank" rel="noopener"<?php endif; ?><?php else : ?> class="is-disabled"<?php endif; ?>>
@@ -37,5 +41,7 @@
         </a>
       </li>
     <?php endwhile; ?>
-  </ul>
+  <?php if ($has_navigation_cards) : ?>
+    </ul>
+  <?php endif; ?>
 <?php endif; ?>
