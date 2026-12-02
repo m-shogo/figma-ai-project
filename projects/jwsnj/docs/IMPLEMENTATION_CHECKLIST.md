@@ -129,6 +129,8 @@ ChatGPT/Cursor共用の着手・受入チェック。既存の共通 W1–W10、
 | H10 | WP global-nav/sp-nav/sub-navの割当と空状態、二重出力なし。実CMSはCursor、#849実WP検証と区別。 |
 | H11 | 320/375/1079/1080/1081/1380、ブラウザ差、safe-area・物理端末、長文・フォントfallback。 |
 
+- 2026-12-02 H09/C17 #899: SP固定CTAのhrefなしhoverを抑制。旧CSS CI46858214744/job143380229977 は css-browser-probe.mjs:290:23 の旧未リンクopacity<1期待でtimeout。実ブラウザQAを未リンク3件のopacity=1、隔離fixtureだけのhref付き3件の既存opacity token・復元・href除去に分離。代表DOMのChromium比較は旧未リンク0/3→修正3/3、linked/restored両版3/3。正式skill/session ebcf08fc-a7e1-4c76-8f62-10e26876192e SP510:2300 context・実画像確認。#880共有runnerの別hunkは変更しない。新CI/画像、実WP統合、物理端末未受入。#872/#664の既存gate、owner/ACF/TOP/URL/schedule維持。
+
 ### Footer（F）— PC221:335 / SP506:1632
 | ID | 確認する細部 |
 |---|---|

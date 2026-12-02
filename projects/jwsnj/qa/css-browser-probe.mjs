@@ -286,10 +286,40 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
          const first=cta.locator('.jwsnj_spCta-link').first();
          assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s');
          if(await page.evaluate(()=>matchMedia('(any-hover: hover)').matches)){
-           await first.hover();
-           await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#sp-fixed-cta-qa .jwsnj_spCta-link')).opacity)<1);
-           await page.mouse.move(1,1);
-           await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#sp-fixed-cta-qa .jwsnj_spCta-link')).opacity)===1);
+           const links=cta.locator('.jwsnj_spCta-link');
+           const states=[];
+           for(let i=0;i<3;i++){
+             const link=links.nth(i);
+             await page.mouse.move(1,1);
+             assert.equal(await link.getAttribute('href'),null);
+             await link.hover();
+             const unlinked=await link.evaluate(async el=>{
+               await Promise.all(el.getAnimations().map(animation=>animation.finished));
+               return Number(getComputedStyle(el).opacity);
+             });
+             assert.equal(unlinked,1,'Unresolved CTA must not advertise hover');
+             await page.mouse.move(1,1);
+             // Only the isolated fixture receives a same-document test link.
+             await link.evaluate(el=>el.setAttribute('href','#sp-fixed-cta-qa'));
+             try {
+               await link.hover();
+               await page.waitForFunction(index=>{
+                 const el=document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space) .jwsnj_spCta-link')[index];
+                 const style=getComputedStyle(el);
+                 return Math.abs(Number(style.opacity)-Number(style.getPropertyValue('--opacity-hover')))<0.001;
+               },i);
+               const linked=await link.evaluate(el=>Number(getComputedStyle(el).opacity));
+               assert.ok(linked<1);
+               await page.mouse.move(1,1);
+               await page.waitForFunction(index=>Number(getComputedStyle(document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space) .jwsnj_spCta-link')[index]).opacity)===1,i);
+               states.push({unlinked,linked,restored:1});
+             } finally {
+               await page.mouse.move(1,1);
+               await link.evaluate(el=>el.removeAttribute('href'));
+             }
+           }
+           assert.equal(await page.locator('#sp-fixed-cta-qa a[href]').count(),0);
+           console.log(JSON.stringify({spFixedCtaHover:'PASS',engine:name,width,states}));
          }
          await page.emulateMedia({reducedMotion:'reduce'});
          assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
