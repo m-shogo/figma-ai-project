@@ -45,7 +45,7 @@ test('paragraph marker uses Figma 5px yellow paint and preserves multiline inlin
 });
 
 test('native paragraph support classes share typography and sibling spacing without overriding authored color', () => {
-  const classes = ['has-background', 'has-text-color', 'has-small-font-size', 'has-medium-font-size', 'has-large-font-size', 'has-x-large-font-size'];
+  const classes = ['wp-block-paragraph', 'block-editor-rich-text__editable', 'has-background', 'has-text-color', 'has-small-font-size', 'has-medium-font-size', 'has-large-font-size', 'has-x-large-font-size'];
   const baseSelector = paragraph.split('{')[0];
   const spacing = source.slice(source.indexOf('  /* MARK: 特定のブロックとの余白 */'), source.indexOf('  /* MARK: 背景色があるブロック */'));
   const siblingSelectors = spacing.match(/p:is\([^\n]+/g);
