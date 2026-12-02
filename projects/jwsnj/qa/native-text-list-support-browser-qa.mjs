@@ -37,7 +37,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           cases++;
           try {
             await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, initialRootSize * scale);
-            const data = await root.evaluate(el => {
+            const { trace, ...data } = await root.evaluate((el, captureTrace) => {
               const find = name => {
                 const node = el.querySelector('#qa-native-support-' + name);
                 if (!node) throw new Error('missing native fixture: ' + name);
@@ -53,7 +53,50 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               const first = list.firstElementChild;
               const nested = first.querySelector('ul > li');
               const after = find('after');
+              const describe = node => node ? { tag: node.tagName, id: node.id, classes: node.className } : null;
+              const marginTrace = () => {
+                const matched = [];
+                const visit = (rules, sheet, parent = '') => {
+                  for (const rule of rules) {
+                    if (rule.type === CSSRule.MEDIA_RULE && !matchMedia(rule.conditionText).matches) continue;
+                    if (rule.type === CSSRule.SUPPORTS_RULE && !CSS.supports(rule.conditionText)) continue;
+                    const raw = rule.selectorText || '';
+                    const selector = raw && parent
+                      ? (raw.includes('&') ? raw.replaceAll('&', ':is(' + parent + ')') : ':is(' + parent + ') ' + raw)
+                      : (raw || parent);
+                    if (rule.style && selector) {
+                      const margins = Array.from(rule.style).filter(name => name === 'margin' || name.startsWith('margin-'));
+                      if (margins.length) {
+                        try {
+                          if (after.matches(selector)) matched.push({ sheet, selector, declarations: margins.map(name => [name, rule.style.getPropertyValue(name), rule.style.getPropertyPriority(name)]) });
+                        } catch { /* Unsupported diagnostic selector; assertions below are unchanged. */ }
+                      }
+                    }
+                    if (rule.cssRules) visit(rule.cssRules, sheet, selector);
+                    if (rule.styleSheet) {
+                      try { visit(rule.styleSheet.cssRules, rule.styleSheet.href || sheet, parent); } catch { /* Cross-origin CSS. */ }
+                    }
+                  }
+                };
+                for (const sheet of document.styleSheets) {
+                  try { visit(sheet.cssRules, sheet.href || 'inline'); } catch { /* Cross-origin CSS. */ }
+                }
+                const style = getComputedStyle(after);
+                return {
+                  after: describe(after), previous: describe(after.previousElementSibling),
+                  list: describe(list), next: describe(list.nextElementSibling),
+                  sameParent: after.parentElement === list.parentElement,
+                  immediateSibling: after.previousElementSibling === list,
+                  matchesListParagraph: after.matches('ol + p, ul + p'),
+                  afterInlineStyle: after.getAttribute('style'),
+                  listMarginBottom: getComputedStyle(list).marginBottom,
+                  marginSmall: style.getPropertyValue('--wp-block-margin-small'),
+                  marginNormal: style.getPropertyValue('--wp-block-margin'),
+                  matched
+                };
+              };
               return {
+                trace: captureTrace ? marginTrace() : null,
                 rootSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
                 plain: read(find('plain')), color: read(find('color')), background: read(find('background')), after: read(after),
                 list: read(first), next: read(list.lastElementChild), nested: read(nested),
@@ -61,12 +104,24 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                 start: list.getAttribute('start'),
                 localGap: after.getBoundingClientRect().top - list.getBoundingClientRect().bottom,
               };
-            });
+            }, scale === 1 && width === 375);
+            if (trace) console.log(JSON.stringify({ nativeSupportMarginTrace: true, engineName, width, trace }));
             if (scale === 1 && [375, 1380].includes(width)) {
               await root.screenshot({ path: `${output}/native-support-${mode}-${engineName}-${width}.png` });
             }
             assert.ok(near(data.rootSize, initialRootSize * scale));
-            if (mode !== 'list') {
+            const familyFailures = [];
+            const checkFamily = (family, check) => {
+              try {
+                check();
+                console.log(JSON.stringify({ nativeSupportFamily: 'PASS', family, engineName, width, scale }));
+              } catch (error) {
+                const message = String(error);
+                familyFailures.push({ family, message });
+                console.error(JSON.stringify({ nativeSupportFamily: 'FAIL', family, engineName, width, scale, message }));
+              }
+            };
+            if (mode !== 'list') checkFamily('paragraph', () => {
               for (const [name, ratio, color] of [['plain', 1, 'rgb(51, 51, 51)'], ['color', 1.25, 'rgb(24, 90, 145)'], ['background', 0.75, 'rgb(255, 255, 255)'], ['after', 1, 'rgb(51, 51, 51)']]) {
                 const p = data[name];
                 assert.equal(p.color, color, name);
@@ -75,8 +130,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               }
               assert.equal(data.background.background, 'rgb(36, 54, 74)');
               assert.ok(near(data.localGap, data.rootSize), JSON.stringify(data));
-            }
-            if (mode !== 'paragraph') {
+            });
+            if (mode !== 'paragraph') checkFamily('list', () => {
               assert.equal(data.start, '10');
               assert.equal(data.list.color, 'rgb(24, 90, 145)');
               assert.equal(data.next.color, 'rgb(24, 90, 145)');
@@ -84,8 +139,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               assert.equal(data.marker, data.list.color);
               assert.equal(data.after.color, 'rgb(51, 51, 51)');
               assert.ok([data.list, data.next, data.nested].every(item => item.fits), JSON.stringify(data));
-            }
+            });
             assert.deepEqual(pageErrors, []);
+            assert.deepEqual(familyFailures, [], 'Native paragraph/list families must both pass');
             console.log(JSON.stringify({ nativeTextListSupport: 'PASS', mode, engineName, width, scale, data }));
           } catch (error) {
             const failure = { mode, engineName, width, scale, message: String(error) };
