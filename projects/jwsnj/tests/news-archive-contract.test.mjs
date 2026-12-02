@@ -300,3 +300,34 @@ test('fiscal archive year is retained in the actual query rather than inferred f
   }
   assert.match(read('template-parts/_breadCrumb.php'), /\$year = jwsnj_archive_year\(\)/);
 });
+
+// WP URL filters can invalidate a destination even when the raw string is nonempty.
+const renderFilteredArchive = (postsUrl, termUrls, selected = 7) => {
+  const fixture = JSON.stringify({postsUrl,termUrls,selected});
+  const stub = '$fixture=json_decode('+JSON.stringify(fixture)+',true); class WP_Error {} class WP_Term {public $term_id;public $name;function __construct($id){$this->term_id=$id;$this->name="Category & ".$id;}} function get_option($k){return ["show_on_front"=>"page","page_for_posts"=>5,"page_on_front"=>1][$k];} function get_post_type($id){return "page";} function get_post_status($id){return "publish";} function get_permalink($id){global $fixture;return $fixture["postsUrl"];} function is_category(){global $fixture;return $fixture["selected"]>0;} function get_queried_object(){global $fixture;return new WP_Term($fixture["selected"]);} function get_categories($a){global $fixture;return array_map(fn($id)=>new WP_Term($id),array_keys($fixture["termUrls"]));} function get_category_link($id){global $fixture;$url=$fixture["termUrls"][$id];return $url===null?new WP_Error:$url;} function is_wp_error($v){return $v instanceof WP_Error;} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){$s=trim($s);return str_starts_with($s,"javascript:")?"":htmlspecialchars($s,ENT_QUOTES);} function get_template_part($p,$n=null,$a=[]){echo "<!--".$p." ".json_encode($a,JSON_UNESCAPED_SLASHES)."-->";} ?>';
+  return execFileSync('php',['-r',stub+archive],{encoding:'utf8'});
+};
+test('archive ignores an unusable filtered posts URL consistently',()=>{
+  const html=renderFilteredArchive('javascript:alert(1)',{7:'/category/valid/'});
+  assert.doesNotMatch(html,/href=""|>すべて</);
+  assert.match(html,/"posts_page_id":0/);
+  assert.match(html,/"posts_page_url":""/);
+  assert.match(html,/href="\/category\/valid\/" aria-current="page"/);
+});
+test('archive filters unusable category URLs without losing selected valid links',()=>{
+  const html=renderFilteredArchive('/news/',{7:'/category/valid/?a=1&b=2',8:'javascript:alert(1)',9:'',10:null});
+  assert.doesNotMatch(html,/href=""|Category &amp; (8|9|10)</);
+  assert.match(html,/href="\/category\/valid\/\?a=1&amp;b=2" aria-current="page">Category &amp; 7</);
+  assert.match(html,/href="\/news\/">すべて/);
+});
+test('archive omits an empty disclosure if no destination survives validation',()=>{
+  const html=renderFilteredArchive('',{7:'javascript:alert(1)',8:'',9:null});
+  assert.doesNotMatch(html,/<details|href=""/);
+  assert.match(html,/_list-news/);
+});
+test('archive keeps valid all-posts navigation and existing no-category behavior',()=>{
+  const html=renderFilteredArchive('/news/?a=1&b=2',{7:'javascript:alert(1)'},0);
+  assert.match(html,/href="\/news\/\?a=1&amp;b=2" aria-current="page">すべて/);
+  assert.doesNotMatch(html,/href=""/);
+  assert.doesNotMatch(renderFilteredArchive('/news/',[],0),/<details/);
+});

@@ -9,17 +9,29 @@ if ($posts_page_id && $posts_page_id !== (int) get_option('page_on_front')
   && get_post_type($posts_page_id) === 'page' && get_post_status($posts_page_id) === 'publish') {
   $all_url = get_permalink($posts_page_id);
 }
-if (!$all_url) {
+$all_href = esc_url($all_url ?: '');
+if ($all_href === '') {
+  $all_url = '';
   $posts_page_id = 0;
 }
 $current_category = is_category() ? get_queried_object() : null;
 $selected_id = $current_category instanceof WP_Term ? (int) $current_category->term_id : 0;
 $categories = get_categories(['hide_empty' => false]);
+$category_links = [];
+if ($categories && !is_wp_error($categories)) {
+  foreach ($categories as $category) {
+    $category_url = get_category_link($category->term_id);
+    $href = is_wp_error($category_url) ? '' : esc_url($category_url ?: '');
+    if ($href !== '') {
+      $category_links[] = ['term' => $category, 'href' => $href];
+    }
+  }
+}
 ?>
 <section class="jwsnj_newsArchive">
   <?php get_template_part('template-parts/_news-archive-visual', null, ['posts_page_id' => $posts_page_id]); ?>
   <div class="global_inner jwsnj_newsArchive_inner">
-    <?php if ($categories && !is_wp_error($categories)) : ?>
+    <?php if ($categories && !is_wp_error($categories) && ($all_href !== '' || $category_links)) : ?>
       <div class="jwsnj_newsArchive_filter">
         <p id="jwsnj-news-category-label" class="jwsnj_newsArchive_filterLabel">
           <span class="jwsnj_newsArchive_blossom" aria-hidden="true"></span>
@@ -31,14 +43,12 @@ $categories = get_categories(['hide_empty' => false]);
             <span class="jwsnj_newsArchive_filterArrow" aria-hidden="true"></span>
           </summary>
           <ul>
-            <?php if ($all_url) : ?>
-              <li><a href="<?php echo esc_url($all_url); ?>"<?php if (!$selected_id) : ?> aria-current="page"<?php endif; ?>>すべて</a></li>
+            <?php if ($all_href !== '') : ?>
+              <li><a href="<?php echo $all_href; ?>"<?php if (!$selected_id) : ?> aria-current="page"<?php endif; ?>>すべて</a></li>
             <?php endif; ?>
-            <?php foreach ($categories as $category) : ?>
-              <?php $category_url = get_category_link($category->term_id); ?>
-              <?php if (!is_wp_error($category_url) && $category_url) : ?>
-                <li><a href="<?php echo esc_url($category_url); ?>"<?php if ($selected_id === (int) $category->term_id) : ?> aria-current="page"<?php endif; ?>><?php echo esc_html($category->name); ?></a></li>
-              <?php endif; ?>
+            <?php foreach ($category_links as $link) : ?>
+              <?php $category = $link['term']; ?>
+              <li><a href="<?php echo $link['href']; ?>"<?php if ($selected_id === (int) $category->term_id) : ?> aria-current="page"<?php endif; ?>><?php echo esc_html($category->name); ?></a></li>
             <?php endforeach; ?>
           </ul>
         </details>
