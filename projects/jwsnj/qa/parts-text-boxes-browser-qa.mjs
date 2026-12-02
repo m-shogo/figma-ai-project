@@ -181,7 +181,16 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                 const pair = listBoxes.filter({ has: page.locator('.wp-block-list') }).and(page.locator('.qa-box-list-' + type));
                 assert.equal(await pair.count(), 2);
                 for (let index = 0; index < 2; index++) {
-                  await pair.nth(index).screenshot({ path: 'form-qa-results/native-box-list-' + engineName + '-' + width + '-' + type + '-' + index + '.png' });
+                  const box = pair.nth(index);
+                  const path = 'form-qa-results/native-box-list-' + engineName + '-' + width + '-' + type + '-' + index;
+                  // Preserve the unmodified page capture. A second image isolates the
+                  // Box from unrelated fixed chrome for design comparison only.
+                  // The fixed CTA's in-flow reserve must remain in the layout.
+                  await box.screenshot({ path: path + '.png' });
+                  await box.screenshot({
+                    path: path + '-component-only.png',
+                    style: '#global_header, .jwsnj_spCta:not(.is-space) { visibility: hidden !important; }'
+                  });
                 }
               }
             }
