@@ -82,7 +82,7 @@ function get_breadcrumb_trail($news_archive = false, $archive_context = [])
           $ancestor = get_term($ancestor_id, 'category');
           if ($ancestor instanceof WP_Term) {
             $url = get_category_link($ancestor->term_id);
-            if (!is_wp_error($url) && $url) {
+            if (!is_wp_error($url) && $url && esc_url($url) !== '') {
               $trail->addItem($ancestor->name, $url);
             }
           }

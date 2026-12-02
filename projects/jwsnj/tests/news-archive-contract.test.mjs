@@ -331,3 +331,14 @@ test('archive keeps valid all-posts navigation and existing no-category behavior
   assert.doesNotMatch(html,/href=""/);
   assert.doesNotMatch(renderFilteredArchive('/news/',[],0),/<details/);
 });
+
+test('archive breadcrumb omits parent categories whose filtered URL is unusable', () => {
+  const part = read('template-parts/_breadCrumb.php');
+  const stub = 'class WP_Error {} class WP_Term {public $term_id; public $name; function __construct($id,$name){$this->term_id=$id;$this->name=$name;}} function home_url($p){return "/";} function get_the_title($id){return "News";} function is_category(){return true;} function get_queried_object(){return new WP_Term(9,"Current & category");} function get_ancestors($id,$t,$r){return [5,4,3,2,1];} function get_term($id,$t){return new WP_Term($id,"Parent ".$id);} function get_category_link($id){return [1=>"/category/valid/?a=1&b=2",2=>"javascript:alert(1)",3=>"",4=>new WP_Error,5=>"   "][$id];} function is_wp_error($v){return $v instanceof WP_Error;} function esc_url($s){$s=trim($s);return str_starts_with($s,"javascript:")?"":htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} $args=["news_archive"=>true,"posts_page_id"=>5,"posts_page_url"=>"/news/"]; ?>';
+  const html = execFileSync('php',['-r',stub+part],{encoding:'utf8'});
+  assert.match(html,/href="\/category\/valid\/\?a=1&amp;b=2"/);
+  assert.match(html,/Parent 1</);
+  assert.doesNotMatch(html,/Parent [2345]<|href=""|itemid=""/);
+  assert.match(html,/aria-current="page">Current &amp; category</);
+  assert.deepEqual([...html.matchAll(/itemprop="position" content="(\d+)"/g)].map(m=>Number(m[1])),[1,2,3,4]);
+});
