@@ -13,6 +13,10 @@ if (have_rows('inPageLink_items')) {
     if ($title === '' || $id === '' || preg_match('/[\\s#]/u', $id)) {
       continue;
     }
+    // PHP trim does not remove Japanese full-width or non-breaking spaces.
+    if (preg_match('/\A[\s\p{Z}]+\z/u', $title) === 1) {
+      continue;
+    }
     $items[] = array('title' => $title, 'id' => $id);
   }
 }
