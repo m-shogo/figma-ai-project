@@ -1,10 +1,10 @@
-import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage} from './policy.mjs';
+import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage,buildInitialText} from './policy.mjs';
 import {describe,report,time,todo,observedLabel} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.11.0';
+const UI_BUILD='0.11.1';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -24,6 +24,11 @@ function controls(){
  const d=draft(),missing=[!d.url&&'送信先チャットのURL',!composeMessage(d).trim()&&'毎回つける文か本文',!owner&&'「並行実装なし」のチェック'].filter(Boolean);
  el('start-hint').textContent=enabled?'定期送信中です。設定を変えるときは先に「停止」。':pending?'未確定の送信があります。「概要」で確認してください。':stale?'拡張の再読み込みが必要です（chrome://extensions で🔄）。':missing.length?`開始するには「送信」で ${missing.join('・')} を入れてください。`:'';
  el('start-hint').hidden=!el('start-hint').textContent;
+ // What the next chat will receive: the standard text when the field is empty,
+ // then the Git snapshot, the previous chat URL and the usual message.
+ try{const n=Math.max(data.chatCounter??0,(data.rolloverHistory?.length??0)+1)+1;
+  el('initial-preview').textContent=d.url&&composeMessage(d).trim()?buildInitialText({number:n,config:{...d,prompt:composeMessage(d)},evidence:data.evidence,fromUrl:d.url}):'送信先と本文を入れると、ここに見本が出ます。';}
+ catch{el('initial-preview').textContent='';}
  for(const id of ['save','probe'])el(id).disabled=busy||pending||enabled||stale;
  for(const id of SETTINGS_IDS)el(id).disabled=busy||pending||enabled;
  for(const id of ['slack-test','slack-summary'])el(id).disabled=busy||stale||!data.config?.slack?.userId||!data.hasSlackToken;
@@ -42,7 +47,7 @@ function controls(){
  for(const b of document.querySelectorAll('.preset')){b.disabled=busy||pending||enabled;b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===Number(el('interval').value)));}
  el('prompt-count').textContent=`送る文の合計 ${composeMessage(draft()).length.toLocaleString('ja-JP')} / ${PROMPT_MAX.toLocaleString('ja-JP')}字（Figmaは別に毎回付きます）`;
  el('send-help').textContent=stale?'拡張の内部処理が旧版です。Chromeの拡張機能管理で本拡張の再読み込みを押し、その後この画面を再読み込みしてください。':pending?'前回の送信結果が未確定です。再送しないでください。':enabled?'設定変更や単発送信の前に定期送信を停止してください。':!owner?'送信には上の確認が必要です。チェック後は送信ボタンが使えます。':'送信ボタンは、画面の設定を保存してから実行します。';
- el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||draft().asap!==!!data.config?.asap||draft().recovery.stopDeadStream!==(data.config?.recovery?.stopDeadStream!==false)||draft().alwaysText!==cleanPrompt(data.config?.alwaysText??'')||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover??{auto:true,closeOldTab:true,initialPrompt:DEFAULT_INITIAL_PROMPT})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
+ el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||draft().asap!==!!data.config?.asap||draft().recovery.stopDeadStream!==(data.config?.recovery?.stopDeadStream!==false)||draft().alwaysText!==cleanPrompt(data.config?.alwaysText??'')||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover?{...data.config.rollover,initialPrompt:(data.config.rollover.initialPrompt??'').trim()===DEFAULT_INITIAL_PROMPT?'':data.config.rollover.initialPrompt}:{auto:true,closeOldTab:true,initialPrompt:''})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
 }
 function render(){
  const v=describe(data);
@@ -181,14 +186,14 @@ async function saveDraft(){
  if(result?.event!=='CONFIGURED')throw Error(describe({state:data.state,lastResult:result}).help);
  await chrome.storage?.local?.remove(DRAFT_KEY());
 }
-el('initial-prompt').value=DEFAULT_INITIAL_PROMPT;
+el('initial-prompt').value='';
 function fillForm(){
  const c=data.config;
  el('url').value=c?.url??'';el('interval').value=c?.intervalMinutes??60;el('always-text').value=c?.alwaysText??'';el('prompt').value=c?.prompt??'';el('project-name').value=c?.projectName??'';
  el('slack-enabled').checked=!!c?.slack?.enabled;el('slack-user').value=c?.slack?.userId??'';el('summary-time').value=c?.slack?.summaryTime??'';
  el('gh-repo').value=c?.github?.repo??'';el('gh-branch').value=c?.github?.branch??'';el('gh-pr').value=c?.github?.stopOnPr??'';
  el('rollover-auto').checked=c?.rollover?!!c.rollover.auto:true;el('asap').checked=!!c?.asap;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
- el('rollover-close').checked=c?.rollover?.closeOldTab!==false;el('initial-prompt').value=c?.rollover?.initialPrompt??DEFAULT_INITIAL_PROMPT;el('owner').checked=!!c?.exclusiveOwnerConfirmed;
+ el('rollover-close').checked=c?.rollover?.closeOldTab!==false;{const ip=c?.rollover?.initialPrompt??'';el('initial-prompt').value=ip.trim()===DEFAULT_INITIAL_PROMPT?'':ip;}el('owner').checked=!!c?.exclusiveOwnerConfirmed;
 }
 async function loadProfiles(){
  const r=await chrome.runtime.sendMessage({action:'profiles',profile:'default'});
