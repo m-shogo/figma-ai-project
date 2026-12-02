@@ -1,4 +1,4 @@
-import {label,chatNumberOf} from './policy.mjs';
+import {label,chatNumberOf,detectGithub} from './policy.mjs';
 const messages={
  PRE_SEND_STOP:['送信前に停止しました（投稿なし）','送信ボタンを操作する前に停止しました。下書きが残っている場合は削除し、修正版で再試験してください。定期送信はオフです。'],
  HUMAN_CONFIRMED_POSTED:['投稿済みとして記録しました（再送なし）','対象チャットの最新の投稿が今回の内容と一致したため、送信確認済みに1件加えました。記録した時刻は再確認した時刻で、投稿した時刻ではありません。定期送信はオフです。'],
@@ -105,7 +105,8 @@ export function report(data={}){
  L.push(`送信先のタブ: ${x.targetTabs===undefined?'未確認':`${x.targetTabs}枚${x.targetTabs===0?'（開いていないので送れません）':x.targetTabs>1?'（重複しているので送れません）':''}`}`);
  if(data.lastDuplicateTabs)L.push(`直近の重複タブ: ${data.lastDuplicateTabs.count}枚 / ${data.lastDuplicateTabs.windows}ウィンドウ（${time(data.lastDuplicateTabs.at)}）`);
  L.push('■ 直近の失敗・停止');
- L.push(`元の停止原因: ${failed?.reason??failed?.event??s.reason??'記録なし'}${failed?.at?`（${time(failed.at)}）`:''}`,
+ const resolved=failed?.at&&data.lastSent?.confirmedAt>failed.at;
+ L.push(`元の停止原因: ${failed?.reason??failed?.event??s.reason??'記録なし'}${failed?.at?`（${time(failed.at)}）`:''}${resolved?' → その後の送信は確認済み（解決済み）':''}`,
   `処理段階: ${out?.phase??failed?.phase??'未記録'} / 送信ボタン操作: ${out?.clickAttempted===true?'押した（投稿確認とは別）':out?.clickAttempted===false?'押す前に停止':'不明'}`);
  const alertText=out?.alertText??failed?.alertText;
  if(alertText)L.push(`画面に出ていた表示: 「${alertText}」`);
@@ -158,7 +159,7 @@ export function observedLabel(o){
  if(!o)return ['未確認','muted'];
  const mins=o.since?Math.round((Date.now()-o.since)/60000):null;
  return {DONE:['完了して待機中','ok'],NONE:['返答なしで待機中','ok'],ERROR:['エラーで止まっています（次の回で送り直します）','bad'],
-  GENERATING:['生成中（送らずに待ちます）','accent'],STALLED:[`生成が止まっています${mins!=null?`（${mins}分伸びていません）`:''}。20分で再読み込み、40分で停止して送ります`,'warn']}[o.state]??[o.event??'不明','muted'];
+  GENERATING:['生成中（送らずに待ちます）','accent'],STALLED:[`生成が止まっています${mins!=null?`（${mins}分伸びていません）`:''}。20分で再読み込み、40分で停止して送ります`,'warn']}[o.state]??(o.event==='IDLE_EMPTY'?['待機中（次の回に送ります）','ok']:[messages[o.event]?.[0]??o.event??'不明','muted']);
 }
 export function stallNotice(c,since){
  return [prefix(c),`ChatGPTの生成が ${time(since)} から1時間以上続いています。`,'拡張は送らずに見送り続けています（定期送信は止めていません）。返答が止まっている場合は対象チャットを確認してください。'].join('\n');
@@ -195,6 +196,9 @@ export function todo(data={}){
  if(data.draftBackup&&Date.now()-data.draftBackup.at<24*3600000)add('advice','拡張が消した下書きがあります',`${time(data.draftBackup.at)}に入力欄の文字（${data.draftBackup.text.length}文字）を消して送りました。必要ならコピーして戻せます。`,'copy-draft');
  // Human 2026-12-02: a full chat must not stop the run. Warn before it happens.
  if(s.enabled&&c.url&&/\/g\/g-p-[0-9a-f]{32}/.test(c.url)&&!c.rollover?.auto)add('advice','新チャット自動引継ぎがオフです','このままだと会話の長さの上限で定期送信が止まります。「引継ぎ」タブで「自動で引き継ぐ」をオンにして保存してください。','tab:rollover');
+ // The message names the repository but nothing watches it: the handover
+ // then carries no commit. One setting fixes it.
+ {const g=!c.github&&detectGithub(`${c.alwaysText??''}\n${c.prompt??''}`);if(g)add('advice','GitHubの監視が未設定です',`本文に ${g.repo} / ${g.branch} があります。「通知・GitHub」に入れて保存すると、引継ぎ文に最新commitが入り、成果ゼロにも気づけます（停止中に設定してください。api.github.com の許可を求められます）。`,'tab:notify');}
  // A long streak of the same skip is not "nothing to do" (0.20.0).
  if(s.enabled&&rec.streak&&rec.streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
  return items;

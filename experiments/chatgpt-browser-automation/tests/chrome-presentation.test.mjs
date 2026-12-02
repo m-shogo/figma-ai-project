@@ -93,3 +93,12 @@ test('the handover heading uses the project slug instead of "案件名なし"',a
  assert.equal(label({url}),'figma-ai-project');assert.equal(label({url,projectName:'JWSNJ'}),'JWSNJ');
  assert.match(buildInitialText({number:3,config:{url:'https://chatgpt.com/c/x',prompt:'本文'},fromUrl:'u'}),/^#3\n/);
 });
+test('idle chats read as waiting, resolved stops say so, and an unwatched GitHub repo in the message is suggested',async()=>{
+ const {observedLabel}=await import('../modern/chrome/presentation.mjs');
+ assert.equal(observedLabel({event:'IDLE_EMPTY',state:null})[0],'待機中（次の回に送ります）');
+ const r=report({state:{enabled:true,sent:1,skipped:0},config:{url:'u',prompt:'x'},lastFailure:{reason:'CONVERSATION_FULL',at:1},lastSent:{confirmedAt:2,url:'u',prompt:'x'}});
+ assert.match(r,/解決済み/);
+ const items=todo({state:{enabled:true},config:{url:'u',prompt:'対象：GitHub m-shogo/figma-ai-project / so / x'}});
+ assert.ok(items.some(i=>i.title==='GitHubの監視が未設定です'));
+ assert.ok(!todo({state:{enabled:true},config:{url:'u',prompt:'GitHub o/r / so',github:{repo:'o/r',branch:'so'}}}).some(i=>i.title==='GitHubの監視が未設定です'));
+});

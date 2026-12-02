@@ -188,7 +188,8 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const region = input.closest('fieldset');
   const allowed = ['Add files and more','Select ChatGPT model','Dictate','Start Voice'];
   if (!region || [...region.querySelectorAll('button')].some(el => !allowed.includes(name(el)))) return fail('ATTACHMENT_OR_UNKNOWN');
-  if (mode === 'probe') return {event:'IDLE_EMPTY'};
+  // Observed 2026-12-02: without this the dashboard showed the raw code "IDLE_EMPTY".
+  if (mode === 'probe') return {event:'IDLE_EMPTY', replyState: replyState()};
   if (mode !== 'send' && mode !== 'send-initial') return fail('MODE_INVALID');
   let interrupted = false;
   const intervene = e => { if (e.isTrusted) interrupted = true; };

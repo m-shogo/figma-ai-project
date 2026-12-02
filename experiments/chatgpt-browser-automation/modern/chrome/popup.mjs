@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.12.1';
+const UI_BUILD='0.12.2';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -242,7 +242,7 @@ function renderTodo(){
   const strong=document.createElement('strong');strong.textContent=it.title;
   const p=document.createElement('p');p.textContent=it.how;
   li.append(tag,strong,p);
-  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ','copy-draft':'消した下書きをコピー'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
+  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ','copy-draft':'消した下書きをコピー','tab:notify':'通知・GitHubへ'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
   return li;
  }));
  const hist=data.rolloverHistory??[];
