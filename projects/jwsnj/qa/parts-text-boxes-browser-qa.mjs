@@ -93,8 +93,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         }
         console.log(JSON.stringify({ nativeTextBoxes: 'PASS', engine: engineName, width, metrics }));
 
-        // Saved native Groups render direct children in current WordPress.
-        // Check the CSS owner at the edge, not a substitute DOM fixture.
+        // Measure the saved WP structure first, then a separate direct-child
+        // compatibility probe derived from its real list using the loaded Theme.
         const listBoxes = page.locator('.block-editor_wrap .wp-block-group:is(.qa-box-list-unordered, .qa-box-list-ordered, .qa-box-list-annotation, .qa-box-list-authored)');
         assert.equal(await listBoxes.count(), 8);
         const oldRoot = await page.evaluate(() => document.documentElement.style.fontSize);
@@ -103,8 +103,14 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         try {
           for (const scale of ([375, 1380].includes(width) ? [1, 1.5, 2] : [1])) {
             await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, rootSize * scale);
-            const boxes = await listBoxes.evaluateAll(elements => elements.map(box => {
-              const list = box.firstElementChild;
+            const boxes = await listBoxes.evaluateAll(elements => {
+              const measure = (box, origin) => {
+              const first = box.firstElementChild;
+              const wrapped = first?.matches('.wp-block-group__inner-container') ?? false;
+              const list = wrapped ? first.firstElementChild : first;
+              if (!list?.matches('ul.wp-block-list, ol.wp-block-list') || box.children.length !== 1 || (wrapped && first.children.length !== 1)) {
+                throw new Error('Unexpected box/list structure: ' + box.outerHTML.slice(0, 1800));
+              }
               const style = getComputedStyle(box);
               const ls = getComputedStyle(list);
               const b = box.getBoundingClientRect();
@@ -113,7 +119,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               return {
                 type: ['unordered', 'ordered', 'annotation', 'authored'].find(type => box.classList.contains('qa-box-list-' + type)),
                 bordered: box.classList.contains('is-style-jwsnj-bordered-box'),
-                direct: list.matches('ul.wp-block-list, ol.wp-block-list') && list.parentElement === box,
+                origin,
+                structure: wrapped ? 'wrapped' : 'direct',
+                wrapperClass: wrapped ? first.className : null,
+                validParent: list.parentElement === (wrapped ? first : box),
                 tag: list.tagName,
                 start: list.getAttribute('start'),
                 margin: parseFloat(ls.marginTop),
@@ -128,10 +137,26 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                 fits: l.left >= b.left - 1 && l.right <= b.right + 1 &&
                   rows.every(row => row.scrollWidth <= row.clientWidth + 1)
               };
-            }));
+              };
+              return elements.flatMap(box => {
+                const saved = measure(box, 'saved');
+                const clone = box.cloneNode(true);
+                const first = clone.firstElementChild;
+                if (first.matches('.wp-block-group__inner-container')) first.replaceWith(first.firstElementChild);
+                box.after(clone);
+                try {
+                  return [saved, measure(clone, 'direct-probe')];
+                } finally {
+                  clone.remove();
+                }
+              });
+            });
+            console.log(JSON.stringify({ nativeBoxListEdge: 'MEASURED', engine: engineName, width, scale, boxes }));
             for (const box of boxes) {
               const detail = JSON.stringify({ engineName, width, scale, box });
-              assert.ok(box.direct, detail);
+              assert.ok(box.validParent, detail);
+              assert.ok(['wrapped', 'direct'].includes(box.structure), detail);
+              if (box.origin === 'direct-probe') assert.equal(box.structure, 'direct', detail);
               assert.equal(box.count, 2, detail);
               assert.equal(box.desktop, width >= 768, detail);
               near(box.root, rootSize * scale, detail);
@@ -145,7 +170,12 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               assert.ok(box.fits, detail);
               listChecks++;
             }
-            assert.equal(new Set(boxes.map(box => box.bordered + ':' + box.type)).size, 8);
+            assert.equal(boxes.length, 16);
+            for (const origin of ['saved', 'direct-probe']) {
+              const subset = boxes.filter(box => box.origin === origin);
+              assert.equal(subset.length, 8);
+              assert.equal(new Set(subset.map(box => box.bordered + ':' + box.type)).size, 8);
+            }
             if (scale === 1 && [375, 1380].includes(width)) {
               for (const type of ['unordered', 'ordered', 'annotation', 'authored']) {
                 const pair = listBoxes.filter({ has: page.locator('.wp-block-list') }).and(page.locator('.qa-box-list-' + type));
@@ -157,7 +187,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             }
             console.log(JSON.stringify({ nativeBoxListEdge: 'PASS', engine: engineName, width, scale, boxes }));
           }
-          assert.equal(listChecks, [375, 1380].includes(width) ? 24 : 8);
+          assert.equal(listChecks, [375, 1380].includes(width) ? 48 : 16);
         } finally {
           await page.evaluate(value => { document.documentElement.style.fontSize = value; }, oldRoot);
         }
