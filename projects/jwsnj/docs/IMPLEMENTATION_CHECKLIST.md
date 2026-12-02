@@ -141,6 +141,8 @@ ChatGPT/Cursor共用の着手・受入チェック。既存の共通 W1–W10、
 | F07 | 下帯・copyright・プライバシー・ページトップの位置/hover/focus、リンク未設定時の非操作。 |
 | F08 | ページ末尾/直前sectionの余白、背景全幅、横overflow、実スクロール。 |
 
+- 2026-12-02 F06/C11/C13: Footer Instagram未リンクのhover反転とreduced-motion詳細度不整合をowner内で修正。正式skill/session4f57eff2-eaef-4d08-b231-ac447ef4d192 PC221:335/SP506:1632 context・実画像確認。代表DOM・CSS抽出を隔離Chromiumで7幅/8条件検証、旧42/56→新56/56（未リンクhoverとreduced-motion各7件改善）。既存PHP/URL/Brands glyph/32px/色/余白維持、実fixtureの3engine hover/focus/transition検査追加。新CI・実WP・物理端末未受入。#872/#664契約、owner/schedule不変。
+
 ### TOP（T）— PC114:28 / SP279:2136（共通パーツ受入後、既承認範囲のみ）
 | ID | 確認する細部 |
 |---|---|
