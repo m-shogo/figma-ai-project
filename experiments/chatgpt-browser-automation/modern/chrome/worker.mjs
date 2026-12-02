@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.11.2';
+const WORKER_BUILD='0.12.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -215,11 +215,12 @@ async function ensureTab(c){
   catch(e){
     if(e.message!=='TARGET_TAB_MISSING')throw e;
     const r=await getRecovery();
-    if(r.reopenedFor===c.url)throw e;
+    // Reopen whenever it is missing, at most once per 15 minutes per chat.
+    if(r.reopenedFor===c.url&&Date.now()-(r.reopenedAt??0)<15*60000)throw e;
     // Reopen the configured chat once, in the background, and remember the tab
     // as ours so it can be closed later.
     const tab=await chrome.tabs.create({url:c.url,active:false});
-    await setRecovery({...r,reopenedFor:c.url,ownTabs:[...(r.ownTabs??[]),tab.id].slice(-10)});
+    await setRecovery({...r,reopenedFor:c.url,reopenedAt:Date.now(),ownTabs:[...(r.ownTabs??[]),tab.id].slice(-10)});
     await waitTabComplete(tab.id);
     await sleep(1500);
     return tab;
@@ -363,6 +364,16 @@ async function run(manual=false) {
         // Close only tabs this extension opened itself; never a person's tab.
         const own=(await getRecovery()).ownTabs??[],tabs=await targetTabs(c),mine=tabs.filter(x=>own.includes(x.id));
         if(mine.length&&tabs.length-mine.length>=1){for(const x of mine)await closeTab(x.id);await S.set({lastOwnTabsClosed:{at:Date.now(),count:mine.length}});t=await tabFor(c).catch(()=>null);}
+        // Human 2026-12-02: no manual tidying. Keep the tab used last; close the
+        // other copies of the same chat whose input box is empty.
+        if(!t){
+          const all=await targetTabs(c);
+          const keep=all.find(x=>x.active)??[...all].sort((a,b)=>(b.lastAccessed??0)-(a.lastAccessed??0))[0];
+          let closed=0,kept=0;
+          for(const x of all){if(x.id===keep.id)continue;const d=await invoke(c,x,'draft-state').catch(()=>null);if(d?.composer&&d.empty){await closeTab(x.id);closed++;}else kept++;}
+          if(closed)await S.set({lastAutoClosedTabs:{at:Date.now(),count:closed}});
+          if(!kept)t=await tabFor(c).catch(()=>null);
+        }
         if(!t){await S.set({lastDuplicateTabs:{at:Date.now(),count:tabs.length,windows:new Set(tabs.map(x=>x.windowId)).size,locations:tabs.map(x=>({windowId:x.windowId,index:x.index,active:!!x.active}))}});return skip(c,s,e.message);}
       }
       else if(['TARGET_TAB_MISSING','ROLLOVER_TAB_UNAVAILABLE','ROLLOVER_NEW_CHAT_TIMEOUT'].includes(e.message))return skip(c,s,e.message);
@@ -813,7 +824,19 @@ chrome.runtime.onStartup.addListener(()=>{(async()=>{
     if(s.enabled){const next={...s,nextDue:Date.now()+c.intervalMinutes*60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
   }catch(e){await stop(e.message);await notifyStop(e.message);}}).catch(()=>{});
 })();});
-chrome.runtime.onInstalled.addListener(()=>{(async()=>{for(const {id} of await listProfiles())withProfile(id,()=>stop('INSTALLED_OR_UPDATED')).catch(()=>{});})();});
+// Human 2026-12-02: a 🔄 must not need a manual restart. After an update, a
+// schedule that was running with nothing uncertain keeps running (next look in
+// 1 minute). Anything uncertain, or a fresh install, still stops.
+chrome.runtime.onInstalled.addListener(details=>{(async()=>{for(const {id} of await listProfiles())withProfile(id,async()=>{
+  const {config:c,state:s,rollover:txn}=await read();
+  if(details?.reason==='update'&&c&&s?.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'&&!txn){F().halted=false;return bootProfile();}
+  if(details?.reason==='update'&&c&&s?.enabled&&!s.pending&&!txn&&validState(s)){
+    F().halted=false;
+    const next={...s,nextDue:Math.min(s.nextDue??Infinity,Date.now()+60000),reason:'RESUMED_AFTER_UPDATE'};
+    await save(next);await schedule(c,next);await record({event:'RESUMED_AFTER_UPDATE'});return;
+  }
+  await stop('INSTALLED_OR_UPDATED');
+}).catch(()=>{});})();});
 // A service-worker restart may happen without a browser startup event.
 // The failure path stays inside the queue so it cannot race a status read.
 // The toolbar icon is set from stored states at every worker start, so a

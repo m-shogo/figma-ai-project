@@ -84,6 +84,12 @@ export function projectPathOf(url) {
 export const chatIdOf = url => new URL(url).pathname.match(/\/c\/([0-9a-f-]{36})$/)?.[1] ?? null;
 // Monotonic per project: deleting history never brings a number back.
 export const chatNumberOf = (counter, history) => Math.max(counter ?? 0, (history?.length ?? 0) + 1);
+// "GitHub owner/name / branch" written in the message, so the repository to
+// watch does not have to be typed again. Returns null when not found.
+export function detectGithub(text) {
+  const m = String(text ?? '').match(/GitHub[\s:：]+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\s*\/\s*([A-Za-z0-9_.\-]+(?:\/[A-Za-z0-9_.\-]+)*?)(?=\s|\/\s|$)/);
+  return m ? {repo: m[1], branch: m[2]} : null;
+}
 export const DEFAULT_INITIAL_PROMPT = '【新しいチャットへの引継ぎ】\nこのチャットは前の会話の継続先です。以前の会話が自動で引き継がれたとは仮定しないでください。';
 export function buildInitialText({number, config, evidence, fromUrl}) {
   const c = config;

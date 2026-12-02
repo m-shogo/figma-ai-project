@@ -41,7 +41,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       if(outcome==='HOLD'){ready();await hold;return [{result:{event:db[(args[0].ns??'')+'state'].reason==='ATTEMPTING'?'CONFIRMED':'CANCELLED'}}];}
       return [{result:typeof outcome==='string'?{event:outcome}:outcome}];
     }},
-    runtime:{id:'test',getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener(fn){listener=fn;}},onStartup:{addListener(){}},onInstalled:{addListener(){}}}
+    runtime:{id:'test',getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener(fn){listener=fn;}},onStartup:{addListener(){}},onInstalled:{addListener(fn){globalThis.__onInstalled=fn;}}}
   };
   globalThis.fetch=net.fetch;
   await import('../modern/chrome/worker.mjs?run='+crypto.randomUUID());
@@ -117,7 +117,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.11.2');
+ assert.equal(result.workerBuild,'0.12.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -455,12 +455,12 @@ test('a worker restart during an automatic check keeps the schedule',async()=>{
  const h=await harness({state:{...running(),pending:'p',reason:'RESULT_UNKNOWN_AUTO'},alarmPresent:false});
  assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.ok(h.alarm);
 });
-test('a missing tab is reopened once in the background; duplicate tabs are skipped and reported at once',async()=>{
+test('a missing tab is reopened in the background; duplicate tabs with typed text are skipped and reported at once',async()=>{
  const h=await harness({state:running(),configPatch:notifyConfig,stored:{slackToken:TOKEN}});
  h.tabs.splice(0,1);
  await h.fireAlarm();
  assert.deepEqual(h.created,[config.url]);assert.equal(h.db.state.sent,1);
- const d=await harness({state:running(),configPatch:notifyConfig,stored:{slackToken:TOKEN},extraTabs:[{id:2,url:config.url,status:'complete'}]});
+ const d=await harness({state:running(),configPatch:notifyConfig,stored:{slackToken:TOKEN},extraTabs:[{id:2,url:config.url,status:'complete'}],draftState:{event:'DRAFT_STATE',composer:true,empty:false,ownDraft:false}});
  await d.fireAlarm();
  assert.equal(d.db.state.enabled,true);assert.equal(d.db.state.reason,'MULTIPLE_TARGET_TABS');assert.equal(d.net.posts().length,1,'unknown or tab causes are reported immediately');
  d.db.state.nextDue=Date.now()-1000;await d.fireAlarm();assert.equal(d.net.posts().length,1,'once per episode');
@@ -540,9 +540,10 @@ test('duplicates caused by a tab the extension reopened are cleaned up by the ex
  const h=await harness({state:running(),stored:{recovery:{ownTabs:[9]}},extraTabs:[{id:9,url:config.url,status:'complete'}]});
  await h.fireAlarm();
  assert.deepEqual(h.removed,[9]);assert.equal(h.db.state.sent,1);assert.equal(h.db.lastOwnTabsClosed.count,1);
- const p=await harness({state:running(),extraTabs:[{id:2,url:config.url,status:'complete',windowId:5,index:0}]});
+ // Human 2026-12-02: a person's duplicate is closed only when its input box is empty.
+ const p=await harness({state:running(),extraTabs:[{id:2,url:config.url,status:'complete',windowId:5,index:0}],draftState:{event:'DRAFT_STATE',composer:true,empty:false,ownDraft:false}});
  await p.fireAlarm();
- assert.deepEqual(p.removed,[],'a person\'s duplicate is never closed automatically');assert.equal(p.db.lastDuplicateTabs.count,2);
+ assert.deepEqual(p.removed,[],'a duplicate with typed text is never closed');assert.equal(p.db.lastDuplicateTabs.count,2);
 });
 test('a post refused with the maximum-length alert is not counted and hands over to a new chat',async()=>{
  const refused={event:'CONVERSATION_FULL',afterSend:true,clickAttempted:true,phase:'SETTLE_RECEIPT',turnKey:'drawn-only',alertText:"You've reached the maximum length for this conversation"};
@@ -640,4 +641,31 @@ test('the always-included text is posted every time, with or without a body, and
  assert.match(h.initialCalls[0].prompt,/【今回の実装継続指示】\n【毎回】\n2行目\n今回の本文$/);
  const e=await harness({configPatch:{alwaysText:'だけ',prompt:''}});
  assert.equal((await e.message({action:'once'})).event,'CONFIRMED');assert.equal(e.db.lastSent.prompt,'だけ');
+});
+test('detectGithub reads "GitHub owner/name / branch" from the message',()=>{
+ return import('../modern/chrome/policy.mjs').then(({detectGithub})=>{
+  assert.deepEqual(detectGithub('対象：GitHub m-shogo/figma-ai-project / so / projects/jwsnj/'),{repo:'m-shogo/figma-ai-project',branch:'so'});
+  assert.equal(detectGithub('Figmaだけ'),null);
+ });
+});
+test('a second missing-tab reopen waits 15 minutes; empty duplicate tabs are closed automatically',async()=>{
+ // A reopen that did not lead to a send is not repeated within 15 minutes.
+ const h=await harness({state:running(),stored:{recovery:{reopenedFor:config.url,reopenedAt:Date.now()-60000}}});
+ h.tabs.splice(0,1);await h.fireAlarm();assert.equal(h.created.length,0,'not again within 15 minutes');assert.equal(h.db.state.reason,'TARGET_TAB_MISSING');
+ h.db.recovery.reopenedAt=Date.now()-16*60000;h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();assert.equal(h.created.length,1,'reopened again later');assert.equal(h.db.state.sent,1);
+ const d=await harness({state:running(),extraTabs:[{id:2,url:config.url,status:'complete'}]});
+ await d.fireAlarm();assert.equal(d.removed.length,1);assert.equal(d.db.state.sent,1);assert.equal(d.db.lastAutoClosedTabs.count,1);
+ const busy=await harness({state:running(),extraTabs:[{id:2,url:config.url,status:'complete'}],draftState:{event:'DRAFT_STATE',composer:true,empty:false,ownDraft:false}});
+ await busy.fireAlarm();assert.equal(busy.removed.length,0,'a tab with typed text is left alone');assert.equal(busy.db.state.reason,'MULTIPLE_TARGET_TABS');
+});
+test('after an extension update a running schedule keeps running; an uncertain one still stops',async()=>{
+ const h=await harness({state:running()});
+ globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,'RESUMED_AFTER_UPDATE');assert.ok(h.alarm.when<=Date.now()+61000);
+ const a=await harness({state:{...running(),pending:'p',reason:'RESULT_UNKNOWN_AUTO'}});
+ globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,30));await a.message({action:'status'});
+ assert.equal(a.db.state.enabled,true,'the extension keeps re-checking its own uncertain send');
+ const u=await harness({state:{...running(),pending:'p',reason:'ATTEMPTING'},alarmPresent:true});
+ globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,30));await u.message({action:'status'});
+ assert.equal(u.db.state.enabled,false);assert.equal(u.db.state.reason,'INSTALLED_OR_UPDATED');
 });

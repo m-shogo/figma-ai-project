@@ -1,10 +1,10 @@
-import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage,buildInitialText} from './policy.mjs';
+import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage,buildInitialText,detectGithub} from './policy.mjs';
 import {describe,report,time,todo,observedLabel} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.11.2';
+const UI_BUILD='0.12.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -195,6 +195,7 @@ function fillForm(){
  el('gh-repo').value=c?.github?.repo??'';el('gh-branch').value=c?.github?.branch??'';el('gh-pr').value=c?.github?.stopOnPr??'';
  el('rollover-auto').checked=c?.rollover?!!c.rollover.auto:true;el('asap').checked=c?!!c.asap:true;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
  el('rollover-close').checked=c?.rollover?.closeOldTab!==false;{const ip=c?.rollover?.initialPrompt??'';el('initial-prompt').value=ip.trim()===DEFAULT_INITIAL_PROMPT?'':ip;}el('owner').checked=!!c?.exclusiveOwnerConfirmed;
+ if(!data.state?.enabled)fillGithubFromText();
 }
 async function loadProfiles(){
  const r=await chrome.runtime.sendMessage({action:'profiles',profile:'default'});
@@ -277,6 +278,16 @@ el('use-open-chat').onclick=async()=>{
 for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();scheduleAutosave();};
 for(const id of SETTINGS_IDS)el(id).addEventListener(el(id).type==='checkbox'?'change':'input',scheduleAutosave);
 // Show the cleaned text right away, so what is saved is what is visible.
+// Fill the GitHub repository to watch from the message, if it says so and the
+// field is still empty. The person can change or clear it afterwards.
+function fillGithubFromText(){
+ if(el('gh-repo').value.trim()||el('gh-repo').disabled)return;
+ const g=detectGithub(`${el('always-text').value}\n${el('prompt').value}`);
+ if(!g)return;
+ el('gh-repo').value=g.repo;if(!el('gh-branch').value.trim())el('gh-branch').value=g.branch;
+ el('autosave').textContent=`本文から監視するGitHubを入れました: ${g.repo} / ${el('gh-branch').value}（「通知・GitHub」で変えられます）`;
+}
+for(const id of ['always-text','prompt'])el(id).addEventListener('input',()=>{fillGithubFromText();});
 for(const id of ['always-text','prompt','initial-prompt'])el(id).addEventListener('paste',()=>setTimeout(()=>{const v=cleanPrompt(el(id).value);if(v!==el(id).value){el(id).value=v;el('autosave').textContent='貼り付けた文章から「[$figma](…)」と行末の「\\」を取り除きました（Figmaは毎回、拡張が本物を付けます）';controls();scheduleAutosave();}},0));
 el('close-dups').onclick=async()=>{busy=true;controls();try{const r=await send({action:'close-duplicate-tabs'});el('dup-help').textContent=r?.event==='CLOSED_DUPLICATE_TABS'?`重複タブを${r.closed}枚閉じました。`:r?.event==='NO_DUPLICATES'?'重複はありませんでした（何も閉じていません）。':'片付けられませんでした。';await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
 for(const id of ['save','probe','once','start','stop','refresh','resolve','resolve-posted','rollover','rollover-verify','rollover-abandon'])el(id).onclick=async()=>{
