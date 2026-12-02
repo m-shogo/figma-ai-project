@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.11.1';
+const UI_BUILD='0.11.2';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -31,6 +31,7 @@ function controls(){
  catch{el('initial-preview').textContent='';}
  for(const id of ['save','probe'])el(id).disabled=busy||pending||enabled||stale;
  for(const id of SETTINGS_IDS)el(id).disabled=busy||pending||enabled;
+ el('use-open-chat').disabled=busy||pending||enabled;
  for(const id of ['slack-test','slack-summary'])el(id).disabled=busy||stale||!data.config?.slack?.userId||!data.hasSlackToken;
  const ro=data.rollover,project=(()=>{try{return !!projectPathOf(el('url').value.trim());}catch{return false;}})();
  el('rollover').disabled=busy||pending||enabled||!owner||stale||!project||!!ro;
@@ -189,10 +190,10 @@ async function saveDraft(){
 el('initial-prompt').value='';
 function fillForm(){
  const c=data.config;
- el('url').value=c?.url??'';el('interval').value=c?.intervalMinutes??60;el('always-text').value=c?.alwaysText??'';el('prompt').value=c?.prompt??'';el('project-name').value=c?.projectName??'';
+ el('url').value=c?.url??'';el('interval').value=c?.intervalMinutes??10;el('always-text').value=c?.alwaysText??'';el('prompt').value=c?.prompt??'';el('project-name').value=c?.projectName??'';
  el('slack-enabled').checked=!!c?.slack?.enabled;el('slack-user').value=c?.slack?.userId??'';el('summary-time').value=c?.slack?.summaryTime??'';
  el('gh-repo').value=c?.github?.repo??'';el('gh-branch').value=c?.github?.branch??'';el('gh-pr').value=c?.github?.stopOnPr??'';
- el('rollover-auto').checked=c?.rollover?!!c.rollover.auto:true;el('asap').checked=!!c?.asap;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
+ el('rollover-auto').checked=c?.rollover?!!c.rollover.auto:true;el('asap').checked=c?!!c.asap:true;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
  el('rollover-close').checked=c?.rollover?.closeOldTab!==false;{const ip=c?.rollover?.initialPrompt??'';el('initial-prompt').value=ip.trim()===DEFAULT_INITIAL_PROMPT?'':ip;}el('owner').checked=!!c?.exclusiveOwnerConfirmed;
 }
 async function loadProfiles(){
@@ -259,6 +260,20 @@ setInterval(softRefresh,60000);
 for(const id of [...SETTINGS_IDS,'not-posted','posted','rollover-url','rollover-none'])el(id).addEventListener('input',controls);
 const slackResult=r=>r?.status==='ACCEPTED'?'Slackが受け付けました（端末への通知は未確認）。':`届いていません: ${r?.status??r?.reason??'不明'}${r?.stage?` / ${r.stage}`:''}${r?.error?` / ${r.error}`:''}`;
 for(const id of ['slack-test','slack-summary'])el(id).onclick=async()=>{busy=true;controls();try{const r=await send({action:id});el('slack-feedback').textContent=slackResult(r);await refresh();}catch(e){showError(e);}finally{busy=false;controls();}};
+// Fill the target from the ChatGPT chat tab used most recently, instead of
+// copying its URL by hand. Only chatgpt.com chat pages (/c/<id>) count.
+el('use-open-chat').onclick=async()=>{
+ const help=el('use-open-chat-help');help.hidden=false;
+ const origins={origins:['https://chatgpt.com/*']};
+ if(!await chrome.permissions.contains(origins)&&!await chrome.permissions.request(origins).catch(()=>false)){help.textContent='chatgpt.com のサイト権限が必要です。「許可」を選んでください。';return;}
+ const isChat=u=>/^https:\/\/chatgpt\.com\/(?:g\/[^/]+\/)?c\/[0-9a-f-]{36}$/.test(normalizeChatUrl(u));
+ const tabs=(await chrome.tabs.query({url:'https://chatgpt.com/*'})).filter(t=>t.url&&isChat(t.url));
+ if(!tabs.length){help.textContent='ChatGPTのチャットを開いているタブがありません。送信先にしたいチャットをChromeで開いてから押してください。';return;}
+ tabs.sort((a,b)=>(b.lastAccessed??0)-(a.lastAccessed??0));
+ el('url').value=normalizeChatUrl(tabs[0].url);el('url').removeAttribute('aria-invalid');
+ help.textContent=`最後に見ていたチャットを入れました${tabs.length>1?`（ChatGPTのチャットのタブは${tabs.length}枚）`:''}。違う場合は、そのチャットを一度表示してからもう一度押してください。`;
+ controls();scheduleAutosave();
+};
 for(const b of document.querySelectorAll('.preset'))b.onclick=()=>{el('interval').value=b.dataset.minutes;controls();scheduleAutosave();};
 for(const id of SETTINGS_IDS)el(id).addEventListener(el(id).type==='checkbox'?'change':'input',scheduleAutosave);
 // Show the cleaned text right away, so what is saved is what is visible.

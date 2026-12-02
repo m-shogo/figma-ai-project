@@ -85,3 +85,11 @@ test('a running project chat without auto-rollover gets a warning before it fill
  const on=todo({state:{enabled:true},config:{url,rollover:{auto:true}}});
  assert.ok(!on.some(i=>i.title.includes('自動引継ぎがオフ')));
 });
+test('the handover heading uses the project slug instead of "案件名なし"',async()=>{
+ const {buildInitialText,label}=await import('../modern/chrome/policy.mjs');
+ const url='https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-figma-ai-project/c/11111111-1111-4111-8111-111111111111';
+ const t=buildInitialText({number:2,config:{url,prompt:'本文'},evidence:null,fromUrl:url});
+ assert.match(t,/^#2 figma-ai-project\n/);assert.doesNotMatch(t,/案件名なし/);
+ assert.equal(label({url}),'figma-ai-project');assert.equal(label({url,projectName:'JWSNJ'}),'JWSNJ');
+ assert.match(buildInitialText({number:3,config:{url:'https://chatgpt.com/c/x',prompt:'本文'},fromUrl:'u'}),/^#3\n/);
+});

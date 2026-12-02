@@ -87,7 +87,7 @@ export const chatNumberOf = (counter, history) => Math.max(counter ?? 0, (histor
 export const DEFAULT_INITIAL_PROMPT = '【新しいチャットへの引継ぎ】\nこのチャットは前の会話の継続先です。以前の会話が自動で引き継がれたとは仮定しないでください。';
 export function buildInitialText({number, config, evidence, fromUrl}) {
   const c = config;
-  const parts = [`#${number} ${label(c)}`, (c.rollover?.initialPrompt || DEFAULT_INITIAL_PROMPT).trim()];
+  const parts = [[`#${number}`, nameOf(c)].filter(Boolean).join(' '), (c.rollover?.initialPrompt || DEFAULT_INITIAL_PROMPT).trim()];
   // The commit the extension actually observed is a starting point the next
   // chat can act on. Without one, the block is omitted rather than guessed.
   if (c.github && evidence?.sha && evidence.repo === c.github.repo && evidence.branch === c.github.branch)
@@ -107,7 +107,11 @@ export function nextZeroOutput(prev, head) {
   const notifiedForSha = changed ? null : prev.notifiedForSha ?? null;
   return {sha: head.sha, count, changed, notifiedForSha, notify: count >= ZERO_OUTPUT_THRESHOLD && notifiedForSha !== head.sha};
 }
-export const label = c => [c?.projectName || '案件名なし', c?.targetName].filter(Boolean).join(' / ');
+// The ChatGPT project's name from its URL slug (/g/g-p-<id>-figma-ai-project/…).
+export const projectSlugOf = url => { const m = String(url ?? '').match(/\/g\/g-p-[0-9a-f]{32}-([a-z0-9-]+)\//i); return m ? m[1] : ''; };
+// Human 2026-12-02: no "案件名なし" in posts. Fall back to the project slug.
+export const nameOf = c => c?.projectName || projectSlugOf(c?.url);
+export const label = c => [nameOf(c) || '案件名なし', c?.targetName].filter(Boolean).join(' / ');
 // Next local HH:MM in Asia/Tokyo after `now`.
 export function nextSummaryAt(hhmm, now) {
   const [h, m] = hhmm.split(':').map(Number);
