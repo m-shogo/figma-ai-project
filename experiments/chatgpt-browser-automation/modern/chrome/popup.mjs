@@ -1,10 +1,10 @@
 import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage,buildInitialText,detectGithub} from './policy.mjs';
-import {describe,report,time,todo,observedLabel} from './presentation.mjs';
+import {describe,report,time,todo,observedLabel,triggerLabel} from './presentation.mjs';
 const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.12.0';
+const UI_BUILD='0.12.1';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -37,7 +37,7 @@ function controls(){
  el('rollover').disabled=busy||pending||enabled||!owner||stale||!project||!!ro;
  el('rollover-help').textContent=ro?'進行中の引継ぎがあります。下で確認してください。':!project?'送信先がプロジェクト内のチャットではないため使えません。':enabled?'先に定期送信を停止してください。':!owner?'並行実装がないことの確認が必要です。':'押すと定期送信はオフのまま引き継ぎます。';
  el('rollover-active').hidden=!ro;
- if(ro)el('rollover-state').textContent=`#${ro.number} ${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[ro.trigger]??'手動'} / 段階: ${ro.phase}${ro.cause?' / '+ro.cause:''}\n拡張による確認: ${ro.verifyTries}回\n前: ${ro.fromUrl}\n移行先: ${ro.newUrl??'未確定'}`;
+ if(ro)el('rollover-state').textContent=`#${ro.number} ${triggerLabel(ro.trigger)} / 段階: ${ro.phase}${ro.cause?' / '+ro.cause:''}\n拡張による確認: ${ro.verifyTries}回\n前: ${ro.fromUrl}\n移行先: ${ro.newUrl??'未確定'}`;
  el('rollover-verify').disabled=busy||stale||!ro||!el('rollover-url').value.trim();
  el('rollover-abandon').disabled=busy||stale||!ro||!el('rollover-none').checked;
  el('slack-token-state').textContent=data.hasSlackToken?'Tokenは保存済みです。変える場合だけ入力してください。':'Tokenは未保存です。';
@@ -85,7 +85,7 @@ function renderTimeline(){
  const ev=[];
  const add=(at,icon,tone,text)=>{if(Number.isSafeInteger(at))ev.push({at,icon,tone,text});};
  if(data.lastSent)add(data.lastSent.confirmedAt,'#i-check','ok',data.lastSent.kind==='ROLLOVER'?'新チャットへの初回投稿を確認':'投稿を確認');
- for(const h of data.rolloverHistory??[])add(h.at,'#i-swap','accent',`#${h.number} へ引継ぎ（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[h.trigger]??'手動'}）`);
+ for(const h of data.rolloverHistory??[])add(h.at,'#i-swap','accent',`#${h.number} へ引継ぎ（${triggerLabel(h.trigger)}）`);
  for(const x of (data.recovery?.skipLog??[]).slice(0,12))add(x.at,x.cause==='BUSY'?'#i-skip':'#i-alert',x.cause==='BUSY'?'':'warn',`見送り: ${x.cause}${x.alertText?`「${x.alertText.slice(0,40)}」`:''}`);
  if(data.lastSlack)add(data.lastSlack.at,'#i-bell',data.lastSlack.status==='ACCEPTED'?'ok':'bad',`Slack ${data.lastSlack.kind??''}: ${data.lastSlack.status}`);
  if(data.lastClearedDraft)add(data.lastClearedDraft.at,'#i-alert','warn',`入力欄の下書きを消去（${data.lastClearedDraft.why??'自分の入れかけ'}）`);
@@ -246,7 +246,7 @@ function renderTodo(){
   return li;
  }));
  const hist=data.rolloverHistory??[];
- el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[h.trigger]??'手動'}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
+ el('rollover-history').replaceChildren(...(hist.length?[...hist].reverse().map(h=>{const li=document.createElement('li');li.textContent=`#${h.number} ${time(h.at)}（${triggerLabel(h.trigger)}）\n${h.to}`;li.style.whiteSpace='pre-wrap';return li;}):[Object.assign(document.createElement('li'),{textContent:'まだありません。'})]));
 }
 try{await loadProfiles();await refresh();fillForm();await restoreDraft();formReady=true;await refresh();controls();}catch(e){showError(e);}
 // The dashboard stays open in a tab, so follow the worker instead of waiting

@@ -117,7 +117,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.12.0');
+ assert.equal(result.workerBuild,'0.12.1');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -668,4 +668,17 @@ test('after an extension update a running schedule keeps running; an uncertain o
  const u=await harness({state:{...running(),pending:'p',reason:'ATTEMPTING'},alarmPresent:true});
  globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,30));await u.message({action:'status'});
  assert.equal(u.db.state.enabled,false);assert.equal(u.db.state.reason,'INSTALLED_OR_UPDATED');
+});
+test('a chat that will not load three slots in a row is handed over to a new chat and the schedule continues',async()=>{
+ const h=await harness({state:running(),configPatch:projectConfig,probe:'CHAT_UNLOADABLE',extraTabs:[]});
+ h.tabs[0].url=OLD_URL;
+ for(let i=0;i<2;i++){await h.fireAlarm();assert.equal(h.initialCalls.length,0,'not before the third slot');h.db.state.nextDue=Date.now()-1000;}
+ assert.equal(h.db.recovery.unloadable.count,2);assert.equal(h.db.state.reason,'CHAT_UNLOADABLE');
+ await h.fireAlarm();
+ assert.equal(h.initialCalls.length,1);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule keeps going');
+ assert.equal(h.db.rolloverHistory.at(-1).trigger,'CHAT_UNLOADABLE');
+ const off=await harness({state:running(),configPatch:{...projectConfig,rollover:{...projectConfig.rollover,auto:false}},probe:'CHAT_UNLOADABLE'});
+ off.tabs[0].url=OLD_URL;
+ for(let i=0;i<4;i++){await off.fireAlarm();off.db.state.nextDue=Date.now()-1000;}
+ assert.equal(off.initialCalls.length,0,'never without auto-rollover');assert.equal(off.db.state.enabled,true);
 });

@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.12.0';
+const WORKER_BUILD='0.12.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -171,9 +171,10 @@ const SOON=2*60000;
 // (login and limits are reported at once; they resume by themselves).
 const STOP_CAUSES=['CONVERSATION_FULL','STATE_INVALID','CLOCK_ROLLBACK','OWNER_UNCONFIRMED','CONFIG_INVALID','MODE_INVALID','INPUT_UNSUPPORTED'];
 // Causes we have seen and know to clear up: tell a human only if they persist.
-const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
+const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
 // A person's draft left untouched this long (same fingerprint) is abandoned.
 const DRAFT_GRACE=20*60000;
+const UNLOADABLE_LIMIT=3;
 // A stream whose reply has not grown this long is shown as STALLED.
 const STALL_SHOWN=10*60000;
 const UNKNOWN_VERIFY_LIMIT=3;
@@ -273,7 +274,7 @@ async function probeWithRepair(c,t){
   }
   r=await getRecovery();
   if(r.busySince)await setRecovery({...r,busySince:null,stream:null,stallNotified:false});
-  if(['TRANSIENT_PAGE_ERROR','ALERT_OR_DIALOG','UI_UNRECOGNIZED'].includes(probe.event)){
+  if(['TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','ALERT_OR_DIALOG','UI_UNRECOGNIZED'].includes(probe.event)){
     // One reload per distinct stage (wording), at most two per episode.
     r=await getRecovery();
     const tr=r.transient??{reloads:0,stages:[]},stage=probe.alertText??probe.event;
@@ -283,6 +284,12 @@ async function probeWithRepair(c,t){
       await setRecovery({...r,transient:{reloads:tr.reloads+1,stages:[...tr.stages,stage]}});
       await reloadTab(t.id);probe=await invoke(c,t,'probe');
     }
+  }
+  if(probe.event==='CHAT_UNLOADABLE'){
+    // Count slots in a row where this chat would not load, even after a reload.
+    r=await getRecovery();
+    const u=r.unloadable?.url===c.url?r.unloadable:{url:c.url,count:0,since:now};
+    await setRecovery({...r,unloadable:{...u,count:u.count+1,last:now}});
   }
   if(probe.event==='DRAFT_EXISTS'&&!probe.ownDraft){
     // A person's draft: clear at once after an error, else once it has sat
@@ -386,6 +393,9 @@ async function run(manual=false) {
     return skip(c,s,'BUSY',probe);
   }
   if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
+  // Human 2026-12-02: a chat that will not load three slots in a row is left
+  // for a new chat in the same project, exactly like a full one.
+  if(probe.event==='CHAT_UNLOADABLE'&&c.rollover?.auto&&(await getRecovery()).unloadable?.count>=UNLOADABLE_LIMIT)return beginRollover('CHAT_UNLOADABLE');
   if(probe.event!=='IDLE_EMPTY'){
     if(manual||STOP_CAUSES.includes(probe.event))throw Error(probe.event);
     return skip(c,s,probe.event,probe);
@@ -480,7 +490,7 @@ async function beginRollover(trigger){
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
-  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:trigger==='CONVERSATION_FULL'&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});

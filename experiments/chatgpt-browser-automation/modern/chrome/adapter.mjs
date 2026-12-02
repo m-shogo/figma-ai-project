@@ -95,7 +95,11 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // that did not load ("Unable to load history" / "Loading ChatGPT
     // conversation"): its composer works but no history is shown, so a
     // receipt could not be checked. A reload fixed it (05:30).
-    if ([...document.querySelectorAll('[role="status"]')].filter(visible).some(el => /connection (was )?interrupted|waiting for the complete answer|unable to load history|loading chatgpt conversation/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
+    const statuses = [...document.querySelectorAll('[role="status"]')].filter(visible);
+    // A chat whose history will not load: the worker reloads, and after three
+    // slots in a row hands over to a new chat (07:07 on 2026-12-02 it never came back).
+    if (statuses.some(el => /unable to load history|loading chatgpt conversation/i.test(el.textContent))) return 'CHAT_UNLOADABLE';
+    if (statuses.some(el => /connection (was )?interrupted|waiting for the complete answer/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.some(el => /message delivery timed out|something went wrong|connection (was )?interrupted|network error|an error occurred|hmm\.\.\.something seems to have gone wrong/i.test(el.textContent))) return 'TRANSIENT_PAGE_ERROR';
     if (alerts.length) return 'ALERT_OR_DIALOG';
     return composer() ? null : 'UI_UNRECOGNIZED';

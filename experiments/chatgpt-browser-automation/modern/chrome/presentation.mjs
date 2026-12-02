@@ -46,6 +46,7 @@ const messages={
  ATTACHMENT_OR_UNKNOWN:['入力欄に見慣れない部品があり見送りました','添付などが残っている可能性があります。対象チャットの入力欄を確認してください。'],
  RESULT_UNKNOWN_AUTO:['送信結果を拡張が確認しています','送信ボタンは押しましたが、投稿をまだ確認できていません。約2分ごとに最大3回、拡張が自分で読み直します。再送はしません。あなたの操作は今は不要です。'],
  RESUMED_AFTER_UPDATE:['拡張の更新後も定期送信を続けています','更新前に動いていて、結果が未確定の送信も無かったので、止めずに続けています。1分以内に状態を確かめます。'],
+ CHAT_UNLOADABLE:['チャットを読み込めず見送りました','再読み込みしても履歴を読み込めませんでした。3回続いたら、同じプロジェクトの新しいチャットへ自動で引き継ぎます（自動引継ぎがオンのとき）。'],
  CONFIRMED_BY_EXTENSION:['投稿を拡張が確認しました','結果不明だった送信が実際に届いていたことを、拡張が読み直して確認しました。再送はしていません。'],
  DRAFT_NOT_OWN:['人の下書きで見送りました','入力欄に拡張以外の文字があります。20分変わらなければ（エラー表示があればすぐ）拡張が消して送ります。消した文字は設定画面からコピーで戻せます。'],
  DRAFT_NOT_CLEARED:['自分の下書きを消せませんでした','拡張が入力しかけた文字を消せなかったため、この回は送っていません。'],
@@ -125,6 +126,7 @@ export function report(data={}){
  L.push('※投稿の確認と、Figma取得・案件実装の成功は別です。Tokenやパスワードは含みません。');
  return L.join('\n');
 }
+export const triggerLabel=t=>({CONVERSATION_FULL:'会話上限',CHAT_UNLOADABLE:'チャットが開けない',NEW_CHAT_TAB:'新しいチャットを開いた'}[t]??'手動');
 const prefix=c=>`【Figma継続送信】${label(c)}`;
 export function stopNotice(data,reason){
  const c=data.config??{},m=messages[reason];
@@ -141,7 +143,7 @@ export function summaryText(data){
  return [`${prefix(c)}（まとめ）`,`状態: ${v.title}`,`定期実行: ${v.schedule} / 次回予定: ${v.next}`,`送信確認済み: ${v.sent}件 / 見送り: ${v.skipped}件`,`最後に確認できた送信: ${time(data.lastSent?.confirmedAt)}`,s.pending?'⚠ 結果未確定の送信があります':'結果未確定の送信: なし',c.github?`Git: ${shortSha(ev?.sha)} / 変化なしのまま投稿 ${data.zeroOutput?.count??0}件`:'Git: 監視の設定なし'].join('\n');
 }
 export function rolloverNotice(c,txn,newUrl,closed){
- return [prefix(c),`新チャットへ引き継ぎました: #${txn.number}（${{CONVERSATION_FULL:'会話上限',NEW_CHAT_TAB:'新しいチャットを開いた'}[txn.trigger]??'手動'}）`,`前: ${txn.fromUrl}`,`新: ${newUrl}`,closed?`前のチャットのタブを${closed}枚閉じました。`:'',txn.continueAfter?'定期送信は続けています。':'定期送信はオフです。'].filter(Boolean).join('\n');
+ return [prefix(c),`新チャットへ引き継ぎました: #${txn.number}（${triggerLabel(txn.trigger)}）`,`前: ${txn.fromUrl}`,`新: ${newUrl}`,closed?`前のチャットのタブを${closed}枚閉じました。`:'',txn.continueAfter?'定期送信は続けています。':'定期送信はオフです。'].filter(Boolean).join('\n');
 }
 export function rolloverHumanNotice(c,txn,cause){
  return [prefix(c),`引継ぎ #${txn.number} の投稿を確認できませんでした（${cause??'不明'}）。`,'再送はしていません。設定画面の「新チャットへの引継ぎ」で確認してください。',`前: ${txn.fromUrl}`,txn.newUrl?`移行先候補: ${txn.newUrl}`:''].filter(Boolean).join('\n');
