@@ -142,7 +142,7 @@
         <div class="row"><div class="presets" role="group" aria-label="送信間隔のプリセット"><button type="button" class="preset" data-minutes="10">10分</button><button type="button" class="preset" data-minutes="30">30分</button><button type="button" class="preset" data-minutes="60">60分</button></div><input id="interval" type="number" min="10" max="60" value="60" aria-label="送信間隔（分）"></div>
         <p class="hint">10〜60分。生成中の回は見送り、次の間隔で確かめます。</p>
         <label class="confirmation"><input id="asap" type="checkbox"><span><strong>空いたらすぐ送る</strong>　生成中なら2分ごとに確かめ、終わっていて間隔を過ぎていれば送ります（間隔は「最短」の意味になります）。</span></label>
-        <label class="confirmation"><input id="stop-dead" type="checkbox" checked><span><strong>固まった返答を止める</strong>　30分まったく伸びず、再読み込みでも直らないときだけ、チャットの停止ボタンを押してから送ります。</span></label>
+        <label class="confirmation"><input id="stop-dead" type="checkbox" checked><span><strong>固まった返答を止める</strong>　返答が20分まったく伸びなければ再読み込みし、40分になっても伸びなければ、チャットの停止ボタンを押してから送ります。</span></label>
         <label class="confirmation"><input id="owner" type="checkbox"><span><strong>並行実装なし</strong>　別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました。</span></label>
         <p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
         <div class="actions"><button id="once" class="primary" type="button" disabled><svg class="ico"><use href="#i-send"/></svg>この内容を保存して送信</button><button id="probe" type="button"><svg class="ico"><use href="#i-info"/></svg>保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div>
