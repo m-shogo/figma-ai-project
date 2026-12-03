@@ -120,7 +120,7 @@ export function report(data={}){
  L.push(last?`最後に確認できた送信: ${time(last.confirmedAt)}${last.receipt==='HUMAN_CONFIRMED_POSTED'?'（再確認した時刻）':''}${last.receipt?` / ${last.receipt}`:''}\n送信先: ${last.url}\n本文: ${head(last.prompt)}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）');
  L.push(`引継ぎ履歴: ${data.rolloverHistory?.length??0}件`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number} ${lr.how??''}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし');
  L.push('■ Git・Slack');
- L.push(!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'} / 確認したcommit: ${shortSha(ev.sha)} ${ev.url} / 変化なしのまま投稿: ${z?.count??0}件${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?` / 直近の取得失敗 [${ev.lastCheck.status}]`:''}\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`);
+ L.push(!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'} / 確認したcommit: ${shortSha(ev.sha)} ${ev.url} / 変化なしのまま投稿: ${z?.count??0}件（PRの更新も成果に数える）${data.backoff?` / 空回りのため送る間隔を${data.backoff.minutes}分に延長中`:''}${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?` / 直近の取得失敗 [${ev.lastCheck.status}]`:''}\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`);
  L.push(g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし');
  L.push(`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / Bot Token: ${data.hasSlackToken?'保存済み':'未保存'} / 最終結果: ${slackLine(data.lastSlack)} / 朝のまとめ: ${c.slack?.summaryTime??'なし'}`);
  L.push('■ 環境');
@@ -135,7 +135,7 @@ export function stopNotice(data,reason){
  return [prefix(c),`定期送信が止まりました: ${m?m[0]:'安全のため停止しました'}`,`原因: ${reason}`,m?m[1]:'画面や選択状態を確認できません。設定画面の「結果をコピー」で診断を確認してください。',`送信先: ${c.url??'未設定'}`,`停止時刻: ${time(Date.now())}`].join('\n');
 }
 export function zeroOutputNotice(c,count,head){
- return [prefix(c),`投稿が${count}件届いていますが、監視ブランチ ${c.github.repo} / ${c.github.branch} が動いていません。`,`最新commit: ${shortSha(head.sha)} ${head.url}`,'定期送信は止めていません。対象チャットが空回りしていないか確認してください。'].join('\n');
+ return [prefix(c),`${count}回送っても成果が出ていません（${c.github.repo} / ${c.github.branch} とそのPRに動きなし）。`,'ChatGPTが人の判断を待っている可能性があります。対象チャットの最新の返答を確認してください。','空回り中は送る間隔を30〜60分に延ばします（定期送信は止めません）。',`最新commit: ${shortSha(head.sha)} ${head.url}`].join('\n');
 }
 export function prMergedNotice(c,pr){
  return [prefix(c),`指定PR #${c.github.stopOnPr} がmergeされたため、定期送信を終了しました。`,pr.url??''].filter(Boolean).join('\n');

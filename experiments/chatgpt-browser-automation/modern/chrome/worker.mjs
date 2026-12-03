@@ -1,12 +1,12 @@
 import {detectGithub,cleanPrompt,composeMessage,validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
 import {operate} from './adapter.mjs';
-import {postSlack,fetchBranchHead,fetchPullState} from './remote.mjs';
+import {postSlack,fetchBranchHead,fetchPullState,fetchLatestPullActivity} from './remote.mjs';
 import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice,rolloverNotice,rolloverHumanNotice,skipNotice,stallNotice} from './presentation.mjs';
 const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.13.0';
+const WORKER_BUILD='0.13.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -37,7 +37,7 @@ function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); retur
 // ("[$figma](…)", trailing "\\"); the body sent is always the cleaned one.
 const rawConfig=async()=>(await S.get(['config'])).config;
 const read=async()=>{
-  const d=await S.get(['lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup']);
+  const d=await S.get(['backoff','lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup']);
   // prompt here is the full message posted (always-included text + body).
   // Writers that change the URL re-read the stored config (rawConfig).
   if(d.config?.prompt!=null)d.config={...d.config,prompt:composeMessage(d.config),...(d.config.rollover?{rollover:{...d.config.rollover,initialPrompt:cleanPrompt(d.config.rollover.initialPrompt)}}:{})};
@@ -87,11 +87,24 @@ async function observeAfterPost(){
   const head=await fetchBranchHead(c.github);
   const at=Date.now();
   if(head.status!=='OK'){await S.set({evidence:{...(evidence??{}),lastCheck:{at,status:head.status,error:head.error??null}}});return;}
-  const z=nextZeroOutput(zeroOutput,head);
+  // A PR update counts as activity too; the branch alone missed real work.
+  const pr=await fetchLatestPullActivity(c.github).catch(()=>null);
+  const marker=pr?.status==='OK'&&pr.updatedAt?`${head.sha}|${pr.updatedAt}`:head.sha;
+  const z=nextZeroOutput(zeroOutput,{...head,sha:marker});
   await S.set({evidence:{sha:head.sha,url:head.url,committedAt:head.committedAt,observedAt:at,changed:z.changed,repo:c.github.repo,branch:c.github.branch,lastCheck:{at,status:'OK'}}});
   let notifiedForSha=z.notifiedForSha;
-  if(z.notify){await notify('zero-output',zeroOutputNotice(c,z.count,head));notifiedForSha=head.sha;}
+  if(z.notify){await notify('zero-output',zeroOutputNotice(c,z.count,head));notifiedForSha=marker;}
   await S.set({zeroOutput:{sha:z.sha,count:z.count,notifiedForSha,at}});
+  // Human 2026-12-03: a chat that answers without working should not be fed
+  // every 10 minutes (it burns usage and fills chats). After 6 posts with no
+  // branch or PR activity wait 30 minutes, after 12 wait 60. Any activity
+  // returns to the normal interval on the next post.
+  const backoff=z.count>=12?60:z.count>=6?30:0;
+  await S.set({backoff:backoff?{minutes:backoff,count:z.count,at}:null});
+  if(backoff>c.intervalMinutes){
+    const {state:s}=await read();
+    if(s?.enabled&&!s.pending){const next={...s,nextDue:Math.max(s.nextDue??0,at+backoff*60000)};await save(next);await schedule(c,next);}
+  }
   if(c.github.stopOnPr){
     const pr=await fetchPullState({repo:c.github.repo,number:c.github.stopOnPr});
     await S.set({prStop:{at,number:c.github.stopOnPr,status:pr.status,merged:pr.merged??null,state:pr.state??null,url:pr.url??null}});

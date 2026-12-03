@@ -118,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.13.0');
+ assert.equal(result.workerBuild,'0.13.1');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -265,7 +265,7 @@ test('three posts without a branch move send one zero-output notice; a move rese
  const h=await harness({configPatch:notifyConfig,stored:{slackToken:TOKEN},net});
  const send=async()=>{h.db.state.nextDue=null;assert.equal((await h.message({action:'once'})).event,'CONFIRMED');};
  await send();await send();assert.equal(h.net.posts().length,0);assert.equal(h.db.zeroOutput.count,2);
- await send();assert.equal(h.net.posts().length,1);assert.match(h.net.posts()[0],/投稿が3件/);assert.match(h.net.posts()[0],/案件A/);
+ await send();assert.equal(h.net.posts().length,1);assert.match(h.net.posts()[0],/3回送っても成果が出ていません/);assert.match(h.net.posts()[0],/案件A/);
  await send();assert.equal(h.net.posts().length,1,'notify once per streak');assert.equal(h.db.zeroOutput.count,4);
  sha='b'.repeat(40);await send();assert.equal(h.db.zeroOutput.count,1);assert.equal(h.db.evidence.changed,true);
  assert.equal(h.db.evidence.sha,sha);assert.equal(h.db.state.enabled,false);
@@ -723,4 +723,16 @@ test('the extension tells the Mac itself when it cannot send for an hour, withou
  assert.equal(globalThis.__notes.filter(x=>x.id.startsWith('figma-skip-')).length,1,'not again within two hours');
  const off=await harness({state:running(),configPatch:{desktopNotify:false},probe:'AUTH_REQUIRED'});globalThis.__notes=[];
  await off.fireAlarm();assert.equal(globalThis.__notes.length,0,'can be turned off');
+});
+test('PR updates count as activity, and posting slows to 30 then 60 minutes while nothing moves',async()=>{
+ let prUpdated='2026-12-03T00:00:00Z';
+ const net=defaultNet();const base=net.fetch;
+ net.fetch=async(url,init)=>url.includes('/pulls?')?{status:200,json:async()=>[{number:9,updated_at:prUpdated}]}:base(url,init);
+ const h=await harness({state:running(),configPatch:{...notifyConfig,slack:null,intervalMinutes:10},net,stored:{zeroOutput:{sha:'a'.repeat(40)+'|'+prUpdated,count:5}}});
+ await h.fireAlarm();
+ assert.equal(h.db.zeroOutput.count,6);assert.equal(h.db.backoff.minutes,30);assert.ok(h.db.state.nextDue-Date.now()>=29*60000,'waits 30 minutes');
+ prUpdated='2026-12-03T01:00:00Z';h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();
+ assert.equal(h.db.zeroOutput.count,1,'a PR update resets the count');assert.equal(h.db.backoff,null);assert.ok(h.db.state.nextDue-Date.now()<=11*60000,'back to the normal interval');
+ h.db.zeroOutput.count=11;h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();
+ assert.equal(h.db.backoff.minutes,60);
 });

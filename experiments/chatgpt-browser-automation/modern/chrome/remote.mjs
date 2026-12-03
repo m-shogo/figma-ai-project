@@ -62,3 +62,16 @@ export async function fetchPullState({repo, number}) {
     return {status: 'NETWORK_OR_RESPONSE_ERROR'};
   }
 }
+
+// Latest update among pull requests into the watched branch. Work often shows
+// up as PR updates long before the branch moves (observed 2026-12-02/03).
+export async function fetchLatestPullActivity({repo, branch}) {
+  if (!await chrome.permissions.contains({origins: [GITHUB_ORIGIN]})) return {status: 'PERMISSION_MISSING'};
+  try {
+    const r = await gh(`/repos/${segment(repo)}/pulls?state=all&base=${encodeURIComponent(branch)}&sort=updated&direction=desc&per_page=1`);
+    if (r.status !== 200 || !Array.isArray(r.body)) return {status: 'GITHUB_ERROR', error: `HTTP_${r.status}`};
+    return {status: 'OK', updatedAt: r.body[0]?.updated_at ?? null, number: r.body[0]?.number ?? null};
+  } catch {
+    return {status: 'NETWORK_OR_RESPONSE_ERROR'};
+  }
+}
