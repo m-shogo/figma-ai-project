@@ -791,3 +791,10 @@ test('without local-setup.json an update changes nothing',async()=>{
  globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
  assert.equal(h.db.localSetupApplied,undefined);assert.equal(h.db.state.reason,'RESUMED_AFTER_UPDATE');
 });
+test('the settings page, the worker and the manifest carry the same build',async()=>{
+ const {readFile}=await import('node:fs/promises');const dir=new URL('../modern/chrome/',import.meta.url);
+ const ui=(await readFile(new URL('popup.mjs',dir),'utf8')).match(/UI_BUILD='([^']+)'/)[1];
+ const worker=(await readFile(new URL('worker.mjs',dir),'utf8')).match(/WORKER_BUILD='([^']+)'/)[1];
+ const manifest=JSON.parse(await readFile(new URL('manifest.json',dir),'utf8')).version;
+ assert.equal(ui,worker);assert.equal(worker,manifest);
+});
