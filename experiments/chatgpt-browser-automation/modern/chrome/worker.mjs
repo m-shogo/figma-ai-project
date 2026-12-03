@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.3';
+const WORKER_BUILD='0.17.4';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -669,8 +669,8 @@ async function verifyRollover(){
   catch(e){r={event:e.message};}
   if(r.event==='INITIAL_VERIFIED')return completeRollover(t2,r.newUrl,r.turnKey,'EXTENSION_VERIFIED');
   const tries=txn.verifyTries+1;
-  if(tries>=ROLLOVER_VERIFY_LIMIT)return toHuman({...t2,verifyTries:tries},r.reason??r.event);
-  await S.set({rollover:{...t2,verifyTries:tries,newUrl:txn.newUrl??r.newUrl??null,lastVerify:{at:Date.now(),event:r.event,opened}}});
+  if(tries>=ROLLOVER_VERIFY_LIMIT)return toHuman({...t2,verifyTries:tries,lastVerify:{at:Date.now(),event:r.event,opened,look:r.look??null}},r.reason??r.event);
+  await S.set({rollover:{...t2,verifyTries:tries,newUrl:txn.newUrl??r.newUrl??null,lastVerify:{at:Date.now(),event:r.event,opened,look:r.look??null}}});
   await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+60000});
   return {event:'ROLLOVER_RESULT_UNKNOWN',verifyTries:tries};
 }

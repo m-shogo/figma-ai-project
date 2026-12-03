@@ -133,7 +133,14 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const turns = userTurns();
     const hit = turns.find(t => t.key && matchesPayload(t));
     // A posted turn (it has a key) is proof; text ChatGPT kept in the box does not undo it.
-    if (!hit) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url};
+    if (!hit) {
+      // Diagnostics only (our own posted text, never a reply): why no match.
+      const first = turns[0], t = first ? norm(first.body.innerText ?? first.body.textContent).replace(/\s+/g,'') : '';
+      const look = {userTurns: turns.length, keyed: turns.filter(x => x.key).length, hidden: document.hidden, placeholder: placeholder(),
+        length: t.length, expectedLength: norm(expected).replace(/\s+/g,'').length, headOk: urlParts ? t.startsWith(urlParts.head) : null, tailOk: urlParts ? t.endsWith(urlParts.tail) : null,
+        start: t.slice(0, 24), end: t.slice(-24)};
+      return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url,look};
+    }
     return {event:'INITIAL_VERIFIED',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url,turnKey:hit.key};
   }
   if (mode === 'verify-posted') {
