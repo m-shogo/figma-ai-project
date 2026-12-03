@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.14.4';
+const WORKER_BUILD='0.15.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -455,6 +455,10 @@ async function run(manual=false) {
     if(manual){const next={...s,skipped:s.skipped+1,lastOutputAt:now,nextDue:now+c.intervalMinutes*60000,reason:'BUSY'};await save(next);await schedule(c,next);return probe;}
     return skip(c,s,'BUSY',probe);
   }
+  // Human 2026-12-03 (image work): one reply can fill a whole chat, so each
+  // post goes to a brand-new chat in the project once the current one is idle
+  // (or already full). The old chat is left as it is.
+  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event))return beginRollover('FRESH_CHAT');
   if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
   // Human 2026-12-02: a chat that will not load three slots in a row is left
   // for a new chat in the same project, exactly like a full one.
@@ -561,11 +565,12 @@ async function beginRollover(trigger){
   const projectPath=projectPathOf(c.url);
   if(!projectPath)throw Error('PROJECT_NEW_CHAT_UNAVAILABLE');
   const number=chatNumberOf(chatCounter,rolloverHistory)+1;
-  const text=buildInitialText({number,config:c,evidence,fromUrl:c.url});
+  // A fresh chat per post carries the message alone (no handover preamble).
+  const text=trigger==='FRESH_CHAT'?c.prompt:buildInitialText({number,config:c,evidence,fromUrl:c.url});
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
-  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED','FRESH_CHAT'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});
@@ -612,7 +617,8 @@ async function completeRollover(txn,newUrl,turnKey,how){
   const next={...s,pending:null,sent:s.sent+1,lastOutputAt:now,reason:'ROLLOVER_COMPLETE',enabled:txn.continueAfter&&!F().halted,nextDue:now+c.intervalMinutes*60000};
   await save(next);
   if(next.enabled)await schedule(config,next);
-  await notify('rollover',rolloverNotice(config,txn,newUrl,closed));
+  // A fresh chat per post is routine, not news: no notice each time.
+  if(txn.trigger!=='FRESH_CHAT')await notify('rollover',rolloverNotice(config,txn,newUrl,closed));
   return {event:'ROLLOVER_COMPLETE',newUrl,number:txn.number,closedOldTabs:closed};
 }
 async function toHuman(txn,cause){

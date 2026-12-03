@@ -118,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.14.4');
+ assert.equal(result.workerBuild,'0.15.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -760,4 +760,15 @@ test('a new chat that is "full" again before any normal post stops instead of cr
  ok.tabs[0].url=OLD_URL;
  await ok.fireAlarm();
  assert.equal(ok.initialCalls.length,1,'a chat that did take normal posts is handed over as usual');
+});
+test('fresh-chat mode posts each message in a brand-new chat once the current one is idle, without the loop guard or a notice',async()=>{
+ globalThis.__notes=[];
+ const h=await harness({state:running(),configPatch:{...projectConfig,freshChat:true,prompt:'画像を1件進めて'},stored:{rolloverHistory:[{number:2,at:Date.now()-60000,trigger:'FRESH_CHAT',to:OLD_URL}],lastSent:{confirmedAt:Date.now()-60000,kind:'ROLLOVER'}}});
+ h.tabs[0].url=OLD_URL;
+ await h.fireAlarm();
+ assert.equal(h.initialCalls.length,1);assert.equal(h.initialCalls[0].prompt,'画像を1件進めて','the message alone, no handover preamble');
+ assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true);assert.equal(h.db.rolloverHistory.at(-1).trigger,'FRESH_CHAT');
+ assert.equal(globalThis.__notes.filter(n=>n.id.startsWith('figma-rollover')).length,0);
+ const busy=await harness({state:running(),configPatch:{...projectConfig,freshChat:true},probe:{event:'BUSY',assistantLength:5}});
+ busy.tabs[0].url=OLD_URL;await busy.fireAlarm();assert.equal(busy.initialCalls.length,0,'waits while the current chat is still working');
 });

@@ -157,6 +157,7 @@
       <section class="card">
         <h2><svg class="ico"><use href="#i-swap"/></svg>新チャットへの引継ぎ</h2>
         <p class="hint">送信先がプロジェクト内のチャット（/g/…/c/…）のときだけ使えます。同じプロジェクトに新しいチャットを作り、Figma付きで「番号＋初回だけの引継ぎ文＋確認したGit＋前のチャットURL＋通常本文」を投稿します。投稿を確認できてから送信先を切り替えます。</p>
+        <label class="confirmation"><input id="fresh-chat" type="checkbox"><span><strong>毎回新しいチャットで送る</strong>　送るたびに同じプロジェクトに新しいチャットを作り、そこへ文を1回だけ送ります（前のチャットの返答が終わってから）。画像生成など、1回の返答でチャットが満杯になる作業向けです。前のチャットの続きは見えないので、進み具合をGitに保存する手順と組み合わせてください。</span></label>
         <label class="confirmation"><input id="rollover-auto" type="checkbox" checked><span><strong>自動で引き継ぐ</strong>　会話の長さの上限を検出したら、新チャットへ引き継いで定期送信を続けます。</span></label>
         <label class="confirmation"><input id="follow-new" type="checkbox" checked><span><strong>新しいチャットへ切り替える</strong>　同じプロジェクトで、いまの送信先より新しく作ったチャットをChromeで開くと、送信先をそのチャットに切り替えます（古いチャットを開いても切り替えません）。</span></label>
         <label class="confirmation"><input id="rollover-close" type="checkbox" checked><span><strong>前のタブを閉じる</strong>　引継ぎを確認できたら、前のチャットのタブを閉じます。</span></label>

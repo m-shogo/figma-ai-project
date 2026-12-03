@@ -68,6 +68,7 @@ export function validateConfig(c) {
   }
   if (c.asap !== undefined && typeof c.asap !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.figma !== undefined && typeof c.figma !== 'boolean') throw Error('CONFIG_INVALID');
+  if (c.freshChat !== undefined && typeof c.freshChat !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.followNewChat !== undefined && typeof c.followNewChat !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.recovery != null && (typeof c.recovery.stopDeadStream !== 'boolean' || c.recovery.clearStaleDraft !== undefined && typeof c.recovery.clearStaleDraft !== 'boolean')) throw Error('CONFIG_INVALID');
   if (c.rollover != null) {

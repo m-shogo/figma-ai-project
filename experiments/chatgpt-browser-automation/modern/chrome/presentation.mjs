@@ -129,7 +129,7 @@ export function report(data={}){
  L.push('※投稿の確認と、Figma取得・案件実装の成功は別です。Tokenやパスワードは含みません。');
  return L.join('\n');
 }
-export const triggerLabel=t=>({CONVERSATION_FULL:'会話上限',CHAT_UNLOADABLE:'チャットが開けない',STUCK_ERROR:'エラー表示が消えない',DELIVERY_FAILED:'送信が届かない',NEW_CHAT_TAB:'新しいチャットを開いた'}[t]??'手動');
+export const triggerLabel=t=>({CONVERSATION_FULL:'会話上限',CHAT_UNLOADABLE:'チャットが開けない',STUCK_ERROR:'エラー表示が消えない',FRESH_CHAT:'毎回新しいチャット',DELIVERY_FAILED:'送信が届かない',NEW_CHAT_TAB:'新しいチャットを開いた'}[t]??'手動');
 const prefix=c=>`【Figma継続送信】${label(c)}`;
 export function stopNotice(data,reason){
  const c=data.config??{},m=messages[reason];
