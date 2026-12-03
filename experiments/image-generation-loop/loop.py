@@ -70,6 +70,8 @@ def main():
     start.add_argument("--reference", type=Path, action="append", default=[])
     start.add_argument("--instruction", required=True)
     start.add_argument("--keep", required=True)
+    start.add_argument("--catalog", type=Path, help="JSON catalog with an assets array")
+    commands.add_parser("initial", help="emit the initial generation brief")
 
     record = commands.add_parser("record")
     record.add_argument("attempt", type=identifier)
@@ -86,6 +88,15 @@ def main():
 
     try:
         if args.command == "start":
+            specification = {}
+            if args.catalog:
+                matches = [
+                    row for row in read_record(args.catalog)["assets"]
+                    if row["id"] == args.asset
+                ]
+                if len(matches) != 1 or matches[0]["type"] != args.kind:
+                    raise ValueError("expected one catalog row matching the asset ID and kind")
+                specification = {"production_specification": matches[0]}
             write_record(root / "job.json", {
                 "version": 1,
                 "asset": args.asset,
@@ -94,19 +105,26 @@ def main():
                 "references": [capture(root, ref) for ref in args.reference],
                 "instruction": args.instruction,
                 "keep": args.keep,
+                **specification,
             })
+        elif args.command == "initial":
+            print(json.dumps(read_record(root / "job.json"), ensure_ascii=False, indent=2))
         elif args.command == "retry":
             print(json.dumps(brief(root, args.attempt), ensure_ascii=False, indent=2))
         else:
             read_record(root / "job.json")
             if (args.decision == "revise") != bool(args.change and args.change.strip()):
                 raise ValueError("provide --change exactly when the decision is revise")
-            if args.parent:
-                brief(root, args.parent)
+            parent = brief(root, args.parent) if args.parent else None
+            candidate = capture(root, args.candidate)
+            identical = bool(parent and parent["edit_source"]["sha256"] == candidate["sha256"])
+            if identical and args.decision == "accept":
+                raise ValueError("candidate bytes match the parent; record the failed repair as revise or reject")
             write_record(attempt_path(root, args.attempt), {
                 "id": args.attempt,
                 "parent": args.parent,
-                "candidate": capture(root, args.candidate),
+                "candidate": candidate,
+                "identical_to_parent": identical,
                 "method": args.method,
                 "review": {
                     "decision": args.decision,
@@ -114,7 +132,7 @@ def main():
                     "change_requested": args.change,
                 },
             })
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")
 
 
