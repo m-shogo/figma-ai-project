@@ -118,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.15.0');
+ assert.equal(result.workerBuild,'0.15.1');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -771,4 +771,23 @@ test('fresh-chat mode posts each message in a brand-new chat once the current on
  assert.equal(globalThis.__notes.filter(n=>n.id.startsWith('figma-rollover')).length,0);
  const busy=await harness({state:running(),configPatch:{...projectConfig,freshChat:true},probe:{event:'BUSY',assistantLength:5}});
  busy.tabs[0].url=OLD_URL;await busy.fireAlarm();assert.equal(busy.initialCalls.length,0,'waits while the current chat is still working');
+});
+test('local-setup.json is applied once on an update: settings change and the stopped 案件 starts',async()=>{
+ const net=defaultNet();const base=net.fetch;let served=0;
+ const setup={id:'s1',profiles:[{match:{project:OLD_URL.match(/g-p-[0-9a-f]{32}/)[0]},set:{figma:false,freshChat:true,prompt:'新しい固定文',alwaysText:'',url:'https://evil.example/'},start:true},{match:{name:'無い案件'},set:{figma:false}}]};
+ net.fetch=async(url,init)=>String(url).endsWith('local-setup.json')?(served++,{ok:true,status:200,json:async()=>structuredClone(setup)}):base(url,init);
+ const h=await harness({net,configPatch:projectConfig,state:{...initialState(),enabled:false,reason:'ROLLOVER_LOOP'}});
+ globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,50));await h.message({action:'status'});
+ assert.equal(h.db.config.figma,false);assert.equal(h.db.config.freshChat,true);assert.equal(h.db.config.prompt,'新しい固定文');
+ assert.equal(h.db.config.url,OLD_URL,'fields outside the allow-list are ignored');
+ assert.equal(h.db.state.enabled,true);assert.ok(h.alarm.when<=Date.now()+61000,'sends within a minute');
+ assert.equal(h.db.localSetupApplied.results[1].event,'SETUP_NO_MATCH');
+ h.db.config.figma=true;
+ globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,50));await h.message({action:'status'});
+ assert.equal(h.db.config.figma,true,'the same setup id is not applied twice');assert.equal(served,2);
+});
+test('without local-setup.json an update changes nothing',async()=>{
+ const h=await harness({state:running()});
+ globalThis.__onInstalled({reason:'update'});await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.localSetupApplied,undefined);assert.equal(h.db.state.reason,'RESUMED_AFTER_UPDATE');
 });

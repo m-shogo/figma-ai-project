@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.15.0';
+const WORKER_BUILD='0.15.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -673,7 +673,7 @@ async function dispatch(msg) {
     const {slackToken:_never,...data}=await read();
     // The page edits the stored settings, not the composed message.
     data.config=await rawConfig();
-    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,hasSlackToken:!!slackToken};
+    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,hasSlackToken:!!slackToken,localSetup:(await chrome.storage.local.get('localSetupApplied')).localSetupApplied??null};
   }
   if(msg.action==='watch-github') {
     // One click from the dashboard, even while running: watch the repository
@@ -939,7 +939,45 @@ chrome.runtime.onStartup.addListener(()=>{(async()=>{
 // Human 2026-12-02: a 🔄 must not need a manual restart. After an update, a
 // schedule that was running with nothing uncertain keeps running (next look in
 // 1 minute). Anything uncertain, or a fresh install, still stops.
-chrome.runtime.onInstalled.addListener(details=>{(async()=>{for(const {id} of await listProfiles())withProfile(id,async()=>{
+// Human 2026-12-03: an agent cannot click this page, so settings can also come
+// from local-setup.json next to the extension (git-ignored, never published).
+// It is read on 🔄 only, and each setup id is applied once. A profile is
+// matched by its target project or its name; anything uncertain is skipped.
+const SETUP_FIELDS=['prompt','alwaysText','figma','freshChat','asap','intervalMinutes','github','projectName'];
+async function applyLocalSetup(){
+  let setup;
+  try{const r=await fetch(chrome.runtime.getURL('local-setup.json'),{cache:'no-store'});if(!r.ok)return;setup=await r.json();}catch{return;}
+  if(!setup||typeof setup.id!=='string'||!Array.isArray(setup.profiles))return;
+  const {localSetupApplied:done}=await chrome.storage.local.get('localSetupApplied');
+  if(done?.id===setup.id)return;
+  const results=[];
+  for(const want of setup.profiles){
+    const profiles=await listProfiles();
+    const all=await chrome.storage.local.get(null);
+    const hits=profiles.filter(p=>{const c=all[nsOf(p.id)+'config'];if(!c?.url)return false;
+      if(want.match?.project&&projectPathOf(c.url)?.includes(want.match.project))return true;
+      return !!want.match?.name&&p.name===want.match.name;});
+    if(hits.length!==1){results.push({match:want.match,event:hits.length?'SETUP_AMBIGUOUS':'SETUP_NO_MATCH'});continue;}
+    results.push(await withProfile(hits[0].id,async()=>{
+      const c=await rawConfig(),{state:s}=await read();
+      const patch=Object.fromEntries(Object.entries(want.set??{}).filter(([k])=>SETUP_FIELDS.includes(k)));
+      const next={...c,...patch};
+      try{validateConfig(next);}catch(e){return {profile:hits[0].id,event:'SETUP_INVALID',error:e.message};}
+      if(s&&(!validState(s)||s.pending))return {profile:hits[0].id,event:'SETUP_RECONCILE_REQUIRED'};
+      await S.set({config:next});
+      if(want.start&&next.exclusiveOwnerConfirmed){
+        F().halted=false;
+        await setRecovery({...(await getRecovery()),episode:null,notified:{},transient:null,preSendFails:0,preSendReloaded:false,reopenedFor:null});
+        // Resumed below like any running schedule after an update: sends within a minute.
+        await save({...(s??initialState()),enabled:true,nextDue:Date.now(),reason:'SCHEDULED'});
+      }
+      await record({event:'LOCAL_SETUP_APPLIED',setup:setup.id,fields:Object.keys(patch),started:!!want.start});
+      return {profile:hits[0].id,event:'LOCAL_SETUP_APPLIED',fields:Object.keys(patch)};
+    }).catch(e=>({profile:hits[0].id,event:'SETUP_FAILED',error:e.message})));
+  }
+  await chrome.storage.local.set({localSetupApplied:{id:setup.id,at:Date.now(),results}});
+}
+chrome.runtime.onInstalled.addListener(details=>{(async()=>{if(details?.reason==='update')await applyLocalSetup().catch(()=>{});for(const {id} of await listProfiles())withProfile(id,async()=>{
   const {config:c,state:s,rollover:txn}=await read();
   if(details?.reason==='update'&&c&&s?.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'&&!txn){F().halted=false;return bootProfile();}
   if(details?.reason==='update'&&c&&s?.enabled&&!s.pending&&!txn&&validState(s)){
