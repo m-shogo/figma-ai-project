@@ -6,8 +6,9 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.12.5';
+const WORKER_BUILD='0.13.0';
 // Stops the human already sees on screen, or that are the human's own action.
+const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
 // Profiles (案件): each has its own config, state, alarms and stop flag.
@@ -36,13 +37,34 @@ function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); retur
 // ("[$figma](…)", trailing "\\"); the body sent is always the cleaned one.
 const rawConfig=async()=>(await S.get(['config'])).config;
 const read=async()=>{
-  const d=await S.get(['config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup']);
+  const d=await S.get(['lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup']);
   // prompt here is the full message posted (always-included text + body).
   // Writers that change the URL re-read the stored config (rawConfig).
   if(d.config?.prompt!=null)d.config={...d.config,prompt:composeMessage(d.config),...(d.config.rollover?{rollover:{...d.config.rollover,initialPrompt:cleanPrompt(d.config.rollover.initialPrompt)}}:{})};
   return d;
 };
+// Human 2026-12-02: watch without a person or another agent. The extension
+// knows why it stopped, so it tells the Mac directly (no Slack setup needed).
+// Same kind at most once per 2 hours, except stops and handovers.
+const DESKTOP_KINDS={stop:'attention','rollover-human':'attention',skip:'attention',stall:'attention','zero-output':'attention','pr-merged':'off',rollover:'on'};
+const DESKTOP_REPEAT=2*HOUR_MS;
+async function desktopNotify(kind,text){
+  const icon=DESKTOP_KINDS[kind];
+  if(!icon||!globalThis.chrome?.notifications?.create)return null;
+  const {config:c,lastDesktop}=await read();
+  if(c?.desktopNotify===false)return null;
+  const prev=lastDesktop?.[kind];
+  if(!['stop','rollover','rollover-human','pr-merged'].includes(kind)&&prev&&Date.now()-prev<DESKTOP_REPEAT)return {status:'THROTTLED'};
+  const lines=String(text).split('\n').filter(Boolean);
+  const title=(lines[0]??'Figma継続送信').replace(/^【Figma継続送信】/,'Figma継続送信：');
+  const message=lines.slice(1,4).join('\n').slice(0,300);
+  try{await chrome.notifications.create(`figma-${kind}-${Date.now()}`,{type:'basic',iconUrl:`icons/icon-${icon}-128.png`,title,message,priority:icon==='attention'?2:0});}
+  catch{return {status:'ERROR'};}
+  await S.set({lastDesktop:{...(lastDesktop??{}),[kind]:Date.now()}});
+  return {status:'SHOWN'};
+}
 async function notify(kind,text,{force=false}={}){
+  await desktopNotify(kind,text).catch(()=>{});
   const {config:c}=await read();
   if(!force&&!c?.slack?.enabled)return {status:'DISABLED'};
   const {slackToken}=await S.get('slackToken');
@@ -894,3 +916,6 @@ chrome.runtime.onInstalled.addListener(details=>{(async()=>{for(const {id} of aw
 // The toolbar icon is set from stored states at every worker start, so a
 // browser restart never shows "off" while a schedule is running.
 const booted=(async()=>{for(const {id} of await listProfiles())await withProfile(id,async()=>{try{await bootProfile();}catch(e){await stop(e.message);}}).catch(()=>{});await updateToolbar().catch(()=>{});})();
+
+// Clicking a notice opens the dashboard in a tab.
+globalThis.chrome?.notifications?.onClicked?.addListener(id=>{if(String(id).startsWith('figma-')){chrome.tabs.create({url:chrome.runtime.getURL('popup.html')}).catch(()=>{});chrome.notifications.clear(id).catch?.(()=>{});}});

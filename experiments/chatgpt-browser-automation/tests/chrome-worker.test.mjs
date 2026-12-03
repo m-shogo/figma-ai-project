@@ -17,6 +17,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
     // Like Chrome: only the requested keys come back.
     storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{for(const x of Array.isArray(k)?k:[k])delete db[x];}}},
     permissions:{contains:async()=>granted},
+    notifications:{create:async(id,o)=>{(globalThis.__notes??=[]).push({id,...o});},clear:async()=>{},onClicked:{addListener(){}}},
     action:{setBadgeText:async()=>{},setIcon:async x=>{icons.push(x.path[16]);},setTitle:async()=>{},onClicked:{addListener(){}}},
     tabs:{query:async()=>structuredClone(tabs),
       create:async({url})=>{const t={id:nextTab++,url,status:'complete'};tabs.push(t);created.push(url);return structuredClone(t);},
@@ -117,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.12.5');
+ assert.equal(result.workerBuild,'0.13.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -711,4 +712,15 @@ test('one click sets GitHub watching from the message without stopping the sched
  assert.equal(r.event,'GITHUB_WATCH_SET');assert.deepEqual(h.db.config.github,{repo:'m-shogo/figma-ai-project',branch:'so',stopOnPr:null});assert.equal(h.db.state.enabled,true);
  assert.equal((await h.message({action:'watch-github'})).event,'GITHUB_ALREADY_SET');
  const n=await harness({state:running()});assert.equal((await n.message({action:'watch-github'})).event,'GITHUB_NOT_FOUND');assert.equal(n.db.state.enabled,true);
+});
+test('the extension tells the Mac itself when it cannot send for an hour, without Slack, and not again within two hours',async()=>{
+ globalThis.__notes=[];
+ const h=await harness({state:running(),probe:{event:'TRANSIENT_PAGE_ERROR',alertText:'Message delivery timed out'},stored:{recovery:{episode:{since:Date.now()-2*3600000},transient:{reloads:2,stages:['x']}}}});
+ await h.fireAlarm();
+ const n=globalThis.__notes.filter(x=>x.id.startsWith('figma-skip-'));
+ assert.equal(n.length,1);assert.match(n[0].title,/Figma継続送信/);assert.match(n[0].iconUrl,/attention/);assert.equal(h.net.posts().length,0,'no Slack needed');
+ h.db.recovery.notified={};h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();
+ assert.equal(globalThis.__notes.filter(x=>x.id.startsWith('figma-skip-')).length,1,'not again within two hours');
+ const off=await harness({state:running(),configPatch:{desktopNotify:false},probe:'AUTH_REQUIRED'});globalThis.__notes=[];
+ await off.fireAlarm();assert.equal(globalThis.__notes.length,0,'can be turned off');
 });
