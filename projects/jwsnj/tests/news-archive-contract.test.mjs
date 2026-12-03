@@ -365,3 +365,11 @@ test('archive pager does not emit unusable filtered destinations', () => {
     assert.equal((html.match(/<a class="page-numbers/g)||[]).length,4-missing.length);
   }
 });
+
+test('archive pager uses scoped hover transitions and retains reduced motion', () => {
+  const pager = css.slice(css.indexOf('  .jwsnj_newsArchive_pager {'), css.indexOf('  :is(a, summary):focus-visible'));
+  assert.match(pager, /&:is\(a\)\s*\{\s*transition:\s*color var\(--transition-duration\), background-color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none;/);
+  assert.match(pager, /&:is\(a\)\s*\{\s*text-decoration:\s*underline solid transparent;\s*transition:\s*text-decoration-color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none;/);
+  assert.match(pager, /&:is\(\.prev, \.next\)\s*\{\s*@media \(any-hover: hover\)\s*\{\s*text-decoration-color:\s*currentColor;/);
+  assert.match(pager, /&\[aria-disabled='true'\]\s*\{\s*visibility:\s*hidden;/);
+});
