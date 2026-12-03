@@ -217,6 +217,28 @@ Status: PROJECT-ONLY EVIDENCE / Human feedback: 2026-11-20
 - 2026-11-28 continuation: start so670ddef. Official Figma skill/session e2a8e31b-a154-4f24-8b2e-82b59f3f228f PC344:1027/SP442:2880 PC344:968/SP442:2842 PC357:938/SP442:2908 context/images. #806 head5425a119 CI5/5, actual WP run46058881150/job140708009484 checkout3c85031; nativeFileLinks12/12, Details36/36, inPage9/9, nativeEditorPathIcons2/2, nativeFrontendPathIcons2/2, invalid0/save/reopen/front PASS; CSS run46058881111/job140708009219 fileIconCase15/15. Artifacts15228470853 +15228390802 reviewed 6 isolated icon PNG +4 actual link PNG +2 button/font PC PNG; actual editor PDF glyph visible. Merge c70c17a9b84a144645fd54b3407fe206030888ba. No exact Figma copy/Google font network/physical device acceptance. Earlier WebKit abrupt close and local stamp failure not reproduced, not solved. Independent fallback gap: existing feature guard returns before registering Escape even though native details remains keyboard-operable. Move guard after Escape handler (native open/name semantics, no new fixed heights or CSS changes). Actual WP QA 3 engines ×3 widths ×2 modes: no-JS native Enter/Space and focus, JS feature-off Escape/focus from panel; no-JS tests native fallback, feature-off is a guard simulation not historical browser coverage. New independent CI step retains all prior strict motion assertions and failure status. #785 held workflow patch inspected (adds tabs before native parts), #664/#523/#524/534:1706/ACF/TOP/schedule unchanged. Next READY latest fallback CI and images, then compare native close traces if recurrence; do not claim intermittent defect fixed.
 
 
+## 2026-12-03 — 共通パーツ受入の停滞解除（STALLED / PROJECT_ONLY）
+
+開始 base `5adba0cf926660f0ce23ed63a2bfc225a5d4c804`。以下は現行 open PR の最新 head に紐づく観測であり、新しいテスト実行や実機合格ではない。既存の #523/#524 は OPEN。
+
+| PR / head | 実WP run | 実測された阻害条件 / 次の条件 |
+| --- | --- | --- |
+| #911 / fd9f34d | [46909316103](https://github.com/m-shogo/figma-ai-project/actions/runs/46909316103) | CANCELLED。job143560085513 の apt 181 packages newly installed (予定) 表示後、依存導入中に job cancellation、WP setup未到達。Static/Guard/Audit成功のみ。 |
+| #872 / 6b2f836c | [46862825536](https://github.com/m-shogo/figma-ai-project/actions/runs/46862825536) | CANCELLED。既存nav593 hidden-footer QA修正あり。Chromium部分証拠あり、Firefox/WebKit全受入なし。 |
+| #880 / b663bd3 | [46899004991](https://github.com/m-shogo/figma-ai-project/actions/runs/46899004991) | FAIL。実category21/21・native fallback6/6は過去の部分合格、TOP15失敗は未解除。 |
+| #907 / 662226d | [46897639799](https://github.com/m-shogo/figma-ai-project/actions/runs/46897639799) | CANCELLED。CSS job143518277077 textBoxCSS15/15・partsTextResize18/18。今回の正式Figma session eb1f6b3c-56ce-4f1e-b27d-a43bbf2b534c PC344:922/SP442:2782 context・画像: PC40/SP32内余白、radius5、本文16/1.6。候補の先頭リスト余白変更はこの既存box ownerに限定、実WP受入は未完。 |
+| #664 / 3ea9715 | [45742484127](https://github.com/m-shogo/figma-ai-project/actions/runs/45742484127) | FAIL / W9・Cursor CMS owner。通常Course固定5件とリンク付き明示QA fixtureの注入条件をownerと確定。 |
+| #785 / 89b506c | [45971303769](https://github.com/m-shogo/figma-ai-project/actions/runs/45971303769) | FAIL / WordPressバージョン・native tabs gate。既存承認を変更しない。 |
+
+### 次の受入手順（新しい承認・環境変更の証拠がある場合のみ）
+
+1. 依存導入の実測と既存WP workflow の `timeout-minutes: 20` を基準に、既存workflow ownerと予算・runner改善を調整。#880/#885/#785 は同一workflow pathを変更中。別PRからの上書き、同条件の一斉rerun、新workflow追加、検証の削除・skip・continue-on-errorは禁止。CSS専用container方式をDocker Composeを使うWP jobにそのまま転用しない（bind mount/runner条件の確認が必要）。
+2. #664 ownerに通常表示/明示QA fixtureの契約確定を依頼済み（Issueコメント）。CMS/ACF・本番ダミーは変更せず、現行承認と整合した厳格な通常URL・fixture検証を成立させる。#872 の既存ナビ修正を先に受入し、依存 #880 の差分と最新baseを照合。
+3. #911/#907 と残る #881/#885/#887/#892/#893/#897/#899/#900 は同じSHAの全関連CI、PC/SP実画像、該当操作を順次受入。過去の部分合格や静的合格を新headの全体合格にしない。独立した実画面の欠落が証明できた場合だけ追加修正する。
+4. 再開条件未成立時は停止理由を記録し、同じ失敗の再診断・小PR量産をしない。正式素材/実CMS/物理端末の #523/#524、#785、534:1706、TOP・ACF・owner・scheduleの既存境界は保持。
+
+この追記は既存文書の進捗台帳化のみ。workflow・Theme・テスト条件は変更しない。#664の旧文書追記や既存ownerの作業を置換しない。
+
 ## 2026-12-01 — Cursor #869 とChatのTOP実装差分の振り返り
 
 Status: PROJECT_ONLY observation; existing Section Integration Ladderの実行不足に対する改善候補。別案件での効果は未検証。Human「top全然出来てなかった、たくさんやってもらったなぜchatで出来なかったか改善、反省次にいかして gitみて」。
