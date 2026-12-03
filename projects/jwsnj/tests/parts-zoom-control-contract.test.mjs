@@ -55,3 +55,8 @@ test('gallery native zoom button is visible and replaces its decorative duplicat
   assert.match(css, /opacity:\s*1/);
   assert.match(css, /&::before\s*\{\s*content:\s*var\(--icon-zoom\)/);
 });
+
+test('gallery href-less presentation anchors do not show an actionable zoom glyph', () => {
+  const gallery = css.slice(css.indexOf('/* Figma gallery PC 344:1079'));
+  assert.match(gallery, /\.wp-block-image:has\(> a\) > a:not\(\[href\]\)::after\s*\{\s*content:\s*none;\s*\}/);
+});

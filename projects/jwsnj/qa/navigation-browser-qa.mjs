@@ -588,46 +588,96 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
       console.log(JSON.stringify({engine: engineName, width, legacyWidth, scrollLockGeometry: 'PASS', before, opened, after}));
     }
     await page.evaluate(() => { document.body.style.removeProperty('min-width'); window.scrollTo(0, 400); });
-    // Desktop footer is always expanded, including a previously collapsed mobile branch.
-    await page.setViewportSize({ width: 767, height: 900 });
-    await footerButton.scrollIntoViewIfNeeded();
-    if (await footerButton.getAttribute('aria-expanded') !== 'true') await footerButton.click();
-    await footerButton.click();
-    assert.equal(await footer.getAttribute('data-open'), 'false');
-    assert.equal(await footerWrapper.evaluate(el => el.inert), true);
-    assert.ok(await footerWrapper.evaluate(el => el.getBoundingClientRect().height <= 1));
-    for (const width of [768, 1080, 1380]) {
+    // Figma PC221:335/SP506:1632 and SP510:2300/480:3954.
+    // The assigned sitemap is retained, but is not rendered visually below 1080.
+    const footerMenu = page.locator('#global_footer .gf_links-wrap');
+    const fixedCta = page.locator('.jwsnj_spCta:not(.is-space)');
+    const ctaSpace = page.locator('.jwsnj_spCta.is-space');
+    const footerTop = page.locator('#js_gf_pageTop a');
+    assert.equal(await footerMenu.count(), 1);
+    assert.equal(await fixedCta.count(), 1);
+    assert.equal(await ctaSpace.count(), 1);
+    assert.equal(await ctaSpace.getAttribute('aria-hidden'), 'true');
+    assert.equal(await page.locator('.jwsnj_spCta a[href],.jwsnj_spCta [tabindex]').count(), 0);
+    assert.deepEqual(await fixedCta.locator('.jwsnj_spCta-label').allTextContents(), ['入学案内','保護者専用','採用情報']);
+    for (const width of [320,375,767,768,1079,1080,1380]) {
+      const desktop = width >= 1080;
       await page.setViewportSize({ width, height: 900 });
-      await page.waitForFunction(() => !document.querySelector('.gfl_wrapper-02').inert);
-      const geometry = await footer.evaluate(el => {
-        const wrapper = el.querySelector('.gfl_wrapper-02');
-        const panel = wrapper.getBoundingClientRect();
-        const links = [...wrapper.querySelectorAll('a')];
-        const buttons = [...el.querySelectorAll('button')];
-        return {
-          height: panel.height,
-          duration: getComputedStyle(wrapper).transitionDuration,
-          links: links.length,
-          allInside: links.every(link => {
-            const box = link.getBoundingClientRect();
-            return box.height > 0 && box.top >= panel.top - 1 && box.bottom <= panel.bottom + 1;
-          }),
-          buttonsHidden: buttons.every(button => getComputedStyle(button).display === 'none')
-        };
-      });
-      assert.ok(geometry.height > 0 && geometry.links > 0 && geometry.allInside && geometry.buttonsHidden, JSON.stringify(geometry));
-      assert.equal(geometry.duration, '0s');
-      console.log(JSON.stringify({engine: engineName, width, footerDesktop: 'PASS', ...geometry}));
+      await waitState(false, desktop);
+      assert.equal(await footerMenu.isVisible(), desktop);
+      assert.equal(await fixedCta.isVisible(), !desktop);
+      assert.equal(await ctaSpace.evaluate(el => getComputedStyle(el).display), desktop ? 'none' : 'grid');
+      if (!desktop) {
+        assert.equal(await footerButton.isVisible(), false);
+        await footerTop.focus();
+        const hiddenFocus = await footerMenu.evaluate(el => {
+          const items = [...el.querySelectorAll('a[href],button')];
+          const focused = items.filter(item => { item.focus(); return item === document.activeElement; });
+          return {count:items.length, focused:focused.length, activeInside:el.contains(document.activeElement)};
+        });
+        assert.ok(hiddenFocus.count > 0 && hiddenFocus.focused === 0 && !hiddenFocus.activeInside, JSON.stringify(hiddenFocus));
+        const ctaGeometry = await fixedCta.evaluate(el => {
+          const rect = n => { const r=n.getBoundingClientRect(); return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}; };
+          const space = document.querySelector('.jwsnj_spCta.is-space');
+          return {bar:rect(el),space:rect(space),viewportHeight:innerHeight,
+            cells:[...el.children].map(a=>({box:rect(a),fits:a.scrollWidth<=a.clientWidth+1}))};
+        });
+        const {bar,space,cells,viewportHeight} = ctaGeometry;
+        assert.ok(Math.abs(bar.bottom-viewportHeight)<=1 && Math.abs(bar.left-space.left)<=1 &&
+          Math.abs(bar.right-space.right)<=1 && Math.abs(bar.height-space.height)<=1 && bar.height>=59 &&
+          cells.length===3 && cells.every(a=>a.fits&&Math.abs(a.box.width-bar.width/3)<=1), JSON.stringify(ctaGeometry));
+        await hamburger.focus();
+        await page.keyboard.press('Enter');
+        await waitState(true);
+        assert.equal(await fixedCta.isVisible(), false);
+        assert.equal(await ctaSpace.evaluate(el => getComputedStyle(el).display), 'grid');
+        assert.equal(await nav.locator('.gn_cta').isVisible(), true);
+        if (width===375 || width===1079) {
+          await button.click();
+          assert.equal(await button.getAttribute('aria-expanded'), 'true');
+        }
+        await page.keyboard.press('Escape');
+        await waitState(false);
+        assert.equal(await fixedCta.isVisible(), true);
+        assert.equal(await button.getAttribute('aria-expanded'), 'false');
+        assert.equal(await wrapper.evaluate(el=>el.inert), true);
+        assert.equal(await hamburger.evaluate(el=>document.activeElement===el), true);
+        if(width===375) await fixedCta.screenshot({path:'form-qa-results/sp-fixed-cta-wp-'+engineName+'-375.png'});
+        console.log(JSON.stringify({engine:engineName,width,footerSpHiddenAndCta:'PASS',hiddenFocus,ctaGeometry}));
+      } else {
+        await page.waitForFunction(() => !document.querySelector('.gfl_wrapper-02').inert);
+        const geometry = await footer.evaluate(el => {
+          const wrapper = el.querySelector('.gfl_wrapper-02');
+          const panel = wrapper.getBoundingClientRect();
+          const links = [...wrapper.querySelectorAll('a')];
+          const buttons = [...el.querySelectorAll('button')];
+          return {
+            height:panel.height,duration:getComputedStyle(wrapper).transitionDuration,links:links.length,
+            allInside:links.every(link=>{const box=link.getBoundingClientRect();return box.height>0&&box.top>=panel.top-1&&box.bottom<=panel.bottom+1;}),
+            buttonsHidden:buttons.every(button=>getComputedStyle(button).display==='none')
+          };
+        });
+        assert.ok(geometry.height>0&&geometry.links>0&&geometry.allInside&&geometry.buttonsHidden,JSON.stringify(geometry));
+        assert.equal(geometry.duration,'0s');
+        console.log(JSON.stringify({engine:engineName,width,footerDesktop:'PASS',...geometry}));
+      }
     }
-    await page.setViewportSize({ width: 767, height: 900 });
-    await page.waitForFunction(() => document.querySelector('.gfl_wrapper-02').inert);
-    await footerButton.focus();
-    await page.keyboard.press('Enter');
-    assert.equal(await footerButton.getAttribute('aria-expanded'), 'true');
-    assert.equal(await footerWrapper.evaluate(el => el.inert), false);
-    await page.keyboard.press('Enter');
-    assert.equal(await footerButton.getAttribute('aria-expanded'), 'false');
-    assert.equal(await footerWrapper.evaluate(el => el.inert), true);
+    // Crossing the boundary while the actual mobile menu is open must close
+    // the overlay and leave neither fixed nor reserved CTA on desktop.
+    await page.setViewportSize({width:1079,height:900});
+    await waitState(false);
+    await hamburger.click();
+    await waitState(true);
+    await page.setViewportSize({width:1080,height:900});
+    await waitState(false,true);
+    assert.equal(await fixedCta.isVisible(),false);
+    assert.equal(await ctaSpace.evaluate(el=>getComputedStyle(el).display),'none');
+    assert.equal(await footerMenu.isVisible(),true);
+    await page.setViewportSize({width:767,height:900});
+    await waitState(false);
+    assert.equal(await fixedCta.isVisible(),true);
+    assert.equal(await footerMenu.isVisible(),false);
+    console.log(JSON.stringify({engine:engineName,footerCtaResize:'PASS',widths:[1079,1080,767]}));
     await page.screenshot({ path: 'form-qa-results/nav-' + engineName + '-767.png', fullPage: true });
     // Mobile long text: check real text box, not only absence of a page scrollbar.
     for (const width of [320, 375]) {

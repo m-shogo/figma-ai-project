@@ -18,6 +18,9 @@ foreach (['core/columns' => 'jwsnj-background-boxes', 'core/group' => 'jwsnj-bac
     throw new RuntimeException('missing existing block style: ' . $style);
   }
 }
+if (!$styles->is_registered('core/group', 'jwsnj-bordered-box')) {
+  throw new RuntimeException('missing existing bordered group style');
+}
 $counts = [];
 $check = function ($blocks) use (&$check, &$counts, $registry) {
   foreach ($blocks as $block) {
@@ -25,7 +28,7 @@ $check = function ($blocks) use (&$check, &$counts, $registry) {
     if ($name === null && trim($block['innerHTML']) === '') {
       continue;
     }
-    if (!in_array($name, ['core/columns', 'core/column', 'core/group', 'core/heading', 'core/paragraph'], true) || !$registry->is_registered($name)) {
+    if (!in_array($name, ['core/columns', 'core/column', 'core/group', 'core/heading', 'core/paragraph', 'core/list', 'core/list-item'], true) || !$registry->is_registered($name)) {
       throw new RuntimeException('unexpected block: ' . $name);
     }
     $counts[$name] = ($counts[$name] ?? 0) + 1;
@@ -33,7 +36,7 @@ $check = function ($blocks) use (&$check, &$counts, $registry) {
   }
 };
 $check(parse_blocks($content));
-if ($counts !== ['core/columns' => 2, 'core/column' => 4, 'core/group' => 4, 'core/heading' => 4, 'core/paragraph' => 4]) {
+if ($counts !== ['core/columns' => 2, 'core/column' => 4, 'core/group' => 12, 'core/heading' => 4, 'core/paragraph' => 4, 'core/list' => 8, 'core/list-item' => 16]) {
   throw new RuntimeException('unexpected text box structure');
 }
 $id = (int) get_option('jwsnj_parts_text_boxes_qa_page_id', 0);
