@@ -5,6 +5,7 @@ on:
     paths:
       - 'projects/jwsnj/theme/css/**'
       - 'projects/jwsnj/qa/css-browser-probe.mjs'
+      - 'projects/jwsnj/qa/button-link-state-probe.mjs'
       - 'scripts/css-token-inventory.mjs'
       - 'scripts/css-token-references*.mjs'
       - 'config/stylelint-native-css.mjs'
@@ -23,7 +24,9 @@ jobs:
     defaults:
       run:
         shell: bash
-    timeout-minutes: 20
+    # Run 46854407467 spent 17m installing pinned npm tools before probes.
+    # Keep every check mandatory, with a bounded setup-delay allowance.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +65,8 @@ jobs:
           test -O "$probe_home"
           HOME="$probe_home" CSS_QA_MODULE_ROOT="$RUNNER_TEMP/css-qa" \
             node projects/jwsnj/qa/css-browser-probe.mjs
+          HOME="$probe_home" CSS_QA_MODULE_ROOT="$RUNNER_TEMP/css-qa" \
+            node projects/jwsnj/qa/button-link-state-probe.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
