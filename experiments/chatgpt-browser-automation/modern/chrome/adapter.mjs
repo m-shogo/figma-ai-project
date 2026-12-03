@@ -76,11 +76,24 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const pluginHref = '/plugins/plugin_'+connector.slice(6);
   // Only read the user's posted messages. Never traverse assistant response text.
   // Long chats virtualize old turns out of the DOM, so counts are not evidence.
-  const userTurns = () => [...document.querySelectorAll('.rich-text-user-turn')].map(body => ({
-    body,
-    turn: body.closest('[data-turn-key]'),
-    key: body.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null
-  }));
+  // Observed 2026-12-03 (0.17.6 diagnostics): a posted message with a GitHub
+  // link had a turn key and data-conversation-role="user" but no
+  // .rich-text-user-turn. Such turns are read from the turn itself, minus the
+  // screen-reader label ("You said:").
+  const userTurns = () => {
+    const rich = [...document.querySelectorAll('.rich-text-user-turn')].map(body => ({
+      body,
+      turn: body.closest('[data-turn-key]'),
+      key: body.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null
+    }));
+    const known = new Set(rich.map(t => t.turn));
+    const plain = [...document.querySelectorAll('[data-turn-key]')].filter(turn => !known.has(turn) && turn.querySelector('[data-conversation-role="user"]')).map(turn => {
+      const label = turn.querySelector('[data-conversation-role="user"]');
+      const text = String(turn.innerText ?? turn.textContent ?? '').replace(String(label.innerText || label.textContent || ''), '');
+      return {body: {innerText: text, textContent: text, querySelectorAll: sel => turn.querySelectorAll(sel)}, turn, key: turn.getAttribute('data-turn-key')};
+    });
+    return [...rich, ...plain].sort((a, b) => a.turn && b.turn ? (a.turn.compareDocumentPosition(b.turn) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1) : 0);
+  };
   // Observed 2026-12-03: ChatGPT shows a GitHub URL in a posted message as a
   // link (with an icon), so the rendered text can differ around the URL. The
   // rest of the message must still match exactly.

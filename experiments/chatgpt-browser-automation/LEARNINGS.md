@@ -400,3 +400,8 @@ Human明示確認によるnot-posted保留解除を追加。expectedAttemptとco
   - 原因: 拡張が、ページの読み込み完了の直後に、会話の履歴が表示される前に確かめていた。URL のリンク表示は原因ではなかった（0.17.1・0.17.3 の推測は外れ。判定を緩めた変更は残すが、効いたわけではない）。
   - 対策: 新しいチャットの読み直しは、キーのある投稿が出るまで最大20秒待つ。人の確認後の読み直し（verify-posted）も最大15秒待つ。
   - 教訓: 推測で2回直して効かなかった時点で、先に診断（画面に何があったか）を出すべきだった。
+- 2026-12-03 17:30 本当の原因が確定（0.17.7）
+  - 0.17.6 の診断: 新しいチャットに turn key 付きの投稿が1件（`[data-turn-key]` 1、`[data-conversation-role="user"]` 1）。ただ `.rich-text-user-turn` が0件、`[data-message-author-role="user"]` も0件だった。
+  - GitHub のリンクを含む投稿は `.rich-text-user-turn` で描画されないとみられる。拡張は自分の投稿を `.rich-text-user-turn` で探していたので、送った直後の確認（16:31 の UI_TIMEOUT）も、その後の読み直しもすべて見落とした。
+  - 対策: `.rich-text-user-turn` の無い turn でも、`data-conversation-role="user"` を持つ turn は、その turn の文字（読み上げ用ラベルを除く）を自分の投稿として読む。
+  - なお同じチャットの turn は1件だけで、返答の turn は無かった（返答が出なかった理由は未確認）。
