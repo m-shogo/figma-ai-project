@@ -1550,6 +1550,71 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       bottom.top.glyph.includes(String.fromCodePoint(0xf341)), JSON.stringify(bottom));
     if (width === 375 || width === 1380) await page.locator('#footer-contact-qa .gf_bottom').screenshot({path:out+'/footer-bottom-'+name+'-'+width+'.png'});
     const host = page.locator('#footer-contact-qa');
+    const snsLink = host.locator('.gf_sns-link');
+    const snsState = () => snsLink.evaluate(el => {
+      const s = getComputedStyle(el);
+      return {color:s.color, background:s.backgroundColor, transition:s.transitionDuration,
+        outline:s.outlineStyle, focusVisible:el.matches(':focus-visible'), focused:document.activeElement===el,
+        href:el.getAttribute('href'), size:[el.getBoundingClientRect().width,el.getBoundingClientRect().height]};
+    });
+    const snsNormal = ['rgb(255, 255, 255)', 'rgb(40, 172, 95)'];
+    const snsReverse = [...snsNormal].reverse();
+    const colors = state => [state.color,state.background];
+    const durations = state => state.transition.split(',').map(v=>parseFloat(v));
+    await page.mouse.move(1,1);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    assert.ok(durations(await snsState()).every(v=>v===0.3));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.ok(durations(await snsState()).every(v=>v===0));
+    assert.deepEqual(colors(await snsState()),snsNormal);
+    await snsLink.evaluate(el=>{
+      for(const [id,side] of [['sns-qa-before','before'],['sns-qa-after','after']]){
+        const button=document.createElement('button');
+        button.id=id; button.textContent=id;
+        button.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:0;overflow:hidden';
+        el[side](button);
+      }
+    });
+    const beforeSns = host.locator('#sns-qa-before');
+    const afterSns = host.locator('#sns-qa-after');
+    let snsHover = null;
+    try {
+      await beforeSns.focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await afterSns.evaluate(el=>document.activeElement===el),true);
+      const hoverCapable = await page.evaluate(()=>matchMedia('(any-hover: hover)').matches);
+      if(hoverCapable){
+        await snsLink.hover();
+        assert.deepEqual(colors(await snsState()),snsNormal);
+      }
+      await page.mouse.move(1,1);
+      // Same-document test target exists only in this isolated fixture.
+      await snsLink.evaluate(el=>el.setAttribute('href','#sns-qa-after'));
+      if(hoverCapable){
+        await snsLink.hover();
+        assert.deepEqual(colors(await snsState()),snsReverse);
+        await page.mouse.move(1,1);
+        assert.deepEqual(colors(await snsState()),snsNormal);
+      }
+      await beforeSns.focus();
+      await page.keyboard.press('Tab');
+      const keyboard = await snsState();
+      assert.ok(keyboard.focused&&keyboard.focusVisible&&keyboard.outline==='solid',JSON.stringify(keyboard));
+      assert.deepEqual(colors(keyboard),snsReverse);
+      assert.ok(keyboard.size.every(n=>Math.abs(n-32)<=1));
+      if(width===375||width===1380) await host.locator('.gf_sns').screenshot({path:out+'/footer-sns-focus-'+name+'-'+width+'.png'});
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await beforeSns.evaluate(el=>document.activeElement===el),true);
+      snsHover = {hoverCapable,keyboard};
+    } finally {
+      await page.mouse.move(1,1);
+      await snsLink.evaluate(el=>el.removeAttribute('href'));
+      await beforeSns.evaluate(el=>el.remove());
+      await afterSns.evaluate(el=>el.remove());
+    }
+    assert.equal((await snsState()).href,null);
+    assert.deepEqual(colors(await snsState()),snsNormal);
+    console.log(JSON.stringify({footerSnsInteraction:'PASS',engine:name,width,...snsHover}));
     let privacyStates = null;
     if (width >= 1080) {
       await page.emulateMedia({reducedMotion:'reduce'});

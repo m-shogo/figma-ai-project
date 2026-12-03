@@ -289,7 +289,7 @@
     text-decoration: none;
     transition: color var(--transition-duration), background-color var(--transition-duration);
     @media (any-hover: hover) {
-      &:hover {
+      &:where([href]):hover {
         color: var(--color-primary);
         background-color: var(--color-secondary);
       }
@@ -304,6 +304,9 @@
     }
     &:not([href]) {
       cursor: default;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition-duration: 0s;
     }
   }
   .gf_sns-icon {
