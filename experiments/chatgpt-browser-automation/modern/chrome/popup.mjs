@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.14.2';
+const UI_BUILD='0.14.3';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -211,9 +211,29 @@ function fillForm(){
 }
 // Every 案件 at a glance (Human 2026-12-03): a coloured dot, the state and the
 // last send. Pressing one switches to it.
+// Order of the 案件 list (Human 2026-12-03): running first, newest, oldest,
+// or a custom order. A UI preference only, kept in this browser.
+let profileView=[];
+const RANK={attention:0,on:1,off:2};
+function sortProfiles(list){
+ const mode=localStorage.getItem('profileSort')||'active';
+ const made=list.map((p,i)=>({p,i})); // the worker lists 案件 in creation order
+ if(mode==='newest')made.sort((a,b)=>b.i-a.i);
+ else if(mode==='custom'){const order=JSON.parse(localStorage.getItem('profileOrder')||'[]');const pos=id=>{const k=order.indexOf(id);return k<0?order.length+list.findIndex(x=>x.id===id):k;};made.sort((a,b)=>pos(a.p.id)-pos(b.p.id));}
+ else if(mode==='active')made.sort((a,b)=>(RANK[a.p.status]??3)-(RANK[b.p.status]??3)||(b.p.lastSentAt??0)-(a.p.lastSentAt??0)||a.i-b.i);
+ return made.map(x=>x.p);
+}
+function moveProfile(id,delta){
+ const ids=sortProfiles(profileView).map(p=>p.id),i=ids.indexOf(id),j=i+delta;
+ if(i<0||j<0||j>=ids.length)return;
+ [ids[i],ids[j]]=[ids[j],ids[i]];localStorage.setItem('profileOrder',JSON.stringify(ids));renderProfiles(profileView);
+}
 function renderProfiles(list){
+ profileView=list;
  const hm=t=>t?new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):null;
- el('profile-list').replaceChildren(...list.map(p=>{
+ const custom=(localStorage.getItem('profileSort')||'active')==='custom';
+ const sorted=sortProfiles(list);
+ el('profile-list').replaceChildren(...sorted.map((p,k)=>{
   const li=document.createElement('li'),b=document.createElement('button');b.type='button';
   if(p.id===profile)b.setAttribute('aria-current','true');
   const dot=document.createElement('span');dot.className='dot';dot.dataset.state=p.status??'off';
@@ -223,9 +243,16 @@ function renderProfiles(list){
   sub.textContent=[state,p.lastSentAt?`最終送信 ${hm(p.lastSentAt)}`:null,p.enabled&&p.nextDue?`次 ${hm(p.nextDue)}`:null].filter(Boolean).join('・');
   b.append(dot,name,sub);b.title=`${p.name}：${sub.textContent}`;
   b.onclick=()=>{if(p.id===profile)return;el('profile').value=p.id;el('profile').onchange();};
-  li.append(b);return li;
+  li.append(b);
+  if(custom)for(const [d,label,txt] of [[-1,'上へ','▲'],[1,'下へ','▼']]){const m=document.createElement('button');m.type='button';m.className='move';m.textContent=txt;m.setAttribute('aria-label',`${p.name}を${label}`);m.disabled=d<0?k===0:k===sorted.length-1;m.onclick=()=>moveProfile(p.id,d);li.append(m);}
+  return li;
  }));
 }
+el('profile-sort').value=localStorage.getItem('profileSort')||'active';
+el('profile-sort').onchange=()=>{localStorage.setItem('profileSort',el('profile-sort').value);
+ // Start a custom order from what is on screen now.
+ if(el('profile-sort').value==='custom'&&!localStorage.getItem('profileOrder'))localStorage.setItem('profileOrder',JSON.stringify(profileView.map(p=>p.id)));
+ renderProfiles(profileView);};
 async function loadProfiles(){
  const r=await chrome.runtime.sendMessage({action:'profiles',profile:'default'});
  const list=r?.profiles??[{id:'default',name:'案件1'}];
