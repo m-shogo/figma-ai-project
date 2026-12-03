@@ -102,3 +102,7 @@ test('idle chats read as waiting, resolved stops say so, and an unwatched GitHub
  assert.ok(items.some(i=>i.title==='GitHubの監視が未設定です'&&i.action==='watch-github'));
  assert.ok(!todo({state:{enabled:true},config:{url:'u',prompt:'GitHub o/r / so',github:{repo:'o/r',branch:'so'}}}).some(i=>i.title==='GitHubの監視が未設定です'));
 });
+test('the report names why each handover happened',()=>{
+ const r=report({state:{enabled:true,sent:2,skipped:0},config:{url:'u',prompt:'x'},rolloverHistory:[{number:2,at:1,trigger:'NEW_CHAT_TAB'},{number:3,at:2,trigger:'CONVERSATION_FULL'}],lastRollover:{number:3,trigger:'CONVERSATION_FULL',how:'RECEIPT_CONFIRMED'}});
+ assert.match(r,/#3（会話上限）/);assert.match(r,/#2 .*新しいチャットを開いた/);
+});

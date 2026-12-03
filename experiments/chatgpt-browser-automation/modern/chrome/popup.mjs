@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.14.0';
+const UI_BUILD='0.14.1';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -106,7 +106,12 @@ function renderTimeline(){
 async function refresh(){
  const result=await send({action:'status'});
  if(!result||result.event)throw Error('内部処理を確認できません。拡張を再読み込みしてください。');
- data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD,extra:await gatherExtra(result.config)};render();
+ const before=data?.config?.url;
+ data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD,extra:await gatherExtra(result.config)};
+ // The extension moved to a new chat (handover or follow): if the field still
+ // shows the old target, show the new one so saving cannot move it back.
+ if(formReady&&before&&data.config?.url&&before!==data.config.url&&normalizeChatUrl(el('url').value)===before)el('url').value=data.config.url;
+ render();
  chrome.runtime.sendMessage({action:'profiles',profile:'default'}).then(r=>{if(r?.profiles)renderProfiles(r.profiles);}).catch(()=>{});
 }
 // What the page itself can see, for the shared diagnosis: site permissions,
@@ -150,7 +155,13 @@ async function autosave(){
 }
 async function restoreDraft(){
  const d=(await chrome.storage?.local?.get(DRAFT_KEY()))?.[DRAFT_KEY()];
- if(d?.fields){applyDraft(d.fields);el('autosave').textContent='前回の入力途中の内容を戻しました';controls();}
+ if(d?.fields){
+  // Observed 2026-12-03: a draft saved before a handover brought back the old
+  // chat URL. The target the extension moved to wins over an older draft.
+  const moved=(data.lastRollover?.completedAt??0)>(d.at??0)||(data.rolloverHistory??[]).some(h=>h.at>(d.at??0));
+  if(moved&&d.fields.url!==undefined)d.fields={...d.fields,url:data.config?.url??''};
+  applyDraft(d.fields);el('autosave').textContent='前回の入力途中の内容を戻しました';controls();
+ }
 }
 // Say exactly which field is wrong, take the person there and mark it.
 function invalidField(e){

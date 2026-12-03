@@ -27,7 +27,7 @@ const messages={
  CONFIGURED:['設定を保存しました','設定を保存しただけです。メッセージは送信していません。'],
  SCHEDULED:['定期送信を予約しました','今すぐの送信はありません。次回予定からChromeだけで実行します。'],
  NOT_STARTED:['まだ送信していません','対象と送信内容を確認して、初回の送信を試してください。'],
- ROLLOVER_COMPLETE:['新チャットへの引継ぎを確認しました','新しいチャットに初回投稿（Figma付き）を確認し、送信先を切り替えました。手動の引継ぎでは定期送信はオフのままです。'],
+ ROLLOVER_COMPLETE:['新チャットへの引継ぎを確認しました','新しいチャットに初回投稿を確認し、送信先を切り替えました。自動の引継ぎなら定期送信は続きます（手動の引継ぎではオフのまま）。'],
  ROLLOVER_RESULT_UNKNOWN:['引継ぎの投稿を確認中です','送信ボタンは押しましたが、新チャットへの投稿をまだ確認できていません。1分ごとに最大5回、拡張が自分で読み直します。再送はしません。'],
  ROLLOVER_RECONCILE_REQUIRED:['引継ぎの確認が必要です','拡張だけでは新チャットへの投稿を確認できませんでした。「新チャットへの引継ぎ」で、投稿があればそのチャットのURLで確認し、無ければ未投稿を確認して中止してください。再送はしません。'],
  ROLLOVER_ABANDONED:['引継ぎを中止しました（投稿なし）','新チャットへの投稿が無いことの確認を記録しました。送信先は元のチャットのままで、定期送信はオフです。'],
@@ -118,7 +118,7 @@ export function report(data={}){
  if(data.lastRejectedPost)L.push(`会話上限で受け付けられなかった投稿: ${time(data.lastRejectedPost.at)}`);
  L.push('■ 送信・引継ぎ');
  L.push(last?`最後に確認できた送信: ${time(last.confirmedAt)}${last.receipt==='HUMAN_CONFIRMED_POSTED'?'（再確認した時刻）':''}${last.receipt?` / ${last.receipt}`:''}\n送信先: ${last.url}\n本文: ${head(last.prompt)}`:'最後に確認できた送信: 記録なし（更新前の投稿は復元しません）');
- L.push(`引継ぎ履歴: ${data.rolloverHistory?.length??0}件`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number} ${lr.how??''}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし');
+ L.push(`引継ぎ履歴: ${data.rolloverHistory?.length??0}件${data.rolloverHistory?.length?`（新しい順: ${[...data.rolloverHistory].reverse().slice(0,5).map(h=>`#${h.number} ${time(h.at)} ${triggerLabel(h.trigger)}`).join(' / ')}）`:''}`,ro?`移行記録: 進行中 #${ro.number} [${ro.phase}${ro.cause?' / '+ro.cause:''}] 確認${ro.verifyTries}回 / 移行先: ${ro.newUrl??'未確定'}`:lr?`移行記録: 最後 #${lr.number}（${triggerLabel(lr.trigger)}） ${lr.how??''}${lr.closedOldTabs?` / 前チャットのタブ${lr.closedOldTabs}枚を閉じました（CLOSED_OLD_CHAT_TAB）`:''}`:'移行記録: なし');
  L.push('■ Git・Slack');
  L.push(!g?'Git成果: 監視の設定なし':ev?.sha?`Git成果: ${g.repo} / ${g.branch} ${ev.changed?'前回の観測から変更あり':'前回の観測から変更なし'} / 確認したcommit: ${shortSha(ev.sha)} ${ev.url} / 変化なしのまま投稿: ${z?.count??0}件（PRの更新も成果に数える）${data.backoff?` / 空回りのため送る間隔を${data.backoff.minutes}分に延長中`:''}${ev.lastCheck?.status&&ev.lastCheck.status!=='OK'?` / 直近の取得失敗 [${ev.lastCheck.status}]`:''}\n※他者の変更も含みます。案件の完成・品質の証明ではありません。`:`Git成果: ${g.repo} / ${g.branch} 未取得${ev?.lastCheck?` [${ev.lastCheck.status}]`:''}`);
  L.push(g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし');
