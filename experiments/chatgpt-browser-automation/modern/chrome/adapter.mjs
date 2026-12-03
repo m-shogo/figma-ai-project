@@ -1,7 +1,8 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true}) {
+  // figma=false (Human 2026-12-03, image work): post the text alone, no Figma mention.
   // Observed 2026-12-03: "Message delivery timed out. Please try again" stayed
   // in the chat through reloads and the extension skipped 89 slots. With
   // pushThrough the error notices already on screen when we start are ignored
@@ -71,7 +72,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const onProjectPage = () => location.origin+location.pathname === 'https://chatgpt.com'+projectPath;
   // Observed 2026-12-01: the colon arrives percent-encoded (local-chatgpt%3A…).
   const placeholder = () => /\/c\/local-chatgpt(:|%3A)/i.test(location.pathname);
-  const expected = norm(`Figma ${prompt}`);
+  const expected = norm(figma ? `Figma ${prompt}` : prompt);
   const pluginHref = '/plugins/plugin_'+connector.slice(6);
   // Only read the user's posted messages. Never traverse assistant response text.
   // Long chats virtualize old turns out of the DOM, so counts are not evidence.
@@ -81,7 +82,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     key: body.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null
   }));
   const matchesPayload = t => rendered(t.body) === expected &&
-    [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref);
+    (!figma || [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref));
   // Only exact, known "conversation is full" wording counts. Anything else stays
   // an unknown alert: a misread here would create new chats in a loop.
   const conversationFull = () => [...document.querySelectorAll('[role="alert"], [role="dialog"], [data-testid*="conversation"], main p, main div')]
@@ -144,7 +145,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // (A Figma chip may carry a logo <img>; that is not an attachment.)
   function draftInfo(box) {
     const draft = rendered(box);
-    const mentionOk = [...box.querySelectorAll('[app-mention-path]')].every(m => m.getAttribute('app-mention-path') === connector);
+    const mentionOk = [...box.querySelectorAll('[app-mention-path]')].every(m => figma && m.getAttribute('app-mention-path') === connector);
     const foreignImage = [...box.querySelectorAll('img')].some(img => !img.closest('[app-mention-path]'));
     return {draft, foreignImage, ownDraft: !!draft && !foreignImage && mentionOk && expected.startsWith(draft.replace(/^@/,''))};
   }
@@ -279,16 +280,17 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const lines = String(prompt).split('\n');
     const chip = `<span app-mention-name="figma" app-mention-display-name="Figma" app-mention-path="${esc(connector)}" contenteditable="false">Figma</span>`;
-    const html = `<p>${chip} ${esc(lines[0])}</p>` + lines.slice(1).map(l => `<p>${l ? esc(l) : '<br>'}</p>`).join('');
+    const html = `<p>${figma ? chip+' ' : ''}${esc(lines[0])}</p>` + lines.slice(1).map(l => `<p>${l ? esc(l) : '<br>'}</p>`).join('');
     const data = new DataTransfer();
     data.setData('text/html', html);
-    data.setData('text/plain', `Figma ${prompt}`);
+    data.setData('text/plain', figma ? `Figma ${prompt}` : prompt);
     const event = new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true});
     input.dispatchEvent(event);
     return event.defaultPrevented;
   };
   const mentionOk = () => {
     const mentions = input.querySelectorAll('[app-mention-path]');
+    if (!figma) return mentions.length === 0;
     return mentions.length === 1 && mentions[0].getAttribute('app-mention-path') === connector && mentions[0].getAttribute('contenteditable') === 'false';
   };
   let method = 'PASTE';
@@ -297,6 +299,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (!pasteWithMention()) throw Error('INPUT_UNSUPPORTED');
     // Give the editor a moment to build the mention; then check text and app.
     const pasted = await settle(() => rendered(input) === expected && mentionOk(), 2000);
+    if (!pasted && !figma) throw Error('INPUT_CHANGED');
     if (!pasted) {
       // Fallback only if ChatGPT stops converting pasted mentions: clear our
       // own text and select Figma from the @ menu, then add the text.
@@ -321,7 +324,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (rendered(input) !== expected) throw Error('INPUT_CHANGED');
     phase = 'FIND_SEND';
     const send = await wait(() => { const b=button('Send'); return b && !b.disabled && b; });
-    if (interrupted || check() || composer() !== input || mentions[0].getAttribute('app-mention-path') !== connector) throw Error('PRE_SEND_CHANGED');
+    if (interrupted || check() || composer() !== input || figma && mentions[0].getAttribute('app-mention-path') !== connector) throw Error('PRE_SEND_CHANGED');
     // ns: the profile's key prefix ('' for the first profile).
     const stored = await chrome.storage.local.get([ns+'state', ns+'cancelledAttempt']);
     const state = stored[ns+'state'], cancelledAttempt = stored[ns+'cancelledAttempt'];

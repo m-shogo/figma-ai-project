@@ -118,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.13.1');
+ assert.equal(result.workerBuild,'0.13.2');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -735,4 +735,13 @@ test('PR updates count as activity, and posting slows to 30 then 60 minutes whil
  assert.equal(h.db.zeroOutput.count,1,'a PR update resets the count');assert.equal(h.db.backoff,null);assert.ok(h.db.state.nextDue-Date.now()<=11*60000,'back to the normal interval');
  h.db.zeroOutput.count=11;h.db.state.nextDue=Date.now()-1000;await h.fireAlarm();
  assert.equal(h.db.backoff.minutes,60);
+});
+test('a profile can post without the Figma mention, and a GitHub file link names the repository to watch',async()=>{
+ const h=await harness({state:running(),configPatch:{figma:false}});
+ const exec=globalThis.chrome.scripting.executeScript;let seen=null;
+ globalThis.chrome.scripting.executeScript=async a=>{if(a.args[0].mode==='send')seen=a.args[0].figma;return exec(a);};
+ await h.fireAlarm();assert.equal(seen,false);assert.equal(h.db.state.sent,1);
+ const {detectGithub,validateConfig}=await import('../modern/chrome/policy.mjs');
+ assert.deepEqual(detectGithub('Gitの固定手順 https://github.com/m-shogo/vamp-pon/blob/main/docs/agent-work/X.md を開き'),{repo:'m-shogo/vamp-pon',branch:'main'});
+ assert.throws(()=>validateConfig({...config,figma:'no'}),/CONFIG_INVALID/);
 });

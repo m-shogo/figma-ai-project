@@ -67,6 +67,7 @@ export function validateConfig(c) {
       !(s.summaryTime === null || typeof s.summaryTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.summaryTime))) throw Error('SLACK_INVALID');
   }
   if (c.asap !== undefined && typeof c.asap !== 'boolean') throw Error('CONFIG_INVALID');
+  if (c.figma !== undefined && typeof c.figma !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.followNewChat !== undefined && typeof c.followNewChat !== 'boolean') throw Error('CONFIG_INVALID');
   if (c.recovery != null && (typeof c.recovery.stopDeadStream !== 'boolean' || c.recovery.clearStaleDraft !== undefined && typeof c.recovery.clearStaleDraft !== 'boolean')) throw Error('CONFIG_INVALID');
   if (c.rollover != null) {
@@ -88,7 +89,10 @@ export const chatNumberOf = (counter, history) => Math.max(counter ?? 0, (histor
 // watch does not have to be typed again. Returns null when not found.
 export function detectGithub(text) {
   const m = String(text ?? '').match(/GitHub[\s:：]+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\s*\/\s*([A-Za-z0-9_.\-]+(?:\/[A-Za-z0-9_.\-]+)*?)(?=\s|\/\s|$)/);
-  return m ? {repo: m[1], branch: m[2]} : null;
+  if (m) return {repo: m[1], branch: m[2]};
+  // A file link: https://github.com/owner/name/blob/<branch>/path
+  const u = String(text ?? '').match(/https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\/(?:blob|tree)\/([A-Za-z0-9_.\-]+)\//);
+  return u ? {repo: u[1], branch: u[2]} : null;
 }
 export const DEFAULT_INITIAL_PROMPT = '【新しいチャットへの引継ぎ】\nこのチャットは前の会話の継続先です。以前の会話が自動で引き継がれたとは仮定しないでください。';
 export function buildInitialText({number, config, evidence, fromUrl}) {
