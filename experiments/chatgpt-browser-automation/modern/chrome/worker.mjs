@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.1';
+const WORKER_BUILD='0.17.2';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -1032,8 +1032,12 @@ async function selfCheck(){
     chrome.runtime.reload();
   });
 }
-chrome.alarms.create(SELF_CHECK,{periodInMinutes:1});
-chrome.runtime.onInstalled.addListener(details=>{(async()=>{if(details?.reason==='update')await applyLocalSetup().catch(()=>{});for(const {id} of await listProfiles())withProfile(id,async()=>{
+// Observed 2026-12-03: re-creating the alarm at every worker start pushed it
+// back each time, so it never fired. Create it only when missing, and also
+// check once at every worker start (the worker wakes for tab events often).
+chrome.alarms.get(SELF_CHECK).then(x=>{if(!x)chrome.alarms.create(SELF_CHECK,{periodInMinutes:1});}).catch(()=>{});
+setTimeout(()=>selfCheck().catch(()=>{}),3000);
+chrome.runtime.onInstalled.addListener(details=>{(async()=>{if(details?.reason==='update'){await retryRolloverChecks().catch(()=>{});await applyLocalSetup().catch(()=>{});}for(const {id} of await listProfiles())withProfile(id,async()=>{
   const {config:c,state:s,rollover:txn}=await read();
   if(details?.reason==='update'&&c&&s?.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'&&!txn){F().halted=false;return bootProfile();}
   if(details?.reason==='update'&&c&&s?.enabled&&!s.pending&&!txn&&validState(s)){
