@@ -1,7 +1,7 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true,maxEffort=false}) {
   // figma=false (Human 2026-12-03, image work): post the text alone, no Figma mention.
   // Observed 2026-12-03: "Message delivery timed out. Please try again" stayed
   // in the chat through reloads and the extension skipped 89 slots. With
@@ -209,6 +209,30 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // Observed 2026-12-02: without this the dashboard showed the raw code "IDLE_EMPTY".
   if (mode === 'probe') return {event:'IDLE_EMPTY', replyState: replyState()};
   if (mode !== 'send' && mode !== 'send-initial') return fail('MODE_INVALID');
+  // Human 2026-12-03: every post runs at the highest thinking effort. The model
+  // button opens a menu with a slider (observed: role=slider, 0..2, Instant /
+  // Medium / High); End moves it to the top. Never blocks the send: the result
+  // is only reported.
+  let effort = null;
+  if (maxEffort) {
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    const modelButton = () => [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Select ChatGPT model');
+    try {
+      const b = modelButton();
+      const before = b ? b.innerText.trim().slice(0,20) : null;
+      let slider = null;
+      if (b) { b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerType:'mouse'})); await pause(600); slider = document.querySelector('[role="menu"] [role="slider"]'); }
+      if (slider) {
+        if (slider.getAttribute('aria-valuenow') !== slider.getAttribute('aria-valuemax')) {
+          slider.focus(); slider.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true})); await pause(400);
+        }
+        const top = slider.getAttribute('aria-valuenow') === slider.getAttribute('aria-valuemax');
+        (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await pause(400);
+        effort = {before, after: modelButton()?.innerText.trim().slice(0,20) ?? null, ok: top};
+      } else effort = {before, after: before, ok: false};
+      composer()?.focus();
+    } catch { effort = {ok: false}; }
+  }
   let interrupted = false;
   const intervene = e => { if (e.isTrusted) interrupted = true; };
   document.addEventListener('keydown',intervene,true);
@@ -349,7 +373,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
         return posted ? {here, posted} : null;
       }, 30000);
       if (landed.left) throw Error('NEW_CHAT_URL_UNCONFIRMED');
-      return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:landed.posted.key,newUrl:landed.here.url,method};
+      return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:landed.posted.key,newUrl:landed.here.url,method,effort};
     }
     const posted = await wait(receipt);
     // The post is drawn before the server accepts it. Observed 2026-12-01: in a
@@ -379,7 +403,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // is gone after a reload. Wait 10s; a Stop flash is not a delivery.
     if (refusal === 'CONVERSATION_FULL') return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     if (refusal) return {event:'RESULT_UNKNOWN',cause:refusal,phase,clickAttempted:true,turnKey:posted.key,...detail()};
-    return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key,method};
+    return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key,method,effort};
   } catch(e) {
     // Keep partial draft for inspection. Never automatically clear/retry it.
     // Keep the cause (UI_TIMEOUT / USER_OR_NAVIGATION / NEW_CHAT_URL_UNCONFIRMED) for the human.

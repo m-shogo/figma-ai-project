@@ -119,7 +119,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.16.1');
+ assert.equal(result.workerBuild,'0.17.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -823,4 +823,12 @@ test('a newer version on disk reloads the extension by itself, but never during 
  };
  const a=await make(running());assert.equal(a.reloads(),1);assert.equal(a.h.db.lastSelfReload.to,'9.9.9');
  const b=await make({...running(),pending:'p',reason:'ATTEMPTING'});assert.equal(b.reloads(),0,'waits while a send is unsettled');
+});
+test('max thinking effort is passed to every send and shown in the report',async()=>{
+ const h=await harness({state:running(),configPatch:{maxEffort:true},outcome:{event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',turnKey:'k1',effort:{before:'Instant',after:'High',ok:true}}});
+ await h.fireAlarm();
+ assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
+ const {report}=await import('../modern/chrome/presentation.mjs');
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.0',extra:{}});
+ assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
 });

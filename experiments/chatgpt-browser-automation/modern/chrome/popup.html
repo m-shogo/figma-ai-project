@@ -131,6 +131,7 @@
     <div id="panel-send" role="tabpanel" aria-labelledby="tab-send" class="panel" hidden>
       <section class="card">
         <h2><svg class="ico"><use href="#i-send"/></svg>送信する内容</h2>
+        <label class="confirmation"><input id="max-effort" type="checkbox"><span><strong>思考の強さを毎回最大にする</strong>　送る前にChatGPTのモデル選択で思考の強さ（Thinking effort）を一番上に合わせます。返答は遅くなりますが、会話の上限に当たりにくくなります。</span></label>
         <label class="confirmation"><input id="use-figma" type="checkbox" checked><span><strong>Figmaを付ける</strong>　送るたびに先頭へFigmaのアプリ指定を付けます。画像生成などFigmaを使わない作業ではオフにしてください。</span></label>
         <div class="prompt"><span class="app-tag">Figma</span><span>＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button"><svg class="ico"><use href="#i-copy"/></svg>本文をコピー</button></div>
         <label for="always-text">毎回つける文（本文に関係なく、送るたびに必ず入れます）</label><textarea id="always-text" rows="10" maxlength="20000" autocomplete="off" placeholder="例: 【JWSNJ：ブラウザ経由の実装継続】…"></textarea>

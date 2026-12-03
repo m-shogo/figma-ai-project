@@ -4,17 +4,17 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.16.1';
+const UI_BUILD='0.17.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
   projectName:el('project-name').value.trim(),
   github:repo?{repo,branch:el('gh-branch').value.trim()||'so',stopOnPr:pr?Number(pr):null}:null,
-  asap:el('asap').checked,figma:el('use-figma').checked,freshChat:el('fresh-chat').checked,followNewChat:el('follow-new').checked,recovery:{stopDeadStream:el('stop-dead').checked},
+  asap:el('asap').checked,figma:el('use-figma').checked,freshChat:el('fresh-chat').checked,maxEffort:el('max-effort').checked,followNewChat:el('follow-new').checked,recovery:{stopDeadStream:el('stop-dead').checked},
   rollover:{auto:el('rollover-auto').checked,closeOldTab:el('rollover-close').checked,initialPrompt:cleanPrompt(el('initial-prompt').value)},
   slack:user||el('slack-enabled').checked?{enabled:el('slack-enabled').checked,userId:user,summaryTime:el('summary-time').value||null}:null};
 };
-const SETTINGS_IDS=['fresh-chat','use-figma','always-text','follow-new','asap','stop-dead','rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
+const SETTINGS_IDS=['fresh-chat','max-effort','use-figma','always-text','follow-new','asap','stop-dead','rollover-auto','rollover-close','initial-prompt','url','interval','owner','prompt','project-name','slack-enabled','slack-user','slack-token','summary-time','gh-repo','gh-branch','gh-pr'];
 function controls(){
  const pending=!!data.state?.pending,enabled=!!data.state?.enabled,owner=el('owner').checked;
  const stale=data.workerBuild!==UI_BUILD;
@@ -48,7 +48,7 @@ function controls(){
  for(const b of document.querySelectorAll('.preset')){b.disabled=busy||pending||enabled;b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===Number(el('interval').value)));}
  el('prompt-count').textContent=`送る文の合計 ${composeMessage(draft()).length.toLocaleString('ja-JP')} / ${PROMPT_MAX.toLocaleString('ja-JP')}字（Figmaは別に毎回付きます）`;
  el('send-help').textContent=stale?'拡張の内部処理が旧版です。Chromeの拡張機能管理で本拡張の再読み込みを押し、その後この画面を再読み込みしてください。':pending?'前回の送信結果が未確定です。再送しないでください。':enabled?'設定変更や単発送信の前に定期送信を停止してください。':!owner?'送信には上の確認が必要です。チェック後は送信ボタンが使えます。':'送信ボタンは、画面の設定を保存してから実行します。';
- el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||draft().asap!==!!data.config?.asap||draft().figma!==(data.config?.figma!==false)||draft().freshChat!==!!data.config?.freshChat||draft().recovery.stopDeadStream!==(data.config?.recovery?.stopDeadStream!==false)||draft().alwaysText!==cleanPrompt(data.config?.alwaysText??'')||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover?{...data.config.rollover,initialPrompt:(data.config.rollover.initialPrompt??'').trim()===DEFAULT_INITIAL_PROMPT?'':data.config.rollover.initialPrompt}:{auto:true,closeOldTab:true,initialPrompt:''})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
+ el('unsaved').textContent=(['url','prompt','intervalMinutes','exclusiveOwnerConfirmed','projectName'].some(k=>draft()[k]!==(data.config?.[k]??(k==='projectName'?'':undefined)))||JSON.stringify(draft().github)!==JSON.stringify(data.config?.github??null)||JSON.stringify(draft().slack)!==JSON.stringify(data.config?.slack??null)||draft().asap!==!!data.config?.asap||draft().figma!==(data.config?.figma!==false)||draft().freshChat!==!!data.config?.freshChat||draft().maxEffort!==!!data.config?.maxEffort||draft().recovery.stopDeadStream!==(data.config?.recovery?.stopDeadStream!==false)||draft().alwaysText!==cleanPrompt(data.config?.alwaysText??'')||JSON.stringify(draft().rollover)!==JSON.stringify(data.config?.rollover?{...data.config.rollover,initialPrompt:(data.config.rollover.initialPrompt??'').trim()===DEFAULT_INITIAL_PROMPT?'':data.config.rollover.initialPrompt}:{auto:true,closeOldTab:true,initialPrompt:''})||!!el('slack-token').value)?'変更は未保存です。「保存して送信」なら、この内容を保存して実行します。':'';
 }
 function render(){
  const v=describe(data);
@@ -209,7 +209,7 @@ function fillForm(){
  el('url').value=c?.url??'';el('interval').value=c?.intervalMinutes??10;el('always-text').value=c?.alwaysText??'';el('prompt').value=c?.prompt??'';el('project-name').value=c?.projectName??'';
  el('slack-enabled').checked=!!c?.slack?.enabled;el('slack-user').value=c?.slack?.userId??'';el('summary-time').value=c?.slack?.summaryTime??'';
  el('gh-repo').value=c?.github?.repo??'';el('gh-branch').value=c?.github?.branch??'';el('gh-pr').value=c?.github?.stopOnPr??'';
- el('rollover-auto').checked=c?.rollover?!!c.rollover.auto:true;el('asap').checked=c?!!c.asap:true;el('use-figma').checked=c?.figma!==false;el('fresh-chat').checked=!!c?.freshChat;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
+ el('rollover-auto').checked=c?.rollover?!!c.rollover.auto:true;el('asap').checked=c?!!c.asap:true;el('use-figma').checked=c?.figma!==false;el('fresh-chat').checked=!!c?.freshChat;el('max-effort').checked=!!c?.maxEffort;el('follow-new').checked=c?.followNewChat!==false;el('stop-dead').checked=c?.recovery?.stopDeadStream!==false;
  el('rollover-close').checked=c?.rollover?.closeOldTab!==false;{const ip=c?.rollover?.initialPrompt??'';el('initial-prompt').value=ip.trim()===DEFAULT_INITIAL_PROMPT?'':ip;}el('owner').checked=!!c?.exclusiveOwnerConfirmed;
  if(!data.state?.enabled)fillGithubFromText();
 }

@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.16.1';
+const WORKER_BUILD='0.17.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -962,7 +962,7 @@ chrome.runtime.onStartup.addListener(()=>{(async()=>{
 // from local-setup.json next to the extension (git-ignored, never published).
 // It is read on 🔄 only, and each setup id is applied once. A profile is
 // matched by its target project or its name; anything uncertain is skipped.
-const SETUP_FIELDS=['prompt','alwaysText','figma','freshChat','asap','intervalMinutes','github','projectName'];
+const SETUP_FIELDS=['prompt','alwaysText','figma','freshChat','maxEffort','asap','intervalMinutes','github','projectName'];
 async function applyLocalSetup(){
   let setup;
   try{const r=await fetch(chrome.runtime.getURL('local-setup.json'),{cache:'no-store'});if(!r.ok)return;setup=await r.json();}catch{return;}
