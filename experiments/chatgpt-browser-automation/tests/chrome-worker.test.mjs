@@ -118,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.14.1');
+ assert.equal(result.workerBuild,'0.14.2');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -749,4 +749,15 @@ test('a profile can post without the Figma mention, and a GitHub file link names
  const {detectGithub,validateConfig}=await import('../modern/chrome/policy.mjs');
  assert.deepEqual(detectGithub('Gitの固定手順 https://github.com/m-shogo/vamp-pon/blob/main/docs/agent-work/X.md を開き'),{repo:'m-shogo/vamp-pon',branch:'main'});
  assert.throws(()=>validateConfig({...config,figma:'no'}),/CONFIG_INVALID/);
+});
+test('a new chat that is "full" again before any normal post stops instead of creating chats forever',async()=>{
+ const recent=Date.now()-3*60000;
+ const h=await harness({state:running(),configPatch:projectConfig,probe:'CONVERSATION_FULL',stored:{rolloverHistory:[{number:2,at:recent,trigger:'CONVERSATION_FULL',to:OLD_URL}],lastSent:{confirmedAt:recent,kind:'ROLLOVER'}}});
+ h.tabs[0].url=OLD_URL;
+ await h.fireAlarm();
+ assert.equal(h.initialCalls.length,0,'no third chat');assert.equal(h.db.state.enabled,false);assert.equal(h.db.state.reason,'ROLLOVER_LOOP');
+ const ok=await harness({state:running(),configPatch:projectConfig,probe:'CONVERSATION_FULL',stored:{rolloverHistory:[{number:2,at:recent,trigger:'CONVERSATION_FULL',to:OLD_URL}],lastSent:{confirmedAt:Date.now()-60000,kind:'NORMAL'}}});
+ ok.tabs[0].url=OLD_URL;
+ await ok.fireAlarm();
+ assert.equal(ok.initialCalls.length,1,'a chat that did take normal posts is handed over as usual');
 });

@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.14.1';
+const WORKER_BUILD='0.14.2';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -152,7 +152,7 @@ async function save(state) {
 // Toolbar icon across all profiles: red "!" if any needs a person, green plane
 // if any is sending on a schedule, otherwise grey pause. Shape differs per
 // state, so it reads without colour. Automatic re-checks are not "attention".
-const NEEDS_PERSON=['AUTH_REQUIRED','LIMIT','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL','PROJECT_NEW_CHAT_UNAVAILABLE','TARGET_TAB_MISSING'];
+const NEEDS_PERSON=['ROLLOVER_LOOP','AUTH_REQUIRED','LIMIT','RECONCILE_REQUIRED','ROLLOVER_RECONCILE_REQUIRED','CONVERSATION_FULL','PROJECT_NEW_CHAT_UNAVAILABLE','TARGET_TAB_MISSING'];
 export function toolbarState(states){
   const attention=states.some(s=>s&&(NEEDS_PERSON.includes(s.reason)||s.pending&&!['RESULT_UNKNOWN_AUTO','ROLLOVER_RESULT_UNKNOWN','ATTEMPTING'].includes(s.reason)));
   return attention?'attention':states.some(s=>s?.enabled)?'on':'off';
@@ -210,6 +210,8 @@ const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FA
 // A person's draft left untouched this long (same fingerprint) is abandoned.
 const DRAFT_GRACE=20*60000;
 const UNLOADABLE_LIMIT=3;
+const AUTO_TRIGGERS=['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED'];
+const ROLLOVER_LOOP_WINDOW=30*60000;
 // Error notice that does not clear: send through it after 2 skipped slots,
 // and move to a new chat when it has blocked about an hour (6 slots).
 const STUCK_PUSH_AFTER=2;
@@ -547,6 +549,15 @@ async function beginRollover(trigger){
   validateConfig(c);
   if(active)throw Error('ROLLOVER_RECONCILE_REQUIRED');
   if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
+  // Observed 2026-12-03 15:23/15:26 (image project): a brand-new chat was
+  // "full" again on its first normal send, so handovers would repeat forever.
+  // An automatic handover right after another one, with no normal post
+  // getting through in between, stops and asks a person instead.
+  if(AUTO_TRIGGERS.includes(trigger)){
+    const prev=(rolloverHistory??[]).at(-1),{lastSent}=await read();
+    const normalSince=lastSent&&lastSent.kind!=='ROLLOVER'&&(lastSent.confirmedAt??0)>(prev?.at??0);
+    if(prev&&Date.now()-prev.at<ROLLOVER_LOOP_WINDOW&&!normalSince)throw Error('ROLLOVER_LOOP');
+  }
   const projectPath=projectPathOf(c.url);
   if(!projectPath)throw Error('PROJECT_NEW_CHAT_UNAVAILABLE');
   const number=chatNumberOf(chatCounter,rolloverHistory)+1;
