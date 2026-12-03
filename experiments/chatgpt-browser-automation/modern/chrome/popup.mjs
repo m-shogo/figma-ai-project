@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.17.2';
+const UI_BUILD='0.17.3';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,

@@ -85,7 +85,15 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // link (with an icon), so the rendered text can differ around the URL. The
   // rest of the message must still match exactly.
   const withoutUrls = text => norm(text).replace(/https?:\/\/\S+/g,'').replace(/\s+/g,'');
-  const sameText = text => norm(text) === expected || withoutUrls(text) === withoutUrls(expected) && withoutUrls(expected).length >= 20;
+  // The link may also be shown as a chip with the repository or file name
+  // instead of the URL. Then the text before the first URL and after the last
+  // one must match exactly (each part long enough to be meaningful).
+  const urlParts = (() => { const e = norm(expected), m = [...e.matchAll(/https?:\/\/\S+/g)]; if (!m.length) return null;
+    const head = e.slice(0, m[0].index).replace(/\s+/g,''), last = m[m.length-1], tail = e.slice(last.index + last[0].length).replace(/\s+/g,'');
+    return head.length >= 15 && tail.length >= 15 ? {head, tail} : null; })();
+  const sameText = text => { const t = norm(text); if (t === expected) return true;
+    if (withoutUrls(t) === withoutUrls(expected) && withoutUrls(expected).length >= 20) return true;
+    const c = t.replace(/\s+/g,''); return !!urlParts && c.startsWith(urlParts.head) && c.endsWith(urlParts.tail) && c.length <= urlParts.head.length + urlParts.tail.length + 400; };
   const matchesPayload = t => sameText(t.body.innerText ?? t.body.textContent) &&
     (!figma || [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref));
   // Only exact, known "conversation is full" wording counts. Anything else stays
@@ -124,7 +132,8 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (!here || here.project !== projectId) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,reason:'NOT_ON_PROJECT_CHAT'};
     const turns = userTurns();
     const hit = turns.find(t => t.key && matchesPayload(t));
-    if (!hit || rendered(composer()) ) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url};
+    // A posted turn (it has a key) is proof; text ChatGPT kept in the box does not undo it.
+    if (!hit) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url};
     return {event:'INITIAL_VERIFIED',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url,turnKey:hit.key};
   }
   if (mode === 'verify-posted') {
