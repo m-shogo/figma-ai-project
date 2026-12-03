@@ -286,10 +286,40 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
          const first=cta.locator('.jwsnj_spCta-link').first();
          assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s');
          if(await page.evaluate(()=>matchMedia('(any-hover: hover)').matches)){
-           await first.hover();
-           await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#sp-fixed-cta-qa .jwsnj_spCta-link')).opacity)<1);
-           await page.mouse.move(1,1);
-           await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#sp-fixed-cta-qa .jwsnj_spCta-link')).opacity)===1);
+           const links=cta.locator('.jwsnj_spCta-link');
+           const states=[];
+           for(let i=0;i<3;i++){
+             const link=links.nth(i);
+             await page.mouse.move(1,1);
+             assert.equal(await link.getAttribute('href'),null);
+             await link.hover();
+             const unlinked=await link.evaluate(async el=>{
+               await Promise.all(el.getAnimations().map(animation=>animation.finished));
+               return Number(getComputedStyle(el).opacity);
+             });
+             assert.equal(unlinked,1,'Unresolved CTA must not advertise hover');
+             await page.mouse.move(1,1);
+             // Only the isolated fixture receives a same-document test link.
+             await link.evaluate(el=>el.setAttribute('href','#sp-fixed-cta-qa'));
+             try {
+               await link.hover();
+               await page.waitForFunction(index=>{
+                 const el=document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space) .jwsnj_spCta-link')[index];
+                 const style=getComputedStyle(el);
+                 return Math.abs(Number(style.opacity)-Number(style.getPropertyValue('--opacity-hover')))<0.001;
+               },i);
+               const linked=await link.evaluate(el=>Number(getComputedStyle(el).opacity));
+               assert.ok(linked<1);
+               await page.mouse.move(1,1);
+               await page.waitForFunction(index=>Number(getComputedStyle(document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space) .jwsnj_spCta-link')[index]).opacity)===1,i);
+               states.push({unlinked,linked,restored:1});
+             } finally {
+               await page.mouse.move(1,1);
+               await link.evaluate(el=>el.removeAttribute('href'));
+             }
+           }
+           assert.equal(await page.locator('#sp-fixed-cta-qa a[href]').count(),0);
+           console.log(JSON.stringify({spFixedCtaHover:'PASS',engine:name,width,states}));
          }
          await page.emulateMedia({reducedMotion:'reduce'});
          assert.equal(await first.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
@@ -346,6 +376,80 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  report.push({name,keyboard});
  // Execute the real authored wrapper functions with bundled jQuery, without replaying unrelated global listeners.
  const common = readFileSync(resolve(root,'js/common.js'),'utf8');
+ // Native details state must stay synchronized when changed outside summary click.
+ // Isolated fixture uses the real theme CSS and authored disclosure function.
+ const categoryDisclosure = common.match(/  const newsCategoryDisclosure = function \(\) \{[\s\S]*?\n  \};/)[0];
+ const categoryPage=await browser.newPage({viewport:{width:375,height:900}});
+ try {
+   await categoryPage.goto(url);
+   await categoryPage.evaluate(()=>{
+     document.body.className='blog';
+     document.body.innerHTML='<main class="global_contents"><section class="jwsnj_newsArchive"><div class="global_inner jwsnj_newsArchive_inner"><div class="jwsnj_newsArchive_filter"><p id="jwsnj-news-category-label" class="jwsnj_newsArchive_filterLabel"><span class="jwsnj_newsArchive_blossom" aria-hidden="true"></span><span class="jwsnj_newsArchive_filterText">カテゴリー</span></p><details class="jwsnj_newsArchive_filterMenu"><summary aria-labelledby="jwsnj-news-category-label jwsnj-news-category-value"><span id="jwsnj-news-category-value">選択してください</span><span class="jwsnj_newsArchive_filterArrow" aria-hidden="true"></span></summary><ul><li><a href="#qa-row">すべて</a></li><li><a href="#qa-row">長いカテゴリー名 LongEditableCategoryWithoutSpaces1234567890LongEditableCategoryWithoutSpaces1234567890</a></li></ul></details></div><p id="qa-row">記事一覧</p></div></section><button id="qa-outside" style="position:fixed;top:8px;left:8px;z-index:1">外側</button></main>';
+   });
+   await categoryPage.evaluate(code=>new Function(code+'\nnewsCategoryDisclosure();')(),categoryDisclosure);
+   const menu=categoryPage.locator('.jwsnj_newsArchive_filterMenu');
+   const summary=menu.locator('summary'),panel=menu.locator('ul');
+   const state=()=>menu.evaluate(el=>({native:el.open,open:el.dataset.open,expanded:el.querySelector('summary').getAttribute('aria-expanded'),inert:el.querySelector('ul').inert}));
+   const opened={native:true,open:'true',expanded:'true',inert:false},closed={native:false,open:'false',expanded:'false',inert:true};
+   const awaitState=async expected=>{
+     await categoryPage.waitForFunction(expected=>{
+       const el=document.querySelector('.jwsnj_newsArchive_filterMenu');
+       return el.open===expected.native&&el.dataset.open===expected.open&&el.querySelector('summary').getAttribute('aria-expanded')===expected.expanded&&el.querySelector('ul').inert===expected.inert;
+     },expected);
+     assert.deepEqual(await state(),expected);
+   };
+   for(const width of [320,375,767,768,1079,1080,1380]){
+     await categoryPage.emulateMedia({reducedMotion:'reduce'});
+     await categoryPage.setViewportSize({width,height:900});
+     await awaitState(closed);
+     const y=await categoryPage.locator('#qa-row').evaluate(el=>el.getBoundingClientRect().top);
+     if(width===375||width===1380) await summary.screenshot({path:out+'/category-closed-'+name+'-'+width+'.png'});
+     await menu.evaluate(el=>{el.open=true;});
+     await awaitState(opened);
+     const geometry=await panel.evaluate(el=>({absolute:getComputedStyle(el).position,opacity:getComputedStyle(el).opacity,fits:el.scrollWidth<=el.clientWidth+1}));
+     assert.deepEqual(geometry,{absolute:'absolute',opacity:'1',fits:true});
+     assert.equal(await categoryPage.locator('#qa-row').evaluate(el=>el.getBoundingClientRect().top),y);
+     if(width===375||width===1380) {
+       // The absolute panel can extend outside the section's screenshot bounds.
+       // Preserve the context image and capture the actual panel separately.
+       await categoryPage.locator('.jwsnj_newsArchive_inner').screenshot({path:out+'/category-open-'+name+'-'+width+'.png'});
+       await panel.screenshot({path:out+'/category-panel-'+name+'-'+width+'.png'});
+     }
+     await menu.evaluate(el=>{el.open=false;});
+     await awaitState(closed);
+     await categoryPage.emulateMedia({reducedMotion:'no-preference'});
+     await summary.focus();
+     await categoryPage.keyboard.press('Enter');
+     await awaitState(opened);
+     await panel.locator('a').first().focus();
+     assert.equal(await panel.locator('a').first().evaluate(el=>el===document.activeElement),true);
+     await categoryPage.keyboard.press('Escape');
+     assert.deepEqual(await state(),{native:true,open:'false',expanded:'false',inert:true});
+     assert.equal(await summary.evaluate(el=>el===document.activeElement),true);
+     await categoryPage.keyboard.press('Enter');
+     await awaitState(opened);
+     await categoryPage.waitForTimeout(350);
+     assert.deepEqual(await state(),opened);
+     // A real outside target must not be covered by the absolute menu.
+     // Check hit testing before clicking; do not force or dispatch the click.
+     const outside=categoryPage.locator('#qa-outside');
+     const hit=await outside.evaluate(el=>{
+       const r=el.getBoundingClientRect();
+       const target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+       return !!target&&el.contains(target)&&!target.closest('.jwsnj_newsArchive_filterMenu');
+     });
+     assert.ok(hit,'outside click target is covered by the menu or other element');
+     await outside.click();
+     await awaitState(closed);
+     assert.equal(await categoryPage.locator('#qa-row').evaluate(el=>el.getBoundingClientRect().top),y);
+     await categoryPage.emulateMedia({reducedMotion:'reduce'});
+     await summary.click();
+     await awaitState(opened);
+     await summary.click();
+     await awaitState(closed);
+     console.log(JSON.stringify({newsCategoryNativeToggle:'PASS',engine:name,width}));
+   }
+ } finally { await categoryPage.close(); }
  const init = common.match(/  const initHTML = function \(\) \{[\s\S]*?\n  \};/)[0];
  const lightbox = common.match(/  const lightboxWrap = function \(\) \{[\s\S]*?\n  \};/)[0];
  await page.addScriptTag({url:url+'/js/jquery-3.7.1.min.js'});
