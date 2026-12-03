@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.0';
+const WORKER_BUILD='0.17.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -995,14 +995,28 @@ async function applyLocalSetup(){
       return {profile:hits[0].id,event:'LOCAL_SETUP_APPLIED',fields:Object.keys(patch)};
     }).catch(e=>({profile:hits[0].id,event:'SETUP_FAILED',error:e.message})));
   }
-  await chrome.storage.local.set({localSetupApplied:{id:setup.id,at:Date.now(),results}});
+  // Something passing (an unsettled send) is retried on the next check; the id
+  // is marked done only when every entry reached a final answer.
+  const retry=results.some(r=>['SETUP_RECONCILE_REQUIRED','SETUP_FAILED'].includes(r.event));
+  await chrome.storage.local.set({localSetupApplied:{id:retry?null:setup.id,shownId:setup.id,at:Date.now(),results}});
 }
 // Human 2026-12-03: no 🔄 by hand. An agent cannot open chrome://extensions,
 // so the extension looks at its own folder every minute: new local settings are
 // applied, and a newer version on disk reloads the extension. The reload waits
 // for the send queue and never happens while a send or handover is unsettled.
 const SELF_CHECK='figma-self-check';
+// A handover left for a person because its post was "not found" is checked
+// again once by each new build (the matching may have been fixed), read-only.
+async function retryRolloverChecks(){
+  for(const {id} of await listProfiles())await withProfile(id,async()=>{
+    const {rollover:txn}=await read();
+    if(!txn||txn.phase!=='RECONCILE'||!txn.newUrl||!['INITIAL_NOT_FOUND','UI_TIMEOUT'].includes(txn.cause)||txn.recheckedBy===WORKER_BUILD)return;
+    await S.set({rollover:{...txn,phase:'VERIFY',verifyTries:0,recheckedBy:WORKER_BUILD}});
+    await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+5000});
+  });
+}
 async function selfCheck(){
+  await retryRolloverChecks().catch(()=>{});
   await applyLocalSetup().catch(()=>{});
   let disk;
   try{disk=(await (await fetch(chrome.runtime.getURL('manifest.json'),{cache:'no-store'})).json()).version;}catch{return;}
@@ -1010,7 +1024,10 @@ async function selfCheck(){
   if(!disk||!running||disk===running)return;
   await serial(async()=>{
     const all=await chrome.storage.local.get(null);
-    for(const {id} of await listProfiles()){const n=nsOf(id);if(all[n+'state']?.pending||all[n+'rollover'])return;}
+    // Only a send or handover in flight blocks the reload. One waiting for a
+    // person (or for a read-only re-check) is fully stored and survives it.
+    for(const {id} of await listProfiles()){const n=nsOf(id),st=all[n+'state'],tx=all[n+'rollover'];
+      if(tx?['OPEN_NEW_CHAT','WAIT_NEW_CHAT'].includes(tx.phase):st?.pending)return;}
     await chrome.storage.local.set({lastSelfReload:{at:Date.now(),from:running,to:disk}});
     chrome.runtime.reload();
   });

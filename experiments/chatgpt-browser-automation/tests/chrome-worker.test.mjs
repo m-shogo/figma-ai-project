@@ -119,7 +119,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.17.0');
+ assert.equal(result.workerBuild,'0.17.1');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -823,12 +823,36 @@ test('a newer version on disk reloads the extension by itself, but never during 
  };
  const a=await make(running());assert.equal(a.reloads(),1);assert.equal(a.h.db.lastSelfReload.to,'9.9.9');
  const b=await make({...running(),pending:'p',reason:'ATTEMPTING'});assert.equal(b.reloads(),0,'waits while a send is unsettled');
+ const c=await make({...running(),enabled:false,pending:'p',reason:'ROLLOVER_RECONCILE_REQUIRED'});c.h.db.rollover={phase:'RECONCILE',attempt:'p'};await c.h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await c.h.message({action:'status'});assert.ok(c.reloads()>=1,'a stored wait for a person does not block an update');
 });
 test('max thinking effort is passed to every send and shown in the report',async()=>{
  const h=await harness({state:running(),configPatch:{maxEffort:true},outcome:{event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',turnKey:'k1',effort:{before:'Instant',after:'High',ok:true}}});
  await h.fireAlarm();
  assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
  const {report}=await import('../modern/chrome/presentation.mjs');
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.0',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.1',extra:{}});
  assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
+});
+test('a handover left for a person as "not found" is re-checked once by a new build and then continues',async()=>{
+ let verifyResult={event:'INITIAL_NOT_FOUND'};
+ const h=await harness({configPatch:{...projectConfig,freshChat:true},state:running(),probe:'IDLE_EMPTY',initial:()=>({event:'RESULT_UNKNOWN',cause:'UI_TIMEOUT',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL}),verifyInitial:()=>verifyResult});
+ await h.fireAlarm();
+ for(let i=0;i<6&&h.db.rollover?.phase==='VERIFY';i++)await h.fireAlarm('figma-rollover-verify');
+ assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.enabled,false);
+ verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
+ await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.17.1');
+ await h.fireAlarm('figma-rollover-verify');
+ assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule continues');
+ assert.equal(h.initialCalls.length,1,'never posted twice');
+});
+test('local setup blocked by an unsettled send is retried on a later check',async()=>{
+ const net=defaultNet();const base=net.fetch;
+ net.fetch=async(url,init)=>String(url).endsWith('local-setup.json')?{ok:true,status:200,json:async()=>({id:'s2',profiles:[{match:{project:OLD_URL.match(/g-p-[0-9a-f]{32}/)[0]},set:{maxEffort:true}}]})}:base(url,init);
+ const h=await harness({net,configPatch:projectConfig,state:{...running(),pending:'p',reason:'ATTEMPTING'},alarmPresent:true});
+ await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.localSetupApplied.id,null);assert.equal(h.db.config.maxEffort,undefined);
+ h.db.state={...h.db.state,pending:null,reason:'SCHEDULED'};
+ await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.localSetupApplied.id,'s2');assert.equal(h.db.config.maxEffort,true);
 });

@@ -81,7 +81,12 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     turn: body.closest('[data-turn-key]'),
     key: body.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null
   }));
-  const matchesPayload = t => rendered(t.body) === expected &&
+  // Observed 2026-12-03: ChatGPT shows a GitHub URL in a posted message as a
+  // link (with an icon), so the rendered text can differ around the URL. The
+  // rest of the message must still match exactly.
+  const withoutUrls = text => norm(text).replace(/https?:\/\/\S+/g,'').replace(/\s+/g,'');
+  const sameText = text => norm(text) === expected || withoutUrls(text) === withoutUrls(expected) && withoutUrls(expected).length >= 20;
+  const matchesPayload = t => sameText(t.body.innerText ?? t.body.textContent) &&
     (!figma || [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref));
   // Only exact, known "conversation is full" wording counts. Anything else stays
   // an unknown alert: a misread here would create new chats in a loop.
