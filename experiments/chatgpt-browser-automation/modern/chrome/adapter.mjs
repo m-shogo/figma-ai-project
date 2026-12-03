@@ -10,7 +10,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // error, send again.
   // Rollover modes run on the project page (/g/<id>/project), whose composer is
   // labelled "New chat in …". Normal sends only accept "Ask ChatGPT".
-  const initial = mode === 'send-initial' || mode === 'verify-initial';
+  const initial = mode === 'send-initial' || mode === 'verify-initial' || mode === 'clear-initial-draft';
   const fail = (reason, extra = {}) => ({event:reason,phase:'PREFLIGHT',clickAttempted:false,...detail(),...extra});
   // Diagnostics only: the visible alert wording (capped) and the length of the
   // last reply, used to tell a live stream from a dead one. No reply text kept.
@@ -179,8 +179,11 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // A reply still growing is a live stream; it is reported as BUSY below.
   }
   // clear-draft runs over an error notice too ("error + draft: clear and resend").
-  const clearing = mode === 'clear-own-draft' || mode === 'clear-draft';
-  const issue = mode === 'clear-draft' ? (location.href !== url ? 'WRONG_CHAT' : composer() ? null : 'UI_UNRECOGNIZED') : check();
+  // clear-initial-draft: text left in the project page's "New chat in …" box
+  // (ChatGPT keeps it across visits) would otherwise block every handover.
+  const clearing = mode === 'clear-own-draft' || mode === 'clear-draft' || mode === 'clear-initial-draft';
+  const issue = mode === 'clear-draft' ? (location.href !== url ? 'WRONG_CHAT' : composer() ? null : 'UI_UNRECOGNIZED') :
+    mode === 'clear-initial-draft' ? (!onProjectPage() ? 'WRONG_CHAT' : composer() ? null : 'UI_UNRECOGNIZED') : check();
   if (issue) return fail(issue);
   const input = composer();
   const {draft, foreignImage, ownDraft} = draftInfo(input);
@@ -195,7 +198,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     document.execCommand('delete');
     if (rendered(input) || input.querySelector('[app-mention-path]')) return fail('DRAFT_NOT_CLEARED', {ownDraft});
     // A person's text is handed back so the worker can keep a local copy.
-    return mode === 'clear-draft' ? {event:'CLEARED_DRAFT', ownDraft, backup: ownDraft ? null : draft.slice(0,4000)} : {event:'CLEARED_OWN_DRAFT'};
+    return mode !== 'clear-own-draft' ? {event:'CLEARED_DRAFT', ownDraft, backup: ownDraft ? null : draft.slice(0,4000)} : {event:'CLEARED_OWN_DRAFT'};
   }
   if (clearing) return {event:'IDLE_EMPTY'};
   // Unknown attachment controls are not guessed away. The composer must contain

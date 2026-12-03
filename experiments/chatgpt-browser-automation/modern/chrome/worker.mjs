@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.15.1';
+const WORKER_BUILD='0.15.2';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -581,6 +581,16 @@ async function beginRollover(trigger){
     await S.set({rollover:{...txn,tabId,phase:'WAIT_NEW_CHAT'}});
     await waitTabComplete(tabId);
     outcome=await invoke({...c,prompt:text,projectPath},{id:tabId},'send-initial',attempt);
+    // Observed 2026-12-03: ChatGPT keeps text typed into the project page's
+    // "New chat in …" box, and it blocked an automatic handover. That box is
+    // not a chat anyone is answering in, so the text is kept as a local copy,
+    // cleared, and the handover is tried once more.
+    if(outcome.event==='DRAFT_EXISTS'&&txn.continueAfter&&c.recovery?.clearStaleDraft!==false){
+      const res=await invoke({...c,prompt:text,projectPath},{id:tabId},'clear-initial-draft').catch(e=>({event:e.message}));
+      await S.set({lastClearedDraft:{at:Date.now(),event:res.event,why:'PROJECT_PAGE',own:!!res.ownDraft,length:res.backup?.length??0}});
+      if(res.backup)await S.set({draftBackup:{at:Date.now(),why:'PROJECT_PAGE',text:res.backup}});
+      if(res.event==='CLEARED_DRAFT'||res.event==='IDLE_EMPTY')outcome=await invoke({...c,prompt:text,projectPath},{id:tabId},'send-initial',attempt);
+    }
   }catch(e){outcome={event:e.message,phase:'OPEN_NEW_CHAT',clickAttempted:false};}
   await S.set({attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER',outcome}});
   if(outcome.event==='CONFIRMED')return completeRollover({...txn,tabId},outcome.newUrl,outcome.turnKey,'RECEIPT_CONFIRMED');
@@ -589,6 +599,14 @@ async function beginRollover(trigger){
     await closeTab(tabId);
     await S.remove('rollover');
     const cur=(await read()).state;
+    // Nothing was posted. An automatic handover that hit something passing
+    // (busy page, a notice, offline, a draft that could not be cleared) keeps
+    // the schedule and tries again next slot instead of stopping.
+    if(txn.continueAfter&&!F().halted&&KNOWN_CAUSES.includes(outcome.event)){
+      await S.set({lastFailure:{...outcome,at:Date.now()}});
+      await save({...cur,pending:null,enabled:true,lastOutputAt:Date.now()});
+      return skip(c,(await read()).state,outcome.event,outcome);
+    }
     await save({...cur,pending:null,enabled:false,reason:outcome.event,lastOutputAt:Date.now()});
     throw Error(outcome.event==='CANCELLED'?'CANCELLED':outcome.event);
   }

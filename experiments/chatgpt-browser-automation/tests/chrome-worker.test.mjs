@@ -32,6 +32,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       if(args[0].mode==='probe'){probes++;const p=typeof probe==='function'?probe(probes):probe;return [{result:typeof p==='string'?{event:p}:p}];}
       if(args[0].mode==='draft-state')return [{result:draftState}];
       if(args[0].mode==='clear-own-draft')return [{result:{event:'CLEARED_OWN_DRAFT'}}];
+      if(args[0].mode==='clear-initial-draft')return [{result:globalThis.__clearInitial??{event:'CLEARED_DRAFT',ownDraft:false,backup:'前に打った文'}}];
       if(args[0].mode==='clear-draft')return [{result:{event:'CLEARED_DRAFT',ownDraft:false,backup:'人が書いた途中の文'}}];
       if(args[0].mode==='stop-generation')return [{result:{event:'STOP_CLICKED'}}];
       if(args[0].mode==='verify-posted'){verifies++;verifyPostedArgs.push(args[0]);return [{result:typeof verify==='function'?verify(verifies):verify}];}
@@ -118,7 +119,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.15.1');
+ assert.equal(result.workerBuild,'0.15.2');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -797,4 +798,17 @@ test('the settings page, the worker and the manifest carry the same build',async
  const worker=(await readFile(new URL('worker.mjs',dir),'utf8')).match(/WORKER_BUILD='([^']+)'/)[1];
  const manifest=JSON.parse(await readFile(new URL('manifest.json',dir),'utf8')).version;
  assert.equal(ui,worker);assert.equal(worker,manifest);
+});
+test('a draft left on the project page does not stop a fresh-chat handover',async()=>{
+ const init=n=>n===1?{event:'DRAFT_EXISTS',phase:'PREFLIGHT',clickAttempted:false}:{event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'};
+ let n=0;globalThis.__clearInitial=undefined;
+ const h=await harness({state:running(),configPatch:{...projectConfig,freshChat:true,prompt:'画像を1件進めて'},initial:()=>init(++n)});
+ await h.fireAlarm();
+ assert.equal(h.initialCalls.length,2,'tried again after clearing');assert.equal(h.db.draftBackup.text,'前に打った文');
+ assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true);
+ globalThis.__clearInitial={event:'DRAFT_HAS_ATTACHMENT',phase:'PREFLIGHT',clickAttempted:false};
+ const k=await harness({state:running(),configPatch:{...projectConfig,freshChat:true,prompt:'画像を1件進めて'},initial:()=>({event:'DRAFT_EXISTS',phase:'PREFLIGHT',clickAttempted:false})});
+ await k.fireAlarm();globalThis.__clearInitial=undefined;
+ assert.equal(k.db.state.enabled,true,'the schedule keeps going');assert.equal(k.db.state.pending,null);assert.equal(k.db.rollover,undefined);
+ assert.ok(k.alarm,'next slot is scheduled');
 });
