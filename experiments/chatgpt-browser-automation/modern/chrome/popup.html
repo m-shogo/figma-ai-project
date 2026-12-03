@@ -189,9 +189,9 @@
         <section class="card">
           <h2><svg class="ico"><use href="#i-git"/></svg>GitHubの成果確認</h2>
           <label for="gh-repo">監視するGitHubリポジトリ（owner/name・任意）</label><input id="gh-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
-          <label for="gh-branch">監視するブランチ</label><input id="gh-branch" type="text" autocomplete="off" spellcheck="false" placeholder="so">
+          <label for="gh-branch">監視するブランチ</label><input id="gh-branch" type="text" autocomplete="off" spellcheck="false" placeholder="main など">
           <label for="gh-pr">このPRがmergeされたら終了（PR番号・任意）</label><input id="gh-pr" type="number" min="1">
-          <p class="hint">投稿を確認するたびに最新commitを読みます。投稿が3件続いてもブランチが動かなければSlackへ1回知らせます（止めません）。Gitの変化は他者の変更も含み、案件の完成の証明ではありません。</p>
+          <p class="hint">送るたびに、このブランチの最新commitと、このブランチへのPRの更新を読みます。3回送っても動きが無ければMacの通知（Slackを設定していればSlackにも）で1回知らせ、6回で送る間隔を30分、12回で60分に延ばします（止めません）。本文にGitHubのURLがあれば「いま必要なこと」のボタン1回で入ります。Gitの変化は他者の変更も含み、案件の完成の証明ではありません。</p>
         </section>
       </div>
     </div>

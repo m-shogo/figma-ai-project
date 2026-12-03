@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.14.3';
+const UI_BUILD='0.14.4';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -106,11 +106,15 @@ function renderTimeline(){
 async function refresh(){
  const result=await send({action:'status'});
  if(!result||result.event)throw Error('内部処理を確認できません。拡張を再読み込みしてください。');
- const before=data?.config?.url;
+ const before=data?.config?.url,beforeGh=JSON.stringify(data?.config?.github??null);
  data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD,extra:await gatherExtra(result.config)};
  // The extension moved to a new chat (handover or follow): if the field still
  // shows the old target, show the new one so saving cannot move it back.
  if(formReady&&before&&data.config?.url&&before!==data.config.url&&normalizeChatUrl(el('url').value)===before)el('url').value=data.config.url;
+ // GitHub watching set by the one-click button (or elsewhere) while the page
+ // is open: show it in the fields unless the person is editing them.
+ const gh=data.config?.github;
+ if(formReady&&gh&&JSON.stringify(gh)!==beforeGh&&document.activeElement?.id!=='gh-repo'&&document.activeElement?.id!=='gh-branch'){el('gh-repo').value=gh.repo;el('gh-branch').value=gh.branch;el('gh-pr').value=gh.stopOnPr??'';}
  render();
  chrome.runtime.sendMessage({action:'profiles',profile:'default'}).then(r=>{if(r?.profiles)renderProfiles(r.profiles);}).catch(()=>{});
 }
@@ -292,6 +296,7 @@ async function runTodoAction(action){
   const origins={origins:['https://api.github.com/*']};
   if(!await chrome.permissions.contains(origins)&&!await chrome.permissions.request(origins).catch(()=>false)){el('autosave').textContent='api.github.com の許可が無いため、GitHubの監視は入れていません。';return;}
   const r=await send({action:'watch-github'});
+  if(r?.event==='GITHUB_WATCH_SET'){el('gh-repo').value=r.repo;el('gh-branch').value=r.branch;}
   el('autosave').textContent=r?.event==='GITHUB_WATCH_SET'?`GitHubの監視を入れました: ${r.repo} / ${r.branch}（定期送信はそのまま続いています）`:`GitHubの監視を入れられませんでした（${r?.event??'応答なし'}）`;
   await refresh().catch(()=>{});return;
  }
