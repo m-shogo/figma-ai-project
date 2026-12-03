@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.12.3';
+const WORKER_BUILD='0.12.4';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -339,6 +339,17 @@ async function autoVerify(c,s){
     try{await observeAfterPost();}catch{}
     return {event:'CONFIRMED_BY_EXTENSION',tries};
   }
+  if(v.event==='DELIVERY_FAILED'){
+    // ChatGPT says the message was not delivered: clear the intent (no
+    // duplicate risk) and leave this chat, or try again next slot.
+    await setRecovery({...r,unknownVerify:null});
+    await S.set({lastRejectedPost:{at:Date.now(),turnKey:null,url:c.url,why:'DELIVERY_FAILED'}});
+    const cleared={...s,pending:null,lastOutputAt:Date.now(),reason:'DELIVERY_FAILED'};
+    await save(cleared);
+    if(c.rollover?.auto&&projectPathOf(c.url)&&!F().halted)return beginRollover('DELIVERY_FAILED');
+    const next={...cleared,nextDue:Date.now()+c.intervalMinutes*60000};await save(next);await schedule(c,next);
+    return {event:'DELIVERY_FAILED'};
+  }
   if(tries>=UNKNOWN_VERIFY_LIMIT){
     await setRecovery({...r,unknownVerify:null});
     throw Error('RECONCILE_REQUIRED');
@@ -440,18 +451,20 @@ async function run(manual=false) {
       }else return skip(c,(await read()).state,'PRE_SEND_FAILED',outcome,{soon:true});
     }else return skip(c,cleared,'PRE_SEND_FAILED',outcome,{soon:true});
   }
-  if(outcome.event==='CONVERSATION_FULL'&&outcome.afterSend){
+  if(['CONVERSATION_FULL','DELIVERY_FAILED'].includes(outcome.event)&&outcome.afterSend){
+    const why=outcome.event;
     // ChatGPT drew the post and then refused it with the "maximum length"
     // alert; no reply starts. That is an explicit "not delivered", so the
     // intent is cleared (no duplicate risk) and the chat is handed over.
     await S.set({lastFailure:{...outcome,at:Date.now()},lastRejectedPost:{at:Date.now(),turnKey:outcome.turnKey??null,url:c.url}});
     const cur=(await read()).state;
-    await save({...cur,pending:null,lastOutputAt:Date.now(),reason:'CONVERSATION_FULL'});
-    if(c.rollover?.auto&&!F().halted){
+    await save({...cur,pending:null,lastOutputAt:Date.now(),reason:why});
+    if(c.rollover?.auto&&!F().halted&&projectPathOf(c.url)){
       // Keep the schedule if it was running; the initial post carries the body.
       if(cur.enabled===false&&s.enabled)await save({...(await read()).state,enabled:true});
-      return beginRollover('CONVERSATION_FULL');
+      return beginRollover(why);
     }
+    if(why==='DELIVERY_FAILED')return skip(c,(await read()).state,'DELIVERY_FAILED',outcome);
     throw Error('CONVERSATION_FULL');
   }
   if(outcome.clickAttempted===false&&await settleKnownPreSendStop())return {event:'PRE_SEND_STOP'};
@@ -506,7 +519,7 @@ async function beginRollover(trigger){
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
-  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});

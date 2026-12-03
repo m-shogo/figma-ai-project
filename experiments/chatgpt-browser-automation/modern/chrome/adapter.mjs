@@ -125,6 +125,8 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // Human says the uncertain attempt landed. Confirm only the newest user
     // turn: our payload, a real Figma mention link, a turn key, empty composer.
     const issue = check({allowBusy:true});
+    if (issue === 'TRANSIENT_PAGE_ERROR' && [...document.querySelectorAll('[role="alert"]')].filter(visible).some(el => /message delivery timed out/i.test(el.textContent)))
+      return {event:'DELIVERY_FAILED',phase:'VERIFY_POSTED',clickAttempted:false,...detail()};
     if (issue) return fail(issue);
     const turns = userTurns();
     const last = turns[turns.length-1];
@@ -354,6 +356,11 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // (~0.3s), then the "maximum length" alert arrives 3-6s later and the post
     // is gone after a reload. Wait 10s; a Stop flash is not a delivery.
     if (refusal === 'CONVERSATION_FULL') return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
+    // Observed 2026-12-03 10:36: our post was drawn, then "Message delivery
+    // timed out" appeared. In that chat no message got through for 9 hours:
+    // treat it as "not delivered" (like a full chat) so the worker moves on.
+    if (refusal && [...document.querySelectorAll('[role="alert"]')].filter(visible).some(el => /message delivery timed out/i.test(el.textContent)))
+      return {event:'DELIVERY_FAILED',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     if (refusal) return {event:'RESULT_UNKNOWN',cause:refusal,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key,method};
   } catch(e) {

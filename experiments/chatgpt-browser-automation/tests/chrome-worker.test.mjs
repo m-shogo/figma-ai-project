@@ -117,7 +117,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.12.3');
+ assert.equal(result.workerBuild,'0.12.4');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -694,4 +694,14 @@ test('an error notice that will not clear is sent through on the third slot, and
  stuck.tabs[0].url=OLD_URL;
  await stuck.fireAlarm();
  assert.equal(stuck.initialCalls.length,1,'handed over after about an hour');assert.equal(stuck.db.rolloverHistory.at(-1).trigger,'STUCK_ERROR');assert.equal(stuck.db.state.enabled,true);
+});
+test('"Message delivery timed out" right after a send hands over to a new chat; during an automatic check too',async()=>{
+ const h=await harness({state:running(),configPatch:projectConfig,outcome:{event:'DELIVERY_FAILED',afterSend:true,clickAttempted:true,phase:'SETTLE_RECEIPT',turnKey:'k'}});
+ h.tabs[0].url=OLD_URL;
+ await h.fireAlarm();
+ assert.equal(h.initialCalls.length,1);assert.equal(h.db.rolloverHistory.at(-1).trigger,'DELIVERY_FAILED');assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.sent,1,'only the handover post counts');
+ const v=await harness({state:{...running(),pending:'p',reason:'RESULT_UNKNOWN_AUTO'},configPatch:projectConfig,verify:{event:'DELIVERY_FAILED'}});
+ v.tabs[0].url=OLD_URL;
+ await v.fireAlarm();
+ assert.equal(v.initialCalls.length,1,'no RECONCILE_REQUIRED stop');assert.equal(v.db.state.enabled,true);assert.equal(v.db.state.pending,null);
 });
