@@ -60,3 +60,60 @@ test('caption and editor-provided focus or label remain authoritative', () => {
   const f = fixture({named:true}); f.media.matches = false; f.resize();
   assert.equal(f.attrs.get('tabindex'), '-1'); assert.equal(f.attrs.get('aria-label'), '既存名');
 });
+
+test('optional hint constructor failure leaves both tables scrollable and is not retried', () => {
+  const figures = [0, 1].map(() => {
+    const attrs = new Map();
+    const hint = { hidden: false, setAttribute: (key, value) => attrs.set('hint-' + key, value) };
+    const table = { classList: { contains: () => false } };
+    return {
+      attrs, hint, partial: false, style: { cssText: 'overflow-x:auto' },
+      clientWidth: 335, scrollWidth: 960, classList: { contains: () => false },
+      querySelector(selector) {
+        if (selector === ':scope > table') return table;
+        return selector === ':scope > .scroll-hint-icon-wrap' && this.partial ? hint : null;
+      },
+      hasAttribute: key => attrs.has(key), getAttribute: key => attrs.get(key),
+      setAttribute: (key, value) => attrs.set(key, value), removeAttribute: key => attrs.delete(key)
+    };
+  });
+  const media = { matches: true };
+  const calls = [];
+  const warnings = [];
+  let resize;
+  const window = {
+    matchMedia: () => media, getComputedStyle: () => ({ overflowX: 'auto' }),
+    addEventListener: (name, fn) => { if (name === 'resize') resize = fn; },
+    ScrollHint: function(element) {
+      calls.push(element);
+      element.partial = true;
+      element.style.cssText = 'overflow:auto;position:relative';
+      if (element === figures[0]) throw new Error('simulated optional constructor failure');
+    }
+  };
+  const document = { readyState: 'complete', querySelectorAll: () => figures };
+  vm.runInNewContext(source, { window, document, console: { warn: (...args) => warnings.push(args) } });
+  const [failed, healthy] = figures;
+  assert.deepEqual(calls, figures);
+  assert.equal(warnings.length, 1);
+  assert.equal(failed.hint.hidden, true);
+  assert.equal(failed.attrs.get('hint-aria-hidden'), 'true');
+  assert.equal(failed.attrs.has('data-jwsnj-table-hint'), false);
+  assert.equal(healthy.attrs.get('data-jwsnj-table-hint'), '');
+  for (const figure of figures) {
+    assert.equal(figure.style.cssText, 'overflow-x:auto');
+    assert.equal(figure.attrs.get('tabindex'), '0');
+    assert.equal(figure.attrs.get('aria-label'), '横スクロール可能な表');
+  }
+  media.matches = false;
+  resize();
+  for (const figure of figures) {
+    assert.equal(figure.attrs.has('tabindex'), false);
+    assert.equal(figure.attrs.has('aria-label'), false);
+  }
+  media.matches = true;
+  resize();
+  assert.deepEqual(calls, figures);
+  assert.equal(warnings.length, 1);
+  assert.ok(figures.every(figure => figure.attrs.get('tabindex') === '0'));
+});
