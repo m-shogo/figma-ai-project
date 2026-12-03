@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.7';
+const WORKER_BUILD='0.17.8';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -691,7 +691,7 @@ async function dispatch(msg) {
     const {slackToken:_never,...data}=await read();
     // The page edits the stored settings, not the composed message.
     data.config=await rawConfig();
-    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,hasSlackToken:!!slackToken,localSetup:(await chrome.storage.local.get('localSetupApplied')).localSetupApplied??null,lastSelfReload:(await chrome.storage.local.get('lastSelfReload')).lastSelfReload??null};
+    return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,rolloverAlarm:await chrome.alarms.get(A(ROLLOVER_ALARM))??null,hasSlackToken:!!slackToken,localSetup:(await chrome.storage.local.get('localSetupApplied')).localSetupApplied??null,lastSelfReload:(await chrome.storage.local.get('lastSelfReload')).lastSelfReload??null};
   }
   if(msg.action==='watch-github') {
     // One click from the dashboard, even while running: watch the repository

@@ -106,7 +106,10 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     return head.length >= 15 && tail.length >= 15 ? {head, tail} : null; })();
   const sameText = text => { const t = norm(text); if (t === expected) return true;
     if (withoutUrls(t) === withoutUrls(expected) && withoutUrls(expected).length >= 20) return true;
-    const c = t.replace(/\s+/g,''); return !!urlParts && c.startsWith(urlParts.head) && c.endsWith(urlParts.tail) && c.length <= urlParts.head.length + urlParts.tail.length + 400; };
+    const c = t.replace(/\s+/g,'');
+    // Observed 2026-12-03: the same turn also held "generation failed / Try
+    // again" after our text, so the end part only has to appear after the start.
+    return !!urlParts && c.startsWith(urlParts.head) && c.indexOf(urlParts.tail, urlParts.head.length) > 0 && c.length <= urlParts.head.length + urlParts.tail.length + 1200; };
   const matchesPayload = t => sameText(t.body.innerText ?? t.body.textContent) &&
     (!figma || [...t.body.querySelectorAll('a')].some(a => a.getAttribute('href') === pluginHref));
   // Only exact, known "conversation is full" wording counts. Anything else stays
