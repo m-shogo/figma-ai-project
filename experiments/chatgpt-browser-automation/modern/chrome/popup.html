@@ -36,7 +36,8 @@
 
     <div class="project">
       <label for="profile"><svg class="ico"><use href="#i-folder"/></svg>案件</label>
-      <select id="profile" aria-label="案件を選ぶ"></select>
+      <select id="profile" aria-label="案件を選ぶ" hidden></select>
+      <ul id="profile-list" class="profile-list" aria-label="案件の一覧（押すと切り替え）"></ul>
       <div class="project-add"><input id="new-profile" type="text" maxlength="40" placeholder="新しい案件名" aria-label="新しい案件名" autocomplete="off"><button id="add-profile" class="icon-button" type="button" title="案件を追加" aria-label="案件を追加"><svg class="ico"><use href="#i-plus"/></svg></button></div>
       <button id="remove-profile" class="text-button danger-text" type="button"><svg class="ico"><use href="#i-trash"/></svg>この案件を削除</button>
     </div>

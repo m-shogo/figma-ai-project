@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.13.2';
+const WORKER_BUILD='0.14.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -173,10 +173,10 @@ chrome.action.onClicked.addListener(()=>{(async()=>{
   if(open){await chrome.tabs.update(open.tabId,{active:true});if(open.windowId>=0)await chrome.windows?.update(open.windowId,{focused:true});return;}
   await chrome.tabs.create({url});
 })().catch(()=>{});});
-async function schedule(c,s) {
+async function schedule(c,s,{soon=false}={}) {
   await chrome.alarms.clear(A(ALARM));
   if(s.enabled && !s.pending && !F().halted) {
-    await chrome.alarms.create(A(ALARM),{when:Math.max(Date.now()+60000,s.nextDue??Date.now()+c.intervalMinutes*60000)});
+    await chrome.alarms.create(A(ALARM),{when:Math.max(Date.now()+(soon?1000:60000),s.nextDue??Date.now()+c.intervalMinutes*60000)});
     if(F().halted)await chrome.alarms.clear(A(ALARM));
   }
 }
@@ -762,13 +762,13 @@ async function dispatch(msg) {
     const {config:c,state:s}=await read();validateConfig(c);
     if(!validState(s)||s.pending||!c.exclusiveOwnerConfirmed) throw Error('RECONCILE_OR_OWNER_REQUIRED');
     F().halted=false;
-    // Look soon if the last post is already older than the interval; never
-    // earlier than the saved deadline, so starting cannot double-post.
-    const {lastSent}=await read();
-    const nextDue=Math.max(s.nextDue??0,(lastSent?.confirmedAt??Date.now())+c.intervalMinutes*60000);
+    // Human 2026-12-03: starting or resuming sends right away instead of
+    // waiting an interval. A chat still generating is simply skipped (BUSY),
+    // so this cannot post on top of a running reply.
+    const nextDue=Date.now();
     await setRecovery({...(await getRecovery()),episode:null,notified:{},transient:null,preSendFails:0,preSendReloaded:false,reopenedFor:null});
     const next={...s,enabled:true,nextDue,reason:'SCHEDULED'};
-    await save(next);await schedule(c,next);return {event:'SCHEDULED'};
+    await save(next);await schedule(c,next,{soon:true});return {event:'SCHEDULED'};
   }
   throw Error('ACTION_INVALID');
 }
@@ -803,7 +803,14 @@ async function closeDuplicateTabs(c){
 }
 async function profileAction(msg){
   const profiles=await listProfiles();
-  if(msg.action==='profiles')return {event:'PROFILES',profiles};
+  if(msg.action==='profiles'){
+    // Each 案件's state for the sidebar, read straight from storage.
+    const all=await chrome.storage.local.get(null);
+    const view=profiles.map(p=>{const n=nsOf(p.id),s=all[n+'state'];return {...p,configured:!!all[n+'config']?.url,
+      status:s?toolbarState([s]):'off',reason:s?.reason??null,enabled:!!s?.enabled,nextDue:s?.nextDue??null,
+      lastSentAt:all[n+'lastSent']?.confirmedAt??null,observed:all[n+'lastObserved']?.state??null};});
+    return {event:'PROFILES',profiles:view};
+  }
   if(msg.action==='add-profile'){
     const name=String(msg.name??'').trim().slice(0,40)||`案件${profiles.length+1}`;
     const id=crypto.randomUUID().slice(0,8);
@@ -908,7 +915,8 @@ chrome.runtime.onStartup.addListener(()=>{(async()=>{
     if(txn||s.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO')return bootProfile();
     if(!validState(s)||s.pending)throw Error('RECONCILE_REQUIRED');
     // After a browser restart, wait one interval instead of firing at once.
-    if(s.enabled){const next={...s,nextDue:Date.now()+c.intervalMinutes*60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
+    // After a browser restart look again within a minute (was a full interval).
+    if(s.enabled){const next={...s,nextDue:Date.now()+60000,reason:'RESTART_DELAY'};await save(next);await schedule(c,next);}
   }catch(e){await stop(e.message);await notifyStop(e.message);}}).catch(()=>{});
 })();});
 // Human 2026-12-02: a 🔄 must not need a manual restart. After an update, a

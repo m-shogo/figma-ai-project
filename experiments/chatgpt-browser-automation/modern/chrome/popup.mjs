@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.13.2';
+const UI_BUILD='0.14.0';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -107,6 +107,7 @@ async function refresh(){
  const result=await send({action:'status'});
  if(!result||result.event)throw Error('内部処理を確認できません。拡張を再読み込みしてください。');
  data={...result,uiBuild:UI_BUILD,versionMismatch:result.workerBuild!==UI_BUILD,extra:await gatherExtra(result.config)};render();
+ chrome.runtime.sendMessage({action:'profiles',profile:'default'}).then(r=>{if(r?.profiles)renderProfiles(r.profiles);}).catch(()=>{});
 }
 // What the page itself can see, for the shared diagnosis: site permissions,
 // how many tabs show the target chat, and whether the form as typed is valid.
@@ -197,11 +198,29 @@ function fillForm(){
  el('rollover-close').checked=c?.rollover?.closeOldTab!==false;{const ip=c?.rollover?.initialPrompt??'';el('initial-prompt').value=ip.trim()===DEFAULT_INITIAL_PROMPT?'':ip;}el('owner').checked=!!c?.exclusiveOwnerConfirmed;
  if(!data.state?.enabled)fillGithubFromText();
 }
+// Every 案件 at a glance (Human 2026-12-03): a coloured dot, the state and the
+// last send. Pressing one switches to it.
+function renderProfiles(list){
+ const hm=t=>t?new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):null;
+ el('profile-list').replaceChildren(...list.map(p=>{
+  const li=document.createElement('li'),b=document.createElement('button');b.type='button';
+  if(p.id===profile)b.setAttribute('aria-current','true');
+  const dot=document.createElement('span');dot.className='dot';dot.dataset.state=p.status??'off';
+  const name=document.createElement('span');name.className='name';name.textContent=p.name;
+  const sub=document.createElement('span');sub.className='sub';
+  const state=!p.configured?'未設定':p.status==='attention'?'対応が必要':p.enabled?'定期送信中':'停止中';
+  sub.textContent=[state,p.lastSentAt?`最終送信 ${hm(p.lastSentAt)}`:null,p.enabled&&p.nextDue?`次 ${hm(p.nextDue)}`:null].filter(Boolean).join('・');
+  b.append(dot,name,sub);b.title=`${p.name}：${sub.textContent}`;
+  b.onclick=()=>{if(p.id===profile)return;el('profile').value=p.id;el('profile').onchange();};
+  li.append(b);return li;
+ }));
+}
 async function loadProfiles(){
  const r=await chrome.runtime.sendMessage({action:'profiles',profile:'default'});
  const list=r?.profiles??[{id:'default',name:'案件1'}];
  if(!list.some(p=>p.id===profile))profile='default';
  el('profile').replaceChildren(...list.map(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;o.selected=p.id===profile;return o;}));
+ renderProfiles(list);
  el('remove-profile').disabled=profile==='default';
 }
 el('profile').onchange=async()=>{profile=el('profile').value;sessionStorage.setItem('profile',profile);try{await loadProfiles();await refresh();fillForm();await restoreDraft();controls();}catch(e){showError(e);}};

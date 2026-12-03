@@ -118,7 +118,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.13.2');
+ assert.equal(result.workerBuild,'0.14.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -491,12 +491,17 @@ test('a stream that stopped growing is shown as STALLED, reloaded at 20 min, sto
 test('login and usage limits keep the schedule and are retried every slot',async()=>{
  for(const p of ['AUTH_REQUIRED','LIMIT']){const h=await harness({state:running(),probe:p});await h.fireAlarm();assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,p);assert.ok(h.alarm);}
 });
-test('start looks soon when the last post is old but never before the saved deadline',async()=>{
- const h=await harness({stored:{lastSent:{confirmedAt:Date.now()-3*3600000}}});
- await h.message({action:'start'});assert.ok(h.alarm.when<=Date.now()+61000,'look right away');
- const d=Date.now()+30*60000;
- const k=await harness({state:{...initialState(),nextDue:d},stored:{lastSent:{confirmedAt:Date.now()-3*3600000}}});
- await k.message({action:'start'});assert.equal(k.alarm.when,d);
+test('starting or resuming sends right away (Human 2026-12-03), even with a later saved deadline',async()=>{
+ const k=await harness({state:{...initialState(),nextDue:Date.now()+30*60000},stored:{lastSent:{confirmedAt:Date.now()-60000}}});
+ await k.message({action:'start'});assert.ok(k.alarm.when<=Date.now()+2000,'within a couple of seconds');
+ await k.fireAlarm();assert.equal(k.db.state.sent,1);
+});
+test('the profile list shows each 案件 with its state for one-click switching',async()=>{
+ const h=await harness({state:running(),stored:{lastSent:{confirmedAt:Date.now()-60000},profiles:[{id:'b2',name:'画像'}],'p:b2:state':{...initialState(),enabled:false,reason:'AUTH_REQUIRED'},'p:b2:config':{...config}}});
+ const r=await h.message({action:'profiles'});
+ const a=r.profiles.find(p=>p.id==='default'),b=r.profiles.find(p=>p.id==='b2');
+ assert.equal(a.status,'on');assert.equal(a.enabled,true);assert.ok(a.lastSentAt);
+ assert.equal(b.status,'attention');assert.equal(b.name,'画像');assert.equal(b.configured,true);
 });
 
 test('profiles keep separate settings, schedules and stops while sharing one Slack token',async()=>{

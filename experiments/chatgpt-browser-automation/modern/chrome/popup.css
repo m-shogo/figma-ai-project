@@ -65,6 +65,16 @@ p { margin: 6px 0; }
 .project { display: grid; gap: 8px; }
 .project label, .sidebar-foot label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: var(--muted); }
 .project-add { display: flex; gap: 6px; }
+.profile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.profile-list button { width: 100%; display: grid; grid-template-columns: 10px 1fr; gap: 2px 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.profile-list button:hover { background: var(--fill); }
+.profile-list button[aria-current="true"] { background: var(--fill); border-color: var(--line, rgba(0,0,0,.12)); }
+.profile-list .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); }
+.profile-list .dot[data-state="on"] { background: var(--ok); }
+.profile-list .dot[data-state="attention"] { background: var(--warn); }
+.profile-list .dot[data-state="off"] { background: var(--bad); }
+.profile-list .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-list .sub { grid-column: 2; font-size: 11.5px; opacity: .75; }
 .project-add input { flex: 1; min-width: 0; }
 .nav { display: grid; gap: 2px; }
 .nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); font-size: 14px; text-align: left; }
