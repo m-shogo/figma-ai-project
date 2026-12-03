@@ -117,7 +117,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.12.2');
+ assert.equal(result.workerBuild,'0.12.3');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -681,4 +681,17 @@ test('a chat that will not load three slots in a row is handed over to a new cha
  off.tabs[0].url=OLD_URL;
  for(let i=0;i<4;i++){await off.fireAlarm();off.db.state.nextDue=Date.now()-1000;}
  assert.equal(off.initialCalls.length,0,'never without auto-rollover');assert.equal(off.db.state.enabled,true);
+});
+test('an error notice that will not clear is sent through on the third slot, and after an hour the chat is handed over',async()=>{
+ const h=await harness({state:running(),stored:{recovery:{streak:{cause:'TRANSIENT_PAGE_ERROR',count:2,since:Date.now()-20*60000,last:Date.now()-10*60000},transient:{reloads:2,stages:['x']}}}});
+ const exec=globalThis.chrome.scripting.executeScript;let pushed=0;
+ globalThis.chrome.scripting.executeScript=async a=>{const m=a.args[0];if(m.mode==='probe'){if(m.pushThrough){pushed++;return [{result:{event:'IDLE_EMPTY'}}];}return [{result:{event:'TRANSIENT_PAGE_ERROR',alertText:'Message delivery timed out. Please try again'}}];}if(m.mode==='send')assert.equal(m.pushThrough,true,'the send ignores the old notice too');return exec(a);};
+ await h.fireAlarm();
+ assert.equal(pushed,1);assert.equal(h.db.state.sent,1);assert.equal(h.db.lastPushThrough.event,'IDLE_EMPTY');
+ const early=await harness({state:running(),probe:'TRANSIENT_PAGE_ERROR',stored:{recovery:{streak:{cause:'TRANSIENT_PAGE_ERROR',count:1},transient:{reloads:2,stages:['x']}}}});
+ await early.fireAlarm();assert.equal(early.db.state.sent,0,'not before the third slot');assert.ok(!early.modes.some(()=>false));
+ const stuck=await harness({state:running(),configPatch:projectConfig,probe:'TRANSIENT_PAGE_ERROR',stored:{recovery:{streak:{cause:'TRANSIENT_PAGE_ERROR',count:6},transient:{reloads:2,stages:['x']}}}});
+ stuck.tabs[0].url=OLD_URL;
+ await stuck.fireAlarm();
+ assert.equal(stuck.initialCalls.length,1,'handed over after about an hour');assert.equal(stuck.db.rolloverHistory.at(-1).trigger,'STUCK_ERROR');assert.equal(stuck.db.state.enabled,true);
 });

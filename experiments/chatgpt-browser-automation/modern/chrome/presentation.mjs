@@ -39,7 +39,7 @@ const messages={
  CONVERSATION_FULL:['会話の長さの上限に達しています','自動引継ぎがオフのため停止しました。「保存して新チャットへ引継ぐ」で引き継げます。'],
  ROLLOVER_URL_INVALID:['そのURLでは確認できません','同じプロジェクト内で、元とは別のチャットのURLを貼ってください。'],
  SKIPPED:['今回は見送りました','送信前の問題のため、この回は送っていません。定期送信は続けています。'],
- TRANSIENT_PAGE_ERROR:['ChatGPT側の一時エラーで見送りました','タブを1回だけ再読み込みして直らなかったため、この回は送っていません。定期送信は続けています。'],
+ TRANSIENT_PAGE_ERROR:['ChatGPT側のエラー表示で見送りました','再読み込みしても消えなかったため、この回は送っていません。3回目からは表示を無視して送り、1時間続けば新しいチャットへ引き継ぎます（自動引継ぎがオンのとき）。'],
  ALERT_OR_DIALOG:['見慣れない表示があり見送りました','未知の表示のため送っていません。定期送信は続けています。表示の文言は診断に残しています。'],
  UI_UNRECOGNIZED:['画面を認識できず見送りました','入力欄を見つけられませんでした。定期送信は続けています。'],
  PRE_SEND_FAILED:['送信ボタンを押す前に失敗しました（投稿なし）','押す前の失敗なので投稿はありません。約2分後にもう一度試します。3回続いたらタブを再読み込みして同じ回で送ります。'],
@@ -127,7 +127,7 @@ export function report(data={}){
  L.push('※投稿の確認と、Figma取得・案件実装の成功は別です。Tokenやパスワードは含みません。');
  return L.join('\n');
 }
-export const triggerLabel=t=>({CONVERSATION_FULL:'会話上限',CHAT_UNLOADABLE:'チャットが開けない',NEW_CHAT_TAB:'新しいチャットを開いた'}[t]??'手動');
+export const triggerLabel=t=>({CONVERSATION_FULL:'会話上限',CHAT_UNLOADABLE:'チャットが開けない',STUCK_ERROR:'エラー表示が消えない',NEW_CHAT_TAB:'新しいチャットを開いた'}[t]??'手動');
 const prefix=c=>`【Figma継続送信】${label(c)}`;
 export function stopNotice(data,reason){
  const c=data.config??{},m=messages[reason];

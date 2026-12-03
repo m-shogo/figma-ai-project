@@ -1,7 +1,12 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns=''}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false}) {
+  // Observed 2026-12-03: "Message delivery timed out. Please try again" stayed
+  // in the chat through reloads and the extension skipped 89 slots. With
+  // pushThrough the error notices already on screen when we start are ignored
+  // (only those exact texts); anything new still counts. Human rule: on an
+  // error, send again.
   // Rollover modes run on the project page (/g/<id>/project), whose composer is
   // labelled "New chat in …". Normal sends only accept "Ask ChatGPT".
   const initial = mode === 'send-initial' || mode === 'verify-initial';
@@ -81,12 +86,15 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // an unknown alert: a misread here would create new chats in a loop.
   const conversationFull = () => [...document.querySelectorAll('[role="alert"], [role="dialog"], [data-testid*="conversation"], main p, main div')]
     .filter(visible).some(el => el.children.length < 4 && /maximum (conversation )?length for this conversation|conversation (is )?too long\. ?please start a new|この会話は長さの上限に達しました/i.test(el.textContent));
+  const noticeText = el => String(el.textContent ?? '').replace(/\s+/g,' ').trim();
+  const stuckNotices = new Set(pushThrough ? [...document.querySelectorAll('[role="alert"], [role="status"]')].filter(el => el.getClientRects().length > 0).map(noticeText) : []);
+  const fresh = el => !stuckNotices.has(noticeText(el));
   const check = ({allowBusy=false}={}) => {
     if (initial ? !onProjectPage() : location.href !== url) return 'WRONG_CHAT';
     if (!navigator.onLine) return 'OFFLINE';
     if (!allowBusy && button('Stop')) return 'BUSY';
     if (button('Log in') || button('Sign in')) return 'AUTH_REQUIRED';
-    const alerts = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible);
+    const alerts = [...document.querySelectorAll('[role="alert"], [role="dialog"]')].filter(visible).filter(fresh);
     if (alerts.some(el => /limit|上限|too many|try again later/i.test(el.textContent))) return 'LIMIT';
     if (!initial && conversationFull()) return 'CONVERSATION_FULL';
     // Observed transient wording: a reload usually clears it.
@@ -95,7 +103,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // that did not load ("Unable to load history" / "Loading ChatGPT
     // conversation"): its composer works but no history is shown, so a
     // receipt could not be checked. A reload fixed it (05:30).
-    const statuses = [...document.querySelectorAll('[role="status"]')].filter(visible);
+    const statuses = [...document.querySelectorAll('[role="status"]')].filter(visible).filter(fresh);
     // A chat whose history will not load: the worker reloads, and after three
     // slots in a row hands over to a new chat (07:07 on 2026-12-02 it never came back).
     if (statuses.some(el => /unable to load history|loading chatgpt conversation/i.test(el.textContent))) return 'CHAT_UNLOADABLE';

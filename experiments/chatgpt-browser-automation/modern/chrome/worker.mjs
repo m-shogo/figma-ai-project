@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.12.2';
+const WORKER_BUILD='0.12.3';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -154,7 +154,7 @@ async function tabFor(c) {
   return matches[0];
 }
 async function invoke(c,tab,mode,attempt) {
-  const r=await chrome.scripting.executeScript({target:{tabId:tab.id},func:operate,args:[{...c,mode,attempt,ns:ns()}]});
+  const r=await chrome.scripting.executeScript({target:{tabId:tab.id},func:operate,args:[{...c,mode,attempt,ns:ns(),pushThrough:!!F().pushThrough}]});
   if(r.length!==1 || !r[0].result?.event) throw Error('ADAPTER_NO_RESULT');
   return r[0].result;
 }
@@ -175,6 +175,10 @@ const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FA
 // A person's draft left untouched this long (same fingerprint) is abandoned.
 const DRAFT_GRACE=20*60000;
 const UNLOADABLE_LIMIT=3;
+// Error notice that does not clear: send through it after 2 skipped slots,
+// and move to a new chat when it has blocked about an hour (6 slots).
+const STUCK_PUSH_AFTER=2;
+const STUCK_ROLLOVER_AFTER=6;
 // A stream whose reply has not grown this long is shown as STALLED.
 const STALL_SHOWN=10*60000;
 const UNKNOWN_VERIFY_LIMIT=3;
@@ -247,6 +251,7 @@ async function observed(probe,stream){
   await S.set({lastObserved:{at:now,state,event:probe.event,since:stream?.changedAt??null}});
 }
 async function probeWithRepair(c,t){
+  F().pushThrough=false;
   let probe=await invoke(c,t,'probe');
   const now=Date.now();
   let r=await getRecovery();
@@ -283,6 +288,16 @@ async function probeWithRepair(c,t){
     if(tr.reloads<2&&!tr.stages.includes(stage)&&await safeToReload(c,t)){
       await setRecovery({...r,transient:{reloads:tr.reloads+1,stages:[...tr.stages,stage]}});
       await reloadTab(t.id);probe=await invoke(c,t,'probe');
+    }
+  }
+  // The same error notice for a third slot in a row, after reloads: send
+  // anyway, ignoring only the notices already on screen.
+  if(probe.event==='TRANSIENT_PAGE_ERROR'){
+    r=await getRecovery();
+    if(r.streak?.cause==='TRANSIENT_PAGE_ERROR'&&r.streak.count>=STUCK_PUSH_AFTER){
+      F().pushThrough=true;
+      probe=await invoke(c,t,'probe');
+      await S.set({lastPushThrough:{at:Date.now(),event:probe.event,streak:r.streak.count}});
     }
   }
   if(probe.event==='CHAT_UNLOADABLE'){
@@ -396,6 +411,7 @@ async function run(manual=false) {
   // Human 2026-12-02: a chat that will not load three slots in a row is left
   // for a new chat in the same project, exactly like a full one.
   if(probe.event==='CHAT_UNLOADABLE'&&c.rollover?.auto&&(await getRecovery()).unloadable?.count>=UNLOADABLE_LIMIT)return beginRollover('CHAT_UNLOADABLE');
+  if(probe.event==='TRANSIENT_PAGE_ERROR'&&c.rollover?.auto&&projectPathOf(c.url)){const st=(await getRecovery()).streak;if(st?.cause==='TRANSIENT_PAGE_ERROR'&&st.count>=STUCK_ROLLOVER_AFTER)return beginRollover('STUCK_ERROR');}
   if(probe.event!=='IDLE_EMPTY'){
     if(manual||STOP_CAUSES.includes(probe.event))throw Error(probe.event);
     return skip(c,s,probe.event,probe);
@@ -490,7 +506,7 @@ async function beginRollover(trigger){
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
-  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});
