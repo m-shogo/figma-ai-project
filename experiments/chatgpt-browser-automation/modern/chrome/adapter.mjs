@@ -130,6 +130,9 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // Read-only re-check of a rollover post on its own chat page.
     const here = chatIn(location.href);
     if (!here || here.project !== projectId) return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,reason:'NOT_ON_PROJECT_CHAT'};
+    // Observed 2026-12-03: read right after the tab loaded, the chat showed no
+    // turns at all (history still loading). Wait up to 20s for a keyed turn.
+    for (const end = Date.now() + 20000; Date.now() < end && !userTurns().some(t => t.key); ) await new Promise(r => setTimeout(r, 500));
     const turns = userTurns();
     const hit = turns.find(t => t.key && matchesPayload(t));
     // A posted turn (it has a key) is proof; text ChatGPT kept in the box does not undo it.
@@ -146,6 +149,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   if (mode === 'verify-posted') {
     // Human says the uncertain attempt landed. Confirm only the newest user
     // turn: our payload, a real Figma mention link, a turn key, empty composer.
+    for (const end = Date.now() + 15000; Date.now() < end && !userTurns().some(t => t.key); ) await new Promise(r => setTimeout(r, 500));
     const issue = check({allowBusy:true});
     // "Message delivery timed out" can be stale. Only when our newest post has
     // no reply at all (none running, none finished) is it "not delivered".
