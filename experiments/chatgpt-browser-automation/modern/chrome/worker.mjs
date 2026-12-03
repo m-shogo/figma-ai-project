@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.15.2';
+const WORKER_BUILD='0.16.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -933,6 +933,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   return true;
 });
 chrome.alarms.onAlarm.addListener(a=>{
+  if(a.name===SELF_CHECK){selfCheck().catch(()=>{});return;}
   const [base,pid='default']=a.name.split(':');
   // The failure path stays inside the single-writer queue as well.
   if(base===ALARM)withProfile(pid,async()=>{
@@ -989,12 +990,32 @@ async function applyLocalSetup(){
         // Resumed below like any running schedule after an update: sends within a minute.
         await save({...(s??initialState()),enabled:true,nextDue:Date.now(),reason:'SCHEDULED'});
       }
+      if(want.start&&next.exclusiveOwnerConfirmed){const st=(await read()).state;await schedule(next,st,{soon:true});}
       await record({event:'LOCAL_SETUP_APPLIED',setup:setup.id,fields:Object.keys(patch),started:!!want.start});
       return {profile:hits[0].id,event:'LOCAL_SETUP_APPLIED',fields:Object.keys(patch)};
     }).catch(e=>({profile:hits[0].id,event:'SETUP_FAILED',error:e.message})));
   }
   await chrome.storage.local.set({localSetupApplied:{id:setup.id,at:Date.now(),results}});
 }
+// Human 2026-12-03: no 🔄 by hand. An agent cannot open chrome://extensions,
+// so the extension looks at its own folder every minute: new local settings are
+// applied, and a newer version on disk reloads the extension. The reload waits
+// for the send queue and never happens while a send or handover is unsettled.
+const SELF_CHECK='figma-self-check';
+async function selfCheck(){
+  await applyLocalSetup().catch(()=>{});
+  let disk;
+  try{disk=(await (await fetch(chrome.runtime.getURL('manifest.json'),{cache:'no-store'})).json()).version;}catch{return;}
+  const running=chrome.runtime.getManifest?.().version;
+  if(!disk||!running||disk===running)return;
+  await serial(async()=>{
+    const all=await chrome.storage.local.get(null);
+    for(const {id} of await listProfiles()){const n=nsOf(id);if(all[n+'state']?.pending||all[n+'rollover'])return;}
+    await chrome.storage.local.set({lastSelfReload:{at:Date.now(),from:running,to:disk}});
+    chrome.runtime.reload();
+  });
+}
+chrome.alarms.create(SELF_CHECK,{periodInMinutes:1});
 chrome.runtime.onInstalled.addListener(details=>{(async()=>{if(details?.reason==='update')await applyLocalSetup().catch(()=>{});for(const {id} of await listProfiles())withProfile(id,async()=>{
   const {config:c,state:s,rollover:txn}=await read();
   if(details?.reason==='update'&&c&&s?.enabled&&s.pending&&s.reason==='RESULT_UNKNOWN_AUTO'&&!txn){F().halted=false;return bootProfile();}

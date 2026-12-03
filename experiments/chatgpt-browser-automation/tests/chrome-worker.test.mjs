@@ -119,7 +119,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.15.2');
+ assert.equal(result.workerBuild,'0.16.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -811,4 +811,16 @@ test('a draft left on the project page does not stop a fresh-chat handover',asyn
  await k.fireAlarm();globalThis.__clearInitial=undefined;
  assert.equal(k.db.state.enabled,true,'the schedule keeps going');assert.equal(k.db.state.pending,null);assert.equal(k.db.rollover,undefined);
  assert.ok(k.alarm,'next slot is scheduled');
+});
+test('a newer version on disk reloads the extension by itself, but never during an unsettled send',async()=>{
+ const make=async state=>{
+  const net=defaultNet();const base=net.fetch;
+  net.fetch=async(url,init)=>String(url).endsWith('manifest.json')?{ok:true,status:200,json:async()=>({version:'9.9.9'})}:base(url,init);
+  const h=await harness({net,state});let reloads=0;
+  globalThis.chrome.runtime.getManifest=()=>({version:'0.16.0'});globalThis.chrome.runtime.reload=()=>{reloads++;};
+  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+  return {h,reloads:()=>reloads};
+ };
+ const a=await make(running());assert.equal(a.reloads(),1);assert.equal(a.h.db.lastSelfReload.to,'9.9.9');
+ const b=await make({...running(),pending:'p',reason:'ATTEMPTING'});assert.equal(b.reloads(),0,'waits while a send is unsettled');
 });
