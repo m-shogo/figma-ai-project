@@ -125,9 +125,13 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // Human says the uncertain attempt landed. Confirm only the newest user
     // turn: our payload, a real Figma mention link, a turn key, empty composer.
     const issue = check({allowBusy:true});
-    if (issue === 'TRANSIENT_PAGE_ERROR' && [...document.querySelectorAll('[role="alert"]')].filter(visible).some(el => /message delivery timed out/i.test(el.textContent)))
-      return {event:'DELIVERY_FAILED',phase:'VERIFY_POSTED',clickAttempted:false,...detail()};
-    if (issue) return fail(issue);
+    // "Message delivery timed out" can be stale. Only when our newest post has
+    // no reply at all (none running, none finished) is it "not delivered".
+    const timedOut = issue === 'TRANSIENT_PAGE_ERROR' && [...document.querySelectorAll('[role="alert"]')].filter(visible).some(el => /message delivery timed out/i.test(el.textContent));
+    const lastTurn = [...document.querySelectorAll('[data-turn-key]')].pop();
+    const replied = !!button('Stop') || !!lastTurn && [...lastTurn.querySelectorAll('button')].some(b => /^(Copy|Read aloud)$/.test(b.getAttribute('aria-label') || ''));
+    if (timedOut && !replied) return {event:'DELIVERY_FAILED',phase:'VERIFY_POSTED',clickAttempted:false,...detail()};
+    if (issue && !(timedOut && replied)) return fail(issue);
     const turns = userTurns();
     const last = turns[turns.length-1];
     // excludeKey: the previous confirmed post. An automatic check must find a
@@ -347,20 +351,27 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // for this conversation" appeared and no reply started. Settle briefly and
     // only then call it confirmed.
     phase = 'SETTLE_RECEIPT';
-    const refusal = await settle(() => {
+    // Wait the full 10s for a "maximum length" refusal; note any error notice
+    // on the way, but judge it only at the end (see below).
+    let notice = null;
+    const full = await settle(() => {
       if (conversationFull()) return 'CONVERSATION_FULL';
       const after = check({allowBusy:true});
-      return after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG' ? after : null;
+      if (after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG') notice = after;
+      return null;
     }, 10000);
+    const after = check({allowBusy:true});
+    const noticeNow = after === 'TRANSIENT_PAGE_ERROR' || after === 'ALERT_OR_DIALOG' ? after : null;
+    // Observed 2026-12-03 10:36-10:40: a stale "Message delivery timed out"
+    // came back right after our send, yet the post was delivered and work
+    // resumed (PR #912). A reply that is running proves delivery, so a notice
+    // with Stop shown is ignored. Without a reply the result stays unknown and
+    // the worker re-checks it (verify-posted) instead of resending.
+    const refusal = full ?? (noticeNow && !button('Stop') ? noticeNow : null);
     // Observed 2026-12-02: on a full chat the post is drawn and Stop flashes
     // (~0.3s), then the "maximum length" alert arrives 3-6s later and the post
     // is gone after a reload. Wait 10s; a Stop flash is not a delivery.
     if (refusal === 'CONVERSATION_FULL') return {event:'CONVERSATION_FULL',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
-    // Observed 2026-12-03 10:36: our post was drawn, then "Message delivery
-    // timed out" appeared. In that chat no message got through for 9 hours:
-    // treat it as "not delivered" (like a full chat) so the worker moves on.
-    if (refusal && [...document.querySelectorAll('[role="alert"]')].filter(visible).some(el => /message delivery timed out/i.test(el.textContent)))
-      return {event:'DELIVERY_FAILED',afterSend:true,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     if (refusal) return {event:'RESULT_UNKNOWN',cause:refusal,phase,clickAttempted:true,turnKey:posted.key,...detail()};
     return {event:'CONFIRMED',figmaSelected:true,phase:'VERIFY_RECEIPT',clickAttempted:true,turnKey:posted.key,method};
   } catch(e) {

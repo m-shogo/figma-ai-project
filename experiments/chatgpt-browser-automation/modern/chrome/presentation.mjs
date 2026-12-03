@@ -199,7 +199,7 @@ export function todo(data={}){
  if(s.enabled&&c.url&&/\/g\/g-p-[0-9a-f]{32}/.test(c.url)&&!c.rollover?.auto)add('advice','新チャット自動引継ぎがオフです','このままだと会話の長さの上限で定期送信が止まります。「引継ぎ」タブで「自動で引き継ぐ」をオンにして保存してください。','tab:rollover');
  // The message names the repository but nothing watches it: the handover
  // then carries no commit. One setting fixes it.
- {const g=!c.github&&detectGithub(`${c.alwaysText??''}\n${c.prompt??''}`);if(g)add('advice','GitHubの監視が未設定です',`本文に ${g.repo} / ${g.branch} があります。「通知・GitHub」に入れて保存すると、引継ぎ文に最新commitが入り、成果ゼロにも気づけます（停止中に設定してください。api.github.com の許可を求められます）。`,'tab:notify');}
+ {const g=!c.github&&detectGithub(`${c.alwaysText??''}\n${c.prompt??''}`);if(g)add('advice','GitHubの監視が未設定です',`本文に ${g.repo} / ${g.branch} があります。ボタン1回で監視を入れられます（定期送信は止まりません）。引継ぎ文に最新commitが入り、成果が出ないときにも気づけます。api.github.com の許可を求められたら「許可」を選んでください。`,'watch-github');}
  // A long streak of the same skip is not "nothing to do" (0.20.0).
  if(s.enabled&&rec.streak&&rec.streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
  return items;

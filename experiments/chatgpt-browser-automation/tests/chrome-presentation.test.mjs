@@ -99,6 +99,6 @@ test('idle chats read as waiting, resolved stops say so, and an unwatched GitHub
  const r=report({state:{enabled:true,sent:1,skipped:0},config:{url:'u',prompt:'x'},lastFailure:{reason:'CONVERSATION_FULL',at:1},lastSent:{confirmedAt:2,url:'u',prompt:'x'}});
  assert.match(r,/解決済み/);
  const items=todo({state:{enabled:true},config:{url:'u',prompt:'対象：GitHub m-shogo/figma-ai-project / so / x'}});
- assert.ok(items.some(i=>i.title==='GitHubの監視が未設定です'));
+ assert.ok(items.some(i=>i.title==='GitHubの監視が未設定です'&&i.action==='watch-github'));
  assert.ok(!todo({state:{enabled:true},config:{url:'u',prompt:'GitHub o/r / so',github:{repo:'o/r',branch:'so'}}}).some(i=>i.title==='GitHubの監視が未設定です'));
 });

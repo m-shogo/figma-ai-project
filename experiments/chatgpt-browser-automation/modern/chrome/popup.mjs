@@ -4,7 +4,7 @@ const el=id=>document.getElementById(id);
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.12.4';
+const UI_BUILD='0.12.5';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -226,11 +226,18 @@ function applyTheme(v){if(v==='auto')document.documentElement.removeAttribute('d
 el('theme').value=localStorage.getItem('theme')||'auto';applyTheme(el('theme').value);
 el('theme').onchange=()=>{localStorage.setItem('theme',el('theme').value);applyTheme(el('theme').value);};
 for(const b of document.querySelectorAll('.copy-code'))b.onclick=()=>copy(el(b.dataset.target).textContent);
-function runTodoAction(action){
+async function runTodoAction(action){
  if(action.startsWith('tab:'))return showTab(action.slice(4));
  if(action==='recovery'){showTab('status');el('recovery').scrollIntoView({block:'start'});return;}
  if(action==='slack-test'){showTab('notify');el('slack-test').focus();return;}
  if(action==='copy-draft'){copy(data.draftBackup?.text??'');return;}
+ if(action==='watch-github'){
+  const origins={origins:['https://api.github.com/*']};
+  if(!await chrome.permissions.contains(origins)&&!await chrome.permissions.request(origins).catch(()=>false)){el('autosave').textContent='api.github.com の許可が無いため、GitHubの監視は入れていません。';return;}
+  const r=await send({action:'watch-github'});
+  el('autosave').textContent=r?.event==='GITHUB_WATCH_SET'?`GitHubの監視を入れました: ${r.repo} / ${r.branch}（定期送信はそのまま続いています）`:`GitHubの監視を入れられませんでした（${r?.event??'応答なし'}）`;
+  await refresh().catch(()=>{});return;
+ }
  if(el(action))el(action).click();
 }
 function renderTodo(){
@@ -242,7 +249,7 @@ function renderTodo(){
   const strong=document.createElement('strong');strong.textContent=it.title;
   const p=document.createElement('p');p.textContent=it.how;
   li.append(tag,strong,p);
-  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ','copy-draft':'消した下書きをコピー','tab:notify':'通知・GitHubへ'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
+  if(it.action){const b=document.createElement('button');b.type='button';b.textContent={'close-dups':'重複タブを片付ける','slack-test':'Slackテストへ','recovery':'確認カードへ','tab:rollover':'引継ぎタブへ','tab:send':'送信タブへ','copy-draft':'消した下書きをコピー','tab:notify':'通知・GitHubへ','watch-github':'GitHubの監視を入れる'}[it.action]??'開く';b.onclick=()=>runTodoAction(it.action);li.append(b);}
   return li;
  }));
  const hist=data.rolloverHistory??[];

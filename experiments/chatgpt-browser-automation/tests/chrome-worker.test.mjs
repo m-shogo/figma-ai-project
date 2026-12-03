@@ -117,7 +117,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.12.4');
+ assert.equal(result.workerBuild,'0.12.5');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -704,4 +704,11 @@ test('"Message delivery timed out" right after a send hands over to a new chat; 
  v.tabs[0].url=OLD_URL;
  await v.fireAlarm();
  assert.equal(v.initialCalls.length,1,'no RECONCILE_REQUIRED stop');assert.equal(v.db.state.enabled,true);assert.equal(v.db.state.pending,null);
+});
+test('one click sets GitHub watching from the message without stopping the schedule',async()=>{
+ const h=await harness({state:running(),configPatch:{prompt:'対象：GitHub m-shogo/figma-ai-project / so / projects/x/'}});
+ const r=await h.message({action:'watch-github'});
+ assert.equal(r.event,'GITHUB_WATCH_SET');assert.deepEqual(h.db.config.github,{repo:'m-shogo/figma-ai-project',branch:'so',stopOnPr:null});assert.equal(h.db.state.enabled,true);
+ assert.equal((await h.message({action:'watch-github'})).event,'GITHUB_ALREADY_SET');
+ const n=await harness({state:running()});assert.equal((await n.message({action:'watch-github'})).event,'GITHUB_NOT_FOUND');assert.equal(n.db.state.enabled,true);
 });

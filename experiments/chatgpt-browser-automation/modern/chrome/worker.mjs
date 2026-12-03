@@ -1,4 +1,4 @@
-import {cleanPrompt,composeMessage,validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
+import {detectGithub,cleanPrompt,composeMessage,validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
 import {operate} from './adapter.mjs';
 import {postSlack,fetchBranchHead,fetchPullState} from './remote.mjs';
 import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice,rolloverNotice,rolloverHumanNotice,skipNotice,stallNotice} from './presentation.mjs';
@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.12.4';
+const WORKER_BUILD='0.12.5';
 // Stops the human already sees on screen, or that are the human's own action.
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
 // Single writer in this extension. Persist pending BEFORE invoking the adapter.
@@ -622,6 +622,19 @@ async function dispatch(msg) {
     // The page edits the stored settings, not the composed message.
     data.config=await rawConfig();
     return {...data,workerBuild:WORKER_BUILD,alarm:await chrome.alarms.get(A(ALARM)),summaryAlarm:await chrome.alarms.get(A(SUMMARY_ALARM))??null,hasSlackToken:!!slackToken};
+  }
+  if(msg.action==='watch-github') {
+    // One click from the dashboard, even while running: watch the repository
+    // the message already names. Never stops the schedule on a problem.
+    const c=await rawConfig();
+    if(!c)return {event:'NOT_CONFIGURED'};
+    if(c.github)return {event:'GITHUB_ALREADY_SET',repo:c.github.repo};
+    const g=detectGithub(`${c.alwaysText??''}\n${c.prompt??''}`);
+    if(!g)return {event:'GITHUB_NOT_FOUND'};
+    const next={...c,github:{repo:g.repo,branch:g.branch,stopOnPr:null}};
+    try{validateConfig(next);}catch{return {event:'GITHUB_INVALID'};}
+    await S.set({config:next});
+    return {event:'GITHUB_WATCH_SET',repo:g.repo,branch:g.branch};
   }
   if(msg.action==='set-slack-token') {
     // Write-only: the token is never echoed back to the page.
