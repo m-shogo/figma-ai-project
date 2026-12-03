@@ -125,6 +125,7 @@ export function report(data={}){
  L.push(g?.stopOnPr?`指定PR: #${g.stopOnPr} ${pr?.merged?'merge済み':pr?.status==='OK'?`未merge（${pr.state}）`:'未確認'}`:'指定PR: 終了条件の指定なし');
  L.push(`Slack停止通知: ${c.slack?.enabled?'有効':'無効'} / Bot Token: ${data.hasSlackToken?'保存済み':'未保存'} / 最終結果: ${slackLine(data.lastSlack)} / 朝のまとめ: ${c.slack?.summaryTime??'なし'}`);
  L.push('■ 環境');
+ if(data.localSetup)L.push(`手元の設定ファイル: ${data.localSetup.id} ${time(data.localSetup.at)} / ${(data.localSetup.results??[]).map(r=>`${r.profile??JSON.stringify(r.match)} ${r.event}${r.error?`(${r.error})`:''}`).join('、')||'対象なし'}`);
  L.push(`設定画面の版: ${data.uiBuild??'未記録'} / 内部処理の版: ${data.workerBuild??'未記録'}${x.chrome?` / Chrome ${x.chrome}`:''}`);
  L.push('※投稿の確認と、Figma取得・案件実装の成功は別です。Tokenやパスワードは含みません。');
  return L.join('\n');
