@@ -7,7 +7,7 @@
 // ?s=ok | dup | auth | unknown  Nothing is sent anywhere.
 const scenario=new URLSearchParams(location.search).get('s')||'ok';
 const now=Date.now();
-const base={workerBuild:'0.17.5',hasSlackToken:true,alarm:{scheduledTime:now+600000},
+const base={workerBuild:'0.17.6',hasSlackToken:true,alarm:{scheduledTime:now+600000},
  config:{version:1,url:'https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/22222222-2222-4222-8222-222222222222',connector:'app://connector_68df038e0ba48191908c8434991bbac2',prompt:'【見出し】\n本文1行目\n本文2行目',intervalMinutes:10,owner:'this-mac',exclusiveOwnerConfirmed:true,projectName:'サンプル案件',slack:{enabled:true,userId:'U0123ABCD',summaryTime:'07:00'},github:{repo:'owner/name',branch:'so',stopOnPr:null},rollover:{auto:true,closeOldTab:true,initialPrompt:'【新しいチャットへの引継ぎ】'}},
  state:{version:1,enabled:true,pending:null,nextDue:now+600000,lastAttempt:now-60000,lastOutputAt:now-60000,sent:131,skipped:41,reason:'CONFIRMED'},
  lastSent:{url:'https://chatgpt.com/g/…/c/2222',prompt:'【見出し】…',confirmedAt:now-60000,turnKey:'t'},

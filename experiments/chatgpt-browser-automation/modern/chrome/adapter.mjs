@@ -141,7 +141,12 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
       const first = turns[0], t = first ? norm(first.body.innerText ?? first.body.textContent).replace(/\s+/g,'') : '';
       const look = {userTurns: turns.length, keyed: turns.filter(x => x.key).length, hidden: document.hidden, placeholder: placeholder(),
         length: t.length, expectedLength: norm(expected).replace(/\s+/g,'').length, headOk: urlParts ? t.startsWith(urlParts.head) : null, tailOk: urlParts ? t.endsWith(urlParts.tail) : null,
-        start: t.slice(0, 24), end: t.slice(-24)};
+        start: t.slice(0, 24), end: t.slice(-24),
+        turnKeys: document.querySelectorAll('[data-turn-key]').length,
+        authorUser: document.querySelectorAll('[data-message-author-role="user"]').length,
+        conversationUser: document.querySelectorAll('[data-conversation-role="user"]').length,
+        composer: !!composer(), notices: [...document.querySelectorAll('[role="alert"], [role="status"]')].filter(visible).map(el => norm(el.textContent).slice(0,60)).filter(Boolean).slice(0,3),
+        path: location.pathname.slice(0,80)};
       return {event:'INITIAL_NOT_FOUND',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url,look};
     }
     return {event:'INITIAL_VERIFIED',phase:'VERIFY_INITIAL',clickAttempted:false,newUrl:here.url,turnKey:hit.key};
