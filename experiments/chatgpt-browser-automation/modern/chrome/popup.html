@@ -133,7 +133,9 @@
         <h2><svg class="ico"><use href="#i-send"/></svg>送信する内容</h2>
         <label class="confirmation"><input id="max-effort" type="checkbox"><span><strong>思考の強さを毎回最大にする</strong>　送る前にChatGPTのモデル選択で思考の強さ（Thinking effort）を一番上に合わせます。返答は遅くなりますが、会話の上限に当たりにくくなります。</span></label>
         <label class="confirmation"><input id="use-figma" type="checkbox" checked><span><strong>Figmaを付ける</strong>　送るたびに先頭へFigmaのアプリ指定を付けます。画像生成などFigmaを使わない作業ではオフにしてください。</span></label>
-        <div class="prompt"><span class="app-tag">Figma</span><span>＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button"><svg class="ico"><use href="#i-copy"/></svg>本文をコピー</button></div>
+        <label class="confirmation"><input id="image-queue" type="checkbox"><span><strong>画像制作キューとして使う</strong>　Figmaは付けません。GitHubの作業表で承認済みの候補だけを、毎回新しいチャットへ「Create image」付きで1件ずつ送り、画像が出たらDriveへの保存まで同じチャットで見届けます。指示は作業表の短い仕様から作るので、下の本文は使いません（空にはできないので残してください）。</span></label>
+        <div id="image-queue-row" hidden><label for="image-queue-path">作業表のパス（「通知・GitHub」で監視するリポジトリとブランチの中）</label><input id="image-queue-path" type="text" placeholder="docs/agent-work/dot-asset-pilot-jobs.json" autocomplete="off" spellcheck="false"></div>
+        <div class="prompt"><span id="prompt-tag" class="app-tag">Figma</span><span id="prompt-tag-rest">＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button"><svg class="ico"><use href="#i-copy"/></svg>本文をコピー</button></div>
         <label for="always-text">毎回つける文（本文に関係なく、送るたびに必ず入れます）</label><textarea id="always-text" rows="10" maxlength="20000" autocomplete="off" placeholder="例: 【JWSNJ：ブラウザ経由の実装継続】…"></textarea>
         <p class="hint">ChatGPTの投稿からコピーした文をそのまま貼れます。先頭の「[$figma](…)」と行末の「\」は自動で取り除き、Figmaは毎回、拡張が本物を付けます。</p>
         <label for="prompt">本文（任意・毎回つける文の後に続けます）</label><textarea id="prompt" rows="6" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
