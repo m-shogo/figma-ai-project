@@ -35,6 +35,29 @@ test('Figma background box is opt-in with 32/40px padding and shared heading rhy
   assert.match(editor, /register_block_style\('core\/group', array\(\s*'name' => 'jwsnj-background-box'/);
   assert.match(editor, /register_block_style\('core\/columns', array\(\s*'name' => 'jwsnj-background-boxes'/);
 });
+test('captioned media columns are opt-in and leave native media-text unchanged', () => {
+  const columns = readFileSync(new URL('../theme/css/blocks/wp-block-columns-style.css', import.meta.url), 'utf8');
+  const rule = columns.slice(columns.indexOf('&.is-style-jwsnj-media-caption.is-layout-flex {'), columns.indexOf('&.is-layout-flex.is-style-jwsnj-background-boxes {'));
+  assert.match(rule, /gap:\s*calc\(40 \* var\(--to-rem-func\)\)/);
+  assert.match(rule, /flex-grow:\s*410/);
+  assert.match(rule, /flex-grow:\s*510/);
+  assert.match(rule, /aspect-ratio:\s*410 \/ 273/);
+  assert.match(rule, /border-radius:\s*calc\(5 \* var\(--to-rem-func\)\)/);
+  assert.match(rule, /margin-top:\s*calc\(20 \* var\(--to-rem-func\)\)/);
+  assert.match(rule, /font-size:\s*calc\(12 \* var\(--to-rem-func\)\)/);
+  assert.match(rule, /font-size:\s*calc\(14 \* var\(--to-rem-func\)\)/);
+  assert.match(rule, /line-height:\s*1\.6/);
+  assert.match(rule, /line-height:\s*1\.5/);
+  assert.doesNotMatch(rule, /white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
+  const editor = readFileSync(new URL('../theme/inc/editor.php', import.meta.url), 'utf8');
+  assert.match(editor, /register_block_style\('core\/columns', array\(\s*'name' => 'jwsnj-media-caption'/);
+  const pattern = readFileSync(new URL('../theme/patterns/media-caption.php', import.meta.url), 'utf8');
+  assert.match(pattern, /Slug: jwsnj\/media-caption/);
+  assert.match(pattern, /is-stacked-on-mobile is-style-jwsnj-media-caption/);
+  assert.match(pattern, /wp-element-caption/);
+  assert.doesNotMatch(pattern, /wp:media-text|https?:\/\/|get_field\(/);
+});
+
 test('background box columns use Figma 24/40px gaps without overriding core widths or stacking', () => {
   const columns = readFileSync(new URL('../theme/css/blocks/wp-block-columns-style.css', import.meta.url), 'utf8');
   const box = columns.slice(columns.indexOf('&.is-layout-flex.is-style-jwsnj-background-boxes {'));

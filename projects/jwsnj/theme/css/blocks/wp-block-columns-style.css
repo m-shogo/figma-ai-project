@@ -15,6 +15,61 @@
         gap: calc(32 * var(--to-rem-func));
       }
     }
+    /* Figma media+caption PC 344:929 / SP 442:2788.
+       core/media-text has no caption field, so this columns style is opt-in.
+       Existing media-text blocks stay unchanged. */
+    &.is-style-jwsnj-media-caption.is-layout-flex {
+      align-items: flex-start;
+      gap: calc(40 * var(--to-rem-func));
+      > .wp-block-column {
+        min-width: 0;
+      }
+      > .wp-block-column:first-child {
+        flex-grow: 410;
+        flex-basis: 0;
+      }
+      > .wp-block-column:last-child {
+        flex-grow: 510;
+        flex-basis: 0;
+      }
+      @media (width < calc(768 * (1 / 16 * 1rem))) {
+        flex-direction: column;
+        > .wp-block-column:first-child,
+        > .wp-block-column:last-child {
+          flex-grow: 0;
+          flex-basis: auto;
+          width: 100%;
+        }
+      }
+      .wp-block-image {
+        width: 100%;
+        max-width: none;
+        margin-top: 0;
+        img {
+          width: 100%;
+          height: auto;
+          aspect-ratio: 410 / 273;
+          object-fit: cover;
+          border-radius: calc(5 * var(--to-rem-func));
+        }
+        .wp-element-caption {
+          margin-top: calc(20 * var(--to-rem-func));
+          margin-bottom: 0;
+          text-align: center;
+          font-family: var(--font-jwsnj-ja);
+          font-size: calc(12 * var(--to-rem-func));
+          font-weight: 500;
+          line-height: 1.6;
+          letter-spacing: 0.05em;
+          color: var(--color-text);
+          overflow-wrap: anywhere;
+          @media (calc(768 * (1 / 16 * 1rem)) <= width) {
+            font-size: calc(14 * var(--to-rem-func));
+            line-height: 1.5;
+          }
+        }
+      }
+    }
     /* Figma text-box pair; keep normal Columns and core stacking intact. */
     &.is-layout-flex.is-style-jwsnj-background-boxes {
       gap: calc(24 * var(--to-rem-func));
