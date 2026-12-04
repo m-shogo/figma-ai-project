@@ -99,6 +99,11 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const IMAGE_CHIP = 'Create image';
   const expected = norm(figma ? `Figma ${prompt}` : imageTool ? `${IMAGE_CHIP} ${prompt}` : prompt);
   const imageChip = box => box?.querySelector('[data-system-hint-type="picture_v2"]') ?? null;
+  // Observed 2026-12-04 13:14-13:34: after a post with the chip, ChatGPT keeps
+  // "Create image" in the composer. That pill alone is not anyone's draft and
+  // does not mean the post failed: it is ignored by receipts and cleared as ours.
+  const pillOnly = box => !!imageChip(box) && !norm(String(box.innerText ?? box.textContent ?? '').replace(IMAGE_CHIP, '')) && !box.querySelector('[app-mention-path]');
+  const leftover = box => box && !pillOnly(box) ? rendered(box) : '';
   const pluginHref = '/plugins/plugin_'+connector.slice(6);
   // Only read the user's posted messages. Never traverse assistant response text.
   // Long chats virtualize old turns out of the DOM, so counts are not evidence.
@@ -209,7 +214,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const last = turns[turns.length-1];
     // excludeKey: the previous confirmed post. An automatic check must find a
     // different turn than the one we already counted.
-    if (!last || !last.key || last.key === excludeKey || !matchesPayload(last) || rendered(composer())) return {event:'POSTED_NOT_FOUND',phase:'VERIFY_POSTED',clickAttempted:false};
+    if (!last || !last.key || last.key === excludeKey || !matchesPayload(last) || leftover(composer())) return {event:'POSTED_NOT_FOUND',phase:'VERIFY_POSTED',clickAttempted:false};
     return {event:'POSTED_VERIFIED',phase:'VERIFY_POSTED',clickAttempted:false,turnKey:last.key};
   }
   // Our own leftover draft: a prefix of exactly what we send, or the mention
@@ -219,7 +224,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const draft = rendered(box);
     const mentionOk = [...box.querySelectorAll('[app-mention-path]')].every(m => figma && m.getAttribute('app-mention-path') === connector);
     const foreignImage = [...box.querySelectorAll('img')].some(img => !img.closest('[app-mention-path]'));
-    return {draft, foreignImage, ownDraft: !!draft && !foreignImage && mentionOk && expected.startsWith(draft.replace(/^@/,''))};
+    return {draft, foreignImage, ownDraft: !!draft && !foreignImage && (pillOnly(box) || mentionOk && expected.startsWith(draft.replace(/^@/,'')))};
   }
   if (mode === 'draft-state') {
     // Read before any reload: a reload would discard whatever is typed.
@@ -354,7 +359,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // exact payload and a real Figma link, and the composer is empty again.
   // A re-render of an older identical message never satisfies this.
   const receipt = () => {
-    if (rendered(composer())) return null;
+    if (leftover(composer())) return null;
     return userTurns().find(t => t.key && !beforeKeys.has(t.key) && matchesPayload(t) &&
       (!lastBefore || !!(lastBefore.compareDocumentPosition(t.body) & Node.DOCUMENT_POSITION_FOLLOWING))) ?? null;
   };
