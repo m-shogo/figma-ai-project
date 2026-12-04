@@ -29,14 +29,16 @@ test('small icons distinguish file kinds and preserve focus handling in shared l
 test('small button hover retains dark label on transparent background after generic hover rules',()=>{
   const hover=css.slice(css.indexOf('  /* ホバー時のスタイル */'));
   assert.match(hover,/\.wp-block-buttons\.small \.wp-block-button/);
-  assert.match(hover,/\.wp-block-button__link:hover\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
-  assert.match(hover,/&\.is-style-outline \.wp-block-button__link:hover\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
-  assert.ok(hover.lastIndexOf('.wp-block-buttons.small')>hover.indexOf('&:has(.wp-block-button__link:hover)'), 'specific small hover rule follows generic hover rule');
+  assert.match(hover,/\.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
+  assert.match(hover,/&\.is-style-outline \.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
+  assert.ok(hover.lastIndexOf('.wp-block-buttons.small')>hover.indexOf('&:has(.wp-block-button__link:hover:where([href], :not(a)))'), 'specific small hover rule follows generic hover rule');
 });
 
 test('small circle and glyph are independently centered for every icon and wrap state', () => {
-  const before = small.match(/&::before\s*\{([^}]+)\}/)?.[1];
-  const after = small.match(/&::after\s*\{([^}]+)\}/)?.[1];
+  // Match the complete owner-local pseudo-element block, including nested
+  // reduced-motion rules; a first-closing-brace regex truncates declarations.
+  const before = small.match(/^([ ]*)&::before\s*\{([\s\S]*?)^\1\}/m)?.[2];
+  const after = small.match(/^([ ]*)&::after\s*\{([\s\S]*?)^\1\}/m)?.[2];
   assert.ok(before && after);
   assert.match(before, /content:\s*''/);
   assert.match(before, /box-sizing:\s*border-box/);
@@ -131,4 +133,15 @@ test('frontend-only generic and small button hover are owner-local and ordered',
   const hover=css.slice(css.indexOf('/* ホバー時のスタイル */'));
   assert.match(hover,/\.wp-block-button\s*\{\s*@media \(any-hover: hover\)/);
   assert.match(hover,/\.wp-block-buttons\.small \.wp-block-button\s*\{\s*@media \(any-hover: hover\)/);
+});
+
+test('href-less native anchors keep neutral frontend state without changing editor preview', () => {
+  assert.match(small, /&:hover:where\(\[href\], :not\(a\), \.editor-styles-wrapper \*\)\s*\{/);
+  const hover = css.slice(css.indexOf('/* ホバー時のスタイル */'));
+  assert.equal((hover.match(/\.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)/g) || []).length, 3);
+  assert.doesNotMatch(hover, /\.wp-block-button__link:hover(?!:where\()/);
+});
+
+test('independent small glyph color has its own reduced-motion-aware transition', () => {
+  assert.match(small, /color:\s*var\(--_small-icon-color\);[\s\S]*?transition:\s*color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none;/);
 });

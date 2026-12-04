@@ -328,6 +328,12 @@ body.category {
       line-height: 1.5;
       letter-spacing: 0.05em;
       text-decoration: none;
+      &:is(a) {
+        transition: color var(--transition-duration), background-color var(--transition-duration);
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
       &.current { color: var(--color-secondary); background: var(--color-primary); }
       &.is-desktop-only {
         display: none;
@@ -349,6 +355,13 @@ body.category {
       letter-spacing: 0.05em;
       color: var(--color-text);
       text-decoration: none;
+      &:is(a) {
+        text-decoration: underline solid transparent;
+        transition: text-decoration-color var(--transition-duration);
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
       &[aria-disabled='true'] { visibility: hidden; }
     }
     .prev {
@@ -380,7 +393,7 @@ body.category {
       }
       &:is(.prev, .next) {
         @media (any-hover: hover) {
-          text-decoration: underline;
+          text-decoration-color: currentColor;
         }
       }
     }

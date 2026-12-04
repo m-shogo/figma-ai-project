@@ -97,6 +97,10 @@
       color: var(--color-primary);
     }
   }
+  /* An href-less presentation anchor is not a zoom or external link. */
+  .wp-block-image:has(> a) > a:not([href])::after {
+    content: none;
+  }
   .wp-lightbox-container:focus-within .lightbox_wrap::after {
     background-color: var(--color-secondary);
     color: var(--color-primary);

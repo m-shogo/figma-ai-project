@@ -21,6 +21,10 @@
     li {
       margin: 0;
       color: var(--color-text);
+      /* Native List color is authored on the list, not on its items. */
+      &:where(.wp-block-list.has-text-color *) {
+        color: inherit;
+      }
       padding-left: calc(30 * var(--to-rem-func));
       position: relative;
       font-size: calc(16 * var(--to-rem-func));
@@ -97,6 +101,9 @@
         font-weight: 500;
         line-height: 1.5;
         letter-spacing: 0.1em;
+      }
+      &:where(.wp-block-list.has-text-color *)::marker {
+        color: currentColor;
       }
     }
   }

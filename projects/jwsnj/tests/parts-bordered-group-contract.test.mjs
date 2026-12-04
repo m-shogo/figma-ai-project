@@ -67,3 +67,11 @@ test('preschool features uses opt-in editable groups, exact copy and optional ar
   assert.match(features, /line-height: 1\.6/);
   assert.doesNotMatch(features, /white-space:\s*nowrap|background-image:|position:\s*absolute/);
 });
+
+test('opt-in box first native list uses the box inset in both group structures', () => {
+  const edge = rule.slice(rule.indexOf('&:is(.is-style-jwsnj-bordered-box, .is-style-jwsnj-background-box) {'));
+  assert.match(edge, /> \.wp-block-list:first-child,\s*> \.wp-block-group__inner-container > ul\.wp-block-list\.annotation-list:first-child\s*\{\s*margin-top:\s*0;/);
+  assert.match(edge, /> ul\.wp-block-list\.annotation-list:last-child,\s*> \.wp-block-group__inner-container > ul\.wp-block-list\.annotation-list:last-child\s*\{\s*margin-bottom:\s*0;/);
+  assert.match(css, /\.wp-block-group__inner-container\s*\{\s*> \*:first-child\s*\{\s*margin-top:\s*0;/);
+  assert.doesNotMatch(edge, /!important|> \.wp-block-list\s*\{/);
+});

@@ -43,3 +43,16 @@ test('paragraph marker uses Figma 5px yellow paint and preserves multiline inlin
   assert.match(source, /p strong\s*\{\s*font-weight:\s*500/);
   assert.match(source, /span\[style\*='text-decoration: underline'\]\s*\{\s*text-decoration-line:\s*underline !important/);
 });
+
+test('native paragraph support classes share typography and sibling spacing without overriding authored color', () => {
+  const classes = ['wp-block-paragraph', 'block-editor-rich-text__editable', 'has-background', 'has-text-color', 'has-small-font-size', 'has-medium-font-size', 'has-large-font-size', 'has-x-large-font-size'];
+  const baseSelector = paragraph.split('{')[0];
+  const spacing = source.slice(source.indexOf('  /* MARK: 特定のブロックとの余白 */'), source.indexOf('  /* MARK: 背景色があるブロック */'));
+  const siblingSelectors = spacing.match(/p:is\([^\n]+/g);
+  assert.equal(siblingSelectors.length, 2);
+  for (const name of classes) {
+    assert.ok(baseSelector.includes('.' + name), name);
+    for (const selector of siblingSelectors) assert.ok(selector.includes('.' + name), name);
+  }
+  assert.match(paragraph, /&:where\(:not\(\.has-text-color\)\)\s*\{\s*color:\s*var\(--color-text\);\s*\}/);
+});

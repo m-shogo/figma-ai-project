@@ -551,3 +551,17 @@ test('closing SP menu resets every open descendant disclosure and delegates focu
     ['without-button', 'data-open', 'false'], [2, 'sync-focusability']
   ]);
 });
+
+
+test('SP fixed CTA keeps unresolved links non-interactive without changing linked hover', () => {
+  const fixed = navigationCss.slice(navigationCss.indexOf('/* Phone bottom bar.'));
+  const link = fixed.slice(fixed.indexOf('.jwsnj_spCta-link {'), fixed.indexOf('.jwsnj_spCta-icon {'));
+  assert.match(link, /&:not\(\[href\]\)\s*\{\s*cursor: default;/);
+  assert.match(link, /@media \(any-hover: hover\)\s*\{\s*&:where\(\[href\]\):hover\s*\{\s*opacity: var\(--opacity-hover\);/);
+  assert.doesNotMatch(link, /&:hover\s*\{/);
+  assert.match(link, /transition: opacity var\(--transition-duration\);/);
+  assert.match(link, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition: none;/);
+  assert.match(fixed, /body\._open-menu &:not\(\.is-space\)\s*\{\s*display: none;/);
+  const template = readFileSync(new URL('../theme/template-parts/_sp-fixed-cta.php', import.meta.url), 'utf8');
+  assert.doesNotMatch(template, /\b(?:href|tabindex|onclick)\s*=/);
+});
