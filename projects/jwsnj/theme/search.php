@@ -4,7 +4,15 @@ global $post, $wp_query;
 <?php get_header(); ?>
 <main id="global_contents" class="global_contents" itemscope itemprop="mainContentOfPage">
   <section>
-    <?php get_template_part('template-parts/_visual'); ?>
+    <?php
+    $jwsnj_search_query = get_search_query(false);
+    get_template_part('template-parts/_fixed-page-visual', null, [
+      'title' => $jwsnj_search_query === '' ? '検索キーワードが未入力です' : $jwsnj_search_query . 'の検索結果',
+      'english' => 'search',
+      'image_id' => function_exists('get_field') ? (int) get_field('page_img-other', 'option') : 0,
+    ]);
+    get_template_part('template-parts/_breadCrumb');
+    ?>
     <div class="global_inner _content">
       <div class="gc_main _oneColumn">
         <?php if (empty(get_search_query())) : //検索キーワードが入っているか 

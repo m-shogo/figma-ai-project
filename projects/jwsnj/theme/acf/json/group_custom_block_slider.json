@@ -1,0 +1,98 @@
+{
+    "key": "group_jwsnj_slider",
+    "title": "カスタムブロック - スライダー",
+    "fields": [
+        {
+            "key": "field_jwsnj_slider",
+            "label": "スライド",
+            "name": "jwsnj_slider",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "画像とキャプションを追加します。2件以上で前後の矢印が出ます。1件は静止した画像です。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "layout": "block",
+            "pagination": 0,
+            "min": 0,
+            "max": 0,
+            "collapsed": "",
+            "button_label": "スライドを追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_slider_image",
+                    "label": "画像",
+                    "name": "image",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "表示枠はPC 660×439、SP 335×223です。はみ出した部分はトリミングされます。",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "allow_in_bindings": 0,
+                    "preview_size": "medium",
+                    "parent_repeater": "field_jwsnj_slider"
+                },
+                {
+                    "key": "field_jwsnj_slider_caption",
+                    "label": "キャプション",
+                    "name": "caption",
+                    "aria-label": "",
+                    "type": "textarea",
+                    "instructions": "空欄ならキャプションは出ません。",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "maxlength": "",
+                    "allow_in_bindings": 0,
+                    "rows": 2,
+                    "placeholder": "",
+                    "new_lines": "",
+                    "parent_repeater": "field_jwsnj_slider"
+                }
+            ]
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "block",
+                "operator": "==",
+                "value": "acf/slider"
+            }
+        ]
+    ],
+    "menu_order": 0,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "",
+    "show_in_rest": 0,
+    "display_title": ""
+}

@@ -183,7 +183,8 @@ test('hero decorations use the saved official figures and bubble', () => {
     assert.doesNotMatch(file, /figma\.com\/api\/mcp\/asset/);
   }
   assert.match(archive, /images\/common\/img_hero-bubble\.svg/);
-  assert.doesNotMatch(page, /img_hero-bubble\.svg|About us/);
+  assert.match(page, /images\/common\/img_hero-bubble\.svg/);
+  assert.doesNotMatch(page, /About us/);
 });
 
 test('header and footer call the official mark and footer art, not temporary Figma URLs', () => {

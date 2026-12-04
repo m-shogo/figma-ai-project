@@ -39,27 +39,16 @@
     const viewport = root.querySelector('.jwsnj_topMv_viewport');
     const track = root.querySelector('.jwsnj_topMv_track');
     const grid = track?.querySelector('.jwsnj_topMv_grid.is-complete');
-    const toggle = root.querySelector('.jwsnj_topMv_toggle');
-    if (!viewport || !grid || !toggle || typeof Swiper !== 'function') return;
+    if (!viewport || !grid || typeof Swiper !== 'function') return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const desktop = window.matchMedia('(min-width: 67.5rem)');
     let swiper = null;
     let copies = [];
     let generation = 0;
-    let userPaused = false;
-    let resumeAfterTransition = null;
 
-    const updateToggle = function () {
-      toggle.textContent = userPaused ? '写真の動きを再開' : '写真の動きを停止';
-    };
-    const clearResume = function () {
-      if (swiper && resumeAfterTransition) swiper.off('transitionEnd', resumeAfterTransition);
-      resumeAfterTransition = null;
-    };
     const reset = function () {
       generation++;
-      clearResume();
       const instance = swiper || viewport.swiper;
       if (instance && !instance.destroyed) instance.destroy(true, true);
       swiper = null;
@@ -70,44 +59,6 @@
       track.classList.remove('swiper-wrapper');
       viewport.classList.remove('swiper');
       root.classList.remove('is-swiper-prepared', 'is-swiper-ready');
-      toggle.hidden = true;
-    };
-    const pause = function () {
-      if (!swiper) return;
-      clearResume();
-      const position = swiper.getTranslate();
-      swiper.autoplay.stop();
-      // With delay: 0, Swiper may already have queued a slideNext on the
-      // next animation frame. Disable the instance to reject that call
-      // before it reaches loopFix; stop alone cannot cancel every frame.
-      swiper.disable();
-      // Autoplay.stop alone does not interrupt a long in-flight transition.
-      swiper.setTransition(0);
-      swiper.setTranslate(position);
-    };
-    const resume = function () {
-      if (!swiper || reduced.matches) return;
-      clearResume();
-      swiper.enable();
-      const target = -swiper.snapGrid[swiper.snapIndex];
-      const distance = Math.abs(target - swiper.getTranslate());
-      const step = swiper.size + Number(swiper.params.spaceBetween);
-      const remaining = Math.max(1, Math.round(swiper.params.speed * distance / Math.max(1, step)));
-      const instance = swiper;
-      const startAutoplay = function () {
-        clearResume();
-        if (swiper === instance && !userPaused && !reduced.matches) instance.autoplay.start();
-      };
-      if (distance < 1) {
-        instance.transitionEnd(false);
-        startAutoplay();
-        return;
-      }
-      // Complete the interrupted Swiper slide at the same speed, then
-      // return control to the library's zero-delay autoplay.
-      resumeAfterTransition = startAutoplay;
-      instance.on('transitionEnd', startAutoplay);
-      if (!instance.slideTo(instance.activeIndex, remaining, true)) startAutoplay();
     };
     const prepare = async function () {
       if (reduced.matches || root.classList.contains('is-swiper-prepared')) return;
@@ -149,32 +100,14 @@
               // Core resize recalculates snapGrid from spaceBetween. Supply
               // the current CSS gap before that calculation, not after it.
               instance.params.spaceBetween = parseFloat(window.getComputedStyle(grid).columnGap) || 0;
-            },
-            resize: function (instance) {
-              // Core can internally realign the current panel on resize.
-              // Keep user-initiated autoplay stopped and public moves disabled.
-              if (userPaused) {
-                instance.autoplay.stop();
-                instance.disable();
-              }
             }
           }
         });
         root.classList.add('is-swiper-ready');
-        if (userPaused) pause();
-        updateToggle();
-        toggle.hidden = false;
       } catch (error) {
         if (current === generation) reset();
       }
     };
-    toggle.addEventListener('click', function () {
-      if (!swiper) return;
-      userPaused = !userPaused;
-      if (userPaused) pause();
-      else resume();
-      updateToggle();
-    });
     const refresh = function () {
       reset();
       prepare();
@@ -240,11 +173,7 @@
     };
     const step = function (direction) {
       if (!swiper || swiper.destroyed) return;
-      const count = cards.length;
-      const current = swiper.realIndex;
-      if (direction > 0 && current === count - 1) swiper.slideToLoop(0);
-      else if (direction < 0 && current === 0) swiper.slideToLoop(count - 1);
-      else if (direction > 0) swiper.slideNext();
+      if (direction > 0) swiper.slideNext();
       else swiper.slidePrev();
     };
     prev.addEventListener('click', () => step(-1));
@@ -282,7 +211,7 @@
         swiper = new Swiper(viewport, {
           slidesPerView: 1,
           spaceBetween: 0,
-          rewind: true,
+          loop: true,
           watchOverflow: false,
           speed: reduced.matches ? 0 : 300,
           a11y: { enabled: false },
@@ -305,7 +234,7 @@
     next.addEventListener('click', () => move(1));
     list.addEventListener('focusin', event => {
       const index = items.indexOf(event.target.closest('[data-notice-item]'));
-      if (swiper && !swiper.destroyed && index >= 0 && index !== swiper.activeIndex) swiper.slideTo(index, 0);
+      if (swiper && !swiper.destroyed && index >= 0 && index !== swiper.realIndex) swiper.slideToLoop(index, 0);
     });
     reduced.addEventListener('change', start);
     start();

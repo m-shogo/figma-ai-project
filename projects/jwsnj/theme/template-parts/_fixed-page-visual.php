@@ -1,8 +1,21 @@
 <?php
-// Fixed-page CMS owner: existing page title and page_img attachment only.
-// English subtitle has no approved CMS field; do not derive it from the slug.
-$image_id = function_exists('get_field') ? (int) get_field('page_img', get_the_ID()) : 0;
-$image = $image_id ? wp_get_attachment_image($image_id, 'full', false, [
+// Fixed-page visual PC 384:717 / SP 507:2724.
+// The English line is the page slug. The photo is the existing ACF visual image.
+// 404 and search pass a title, an English label, and page_img-other.
+$jwsnj_visual_args = isset($args) && is_array($args) ? $args : [];
+$jwsnj_visual_title = array_key_exists('title', $jwsnj_visual_args) ? (string) $jwsnj_visual_args['title'] : (string) get_the_title();
+if (array_key_exists('english', $jwsnj_visual_args)) {
+  $jwsnj_visual_english = (string) $jwsnj_visual_args['english'];
+} else {
+  $jwsnj_visual_english = rawurldecode((string) get_post_field('post_name', get_the_ID()));
+}
+$jwsnj_visual_english = trim($jwsnj_visual_english);
+if (array_key_exists('image_id', $jwsnj_visual_args)) {
+  $jwsnj_visual_image_id = (int) $jwsnj_visual_args['image_id'];
+} else {
+  $jwsnj_visual_image_id = function_exists('get_field') ? (int) get_field('page_img', get_the_ID()) : 0;
+}
+$image = $jwsnj_visual_image_id ? wp_get_attachment_image($jwsnj_visual_image_id, 'full', false, [
   'class' => 'jwsnj_newsArchive_heroPhoto',
   'loading' => 'eager',
   'decoding' => 'async',
@@ -11,7 +24,10 @@ $image = $image_id ? wp_get_attachment_image($image_id, 'full', false, [
 ?>
 <header class="jwsnj_newsArchive_hero jwsnj_fixedPage_hero<?php if ($image) : ?> has-image<?php endif; ?>">
   <div class="jwsnj_newsArchive_heroTitle">
-    <h1><?php echo esc_html(get_the_title()); ?></h1>
+    <h1><?php echo esc_html($jwsnj_visual_title); ?></h1>
+    <?php if ($jwsnj_visual_english !== '') : ?>
+      <p class="jwsnj_newsArchive_heroEnglish" lang="en"><?php echo esc_html($jwsnj_visual_english); ?><?php if ($image) : ?><img class="jwsnj_newsArchive_heroBubble" src="<?php echo esc_url(get_theme_file_uri('images/common/img_hero-bubble.svg')); ?>" width="16" height="14" alt=""><?php endif; ?></p>
+    <?php endif; ?>
     <?php if ($image) : ?>
       <div class="jwsnj_newsArchive_heroArt" aria-hidden="true">
         <img class="jwsnj_newsArchive_heroFigure" src="<?php echo esc_url(get_theme_file_uri('images/common/img_hero-figure.svg')); ?>" width="20.0485" height="74.6642" alt="">

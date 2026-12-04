@@ -1,0 +1,124 @@
+@charset "utf-8";
+/* // ------------------------------
+// スライダー — Figma parts PC 344:1139 / SP 442:3073.
+// The catalog H2 stays a heading block. This block repeats an image and a caption.
+// Arrows follow the TOP course controls. They overlap each image edge by half
+// and stay centered on the image. Caption space follows the tallest caption.
+// ------------------------------ */
+.block-editor_wrap,
+.editor-styles-wrapper {
+  .wp-block-acf-slider {
+    margin-top: var(--wp-block-margin);
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      margin-top: var(--wp-block-margin-large);
+    }
+  }
+  .jwsnj_slider {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    width: min(100%, calc(660 * var(--to-rem-func)));
+    margin-inline: auto;
+    overflow: visible;
+    &:not(.is-ready) .jwsnj_slider_item + .jwsnj_slider_item {
+      display: none;
+    }
+  }
+  .acf-block-preview .jwsnj_slider:not(.is-ready) .jwsnj_slider_item + .jwsnj_slider_item {
+    display: list-item;
+  }
+  .jwsnj_slider_viewport {
+    width: 100%;
+    min-width: 0;
+  }
+  .jwsnj_slider_list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jwsnj_slider .swiper-slide {
+    height: auto;
+  }
+  .jwsnj_slider_figure {
+    display: grid;
+    gap: calc(20 * var(--to-rem-func));
+    margin: 0;
+  }
+  .jwsnj_slider_photo {
+    overflow: hidden;
+    border-radius: calc(10 * var(--to-rem-func));
+    aspect-ratio: 335 / 223;
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      aspect-ratio: 660 / 439;
+    }
+  }
+  .jwsnj_slider_caption {
+    margin: 0;
+    color: var(--color-text);
+    font-family: var(--font-jwsnj-ja);
+    font-weight: 500;
+    font-size: calc(12 * var(--to-rem-func));
+    line-height: 1.6;
+    letter-spacing: 0.05em;
+    text-align: center;
+    overflow-wrap: anywhere;
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      font-size: calc(14 * var(--to-rem-func));
+      line-height: 1.5;
+    }
+  }
+  .jwsnj_slider_controls {
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    top: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    aspect-ratio: 335 / 223;
+    pointer-events: none;
+    &[hidden] { display: none; }
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      aspect-ratio: 660 / 439;
+    }
+    button {
+      display: grid;
+      place-items: center;
+      width: calc(40 * var(--to-rem-func));
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      color: var(--color-secondary);
+      background: var(--color-accent);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity var(--transition-duration);
+      &::before {
+        content: '\f061' / '';
+        font: 400 calc(14 * var(--to-rem-func))/1 var(--font-awesome);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+      }
+      &:hover:not(:focus-visible) {
+        @media (any-hover: hover) {
+          opacity: 0.72;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
+  .jwsnj_slider_prev { transform: translateX(-50%); }
+  .jwsnj_slider_next { transform: translateX(50%); }
+  .jwsnj_slider_prev::before { transform: rotate(180deg); }
+}
