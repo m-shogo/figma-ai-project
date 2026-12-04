@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.18.0';
+const WORKER_BUILD='0.18.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -206,7 +206,7 @@ const SOON=2*60000;
 // (login and limits are reported at once; they resume by themselves).
 const STOP_CAUSES=['CONVERSATION_FULL','STATE_INVALID','CLOCK_ROLLBACK','OWNER_UNCONFIRMED','CONFIG_INVALID','MODE_INVALID','INPUT_UNSUPPORTED'];
 // Causes we have seen and know to clear up: tell a human only if they persist.
-const KNOWN_CAUSES=['IMAGE_GENERATING','BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
+const KNOWN_CAUSES=['IMAGE_GENERATING','IMAGE_TOOL_UNAVAILABLE','BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
 // A person's draft left untouched this long (same fingerprint) is abandoned.
 const DRAFT_GRACE=20*60000;
 const UNLOADABLE_LIMIT=3;

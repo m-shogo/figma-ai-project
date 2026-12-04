@@ -1,10 +1,13 @@
 import {CONNECTOR,PROMPT_MAX,DEFAULT_INITIAL_PROMPT,validateConfig,projectPathOf,normalizeChatUrl,cleanPrompt,composeMessage,buildInitialText,detectGithub} from './policy.mjs';
 import {describe,report,time,todo,observedLabel,triggerLabel} from './presentation.mjs';
 const el=id=>document.getElementById(id);
+// Human 2026-12-04: a dashboard opened from the toolbar (a fresh tab, nothing
+// chosen in it yet) shows the 案件 at the top of the list as sorted on screen.
+let pickTop=!sessionStorage.getItem('profile');
 let profile=sessionStorage.getItem('profile')||'default';
 const send=msg=>chrome.runtime.sendMessage({...msg,profile});
 let data={},busy=false,formReady=false;
-const UI_BUILD='0.18.0';
+const UI_BUILD='0.18.1';
 const draft=()=>{
  const repo=el('gh-repo').value.trim(),pr=el('gh-pr').value.trim(),user=el('slack-user').value.trim();
  return {version:1,url:normalizeChatUrl(el('url').value),connector:CONNECTOR,alwaysText:cleanPrompt(el('always-text').value),prompt:cleanPrompt(el('prompt').value),intervalMinutes:Number(el('interval').value),owner:'this-mac',exclusiveOwnerConfirmed:el('owner').checked,
@@ -261,6 +264,7 @@ el('profile-sort').onchange=()=>{localStorage.setItem('profileSort',el('profile-
 async function loadProfiles(){
  const r=await chrome.runtime.sendMessage({action:'profiles',profile:'default'});
  const list=r?.profiles??[{id:'default',name:'案件1'}];
+ if(pickTop){pickTop=false;const top=sortProfiles(list)[0];if(top){profile=top.id;sessionStorage.setItem('profile',profile);}}
  if(!list.some(p=>p.id===profile))profile='default';
  el('profile').replaceChildren(...list.map(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;o.selected=p.id===profile;return o;}));
  renderProfiles(list);

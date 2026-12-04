@@ -375,14 +375,18 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // One paste: the Figma mention and the whole message together, as rich
   // clipboard data. ChatGPT turns the mention markup into its real app mention
   // (checked on the live page 2026-12-01; the icon URL is not needed).
-  const pasteWithMention = () => {
+  // Observed 2026-12-04: pasting this span makes the editor build the same
+  // "Create image" pill as choosing it from the menu (same attributes, its own
+  // classes added), with no menu, which also works in a background tab.
+  const imagePill = '<span data-inline-selection-pill="" data-system-hint-type="picture_v2" data-system-hint-label="Create image" data-prompt-link-href="chatgpt-system-hint://picture_v2" data-prompt-link-label="Create image" contenteditable="false">Create image</span>';
+  const pasteWithMention = (withPill = imageTool) => {
     const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const lines = String(prompt).split('\n');
     const chip = `<span app-mention-name="figma" app-mention-display-name="Figma" app-mention-path="${esc(connector)}" contenteditable="false">Figma</span>`;
-    const html = `<p>${figma ? chip+' ' : ''}${esc(lines[0])}</p>` + lines.slice(1).map(l => `<p>${l ? esc(l) : '<br>'}</p>`).join('');
+    const html = `<p>${figma ? chip+' ' : withPill ? imagePill+' ' : ''}${esc(lines[0])}</p>` + lines.slice(1).map(l => `<p>${l ? esc(l) : '<br>'}</p>`).join('');
     const data = new DataTransfer();
     data.setData('text/html', html);
-    data.setData('text/plain', figma ? `Figma ${prompt}` : prompt);
+    data.setData('text/plain', figma ? `Figma ${prompt}` : withPill ? `${IMAGE_CHIP} ${prompt}` : prompt);
     const event = new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true});
     input.dispatchEvent(event);
     return event.defaultPrevented;
@@ -394,7 +398,10 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   };
   let method = 'PASTE';
   try {
-    if (imageTool) {
+    // Menu fallback only. Observed 2026-12-04 12:59: in the extension's
+    // background tab the menu path failed (IMAGE_TOOL_UNAVAILABLE), so the chip
+    // is normally pasted together with the text (below).
+    const selectViaMenu = async () => {
       phase = 'SELECT_IMAGE_TOOL';
       const add = button('Add files and more');
       if (!add) throw Error('IMAGE_TOOL_UNAVAILABLE');
@@ -405,11 +412,21 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
       if (!await settle(() => imageChip(composer()), 3000)) throw Error('IMAGE_TOOL_UNAVAILABLE');
       if (composer() !== input) throw Error('PRE_SEND_CHANGED');
       phase = 'PASTE_MESSAGE';
-    }
+    };
     toEnd();
     if (!pasteWithMention()) throw Error('INPUT_UNSUPPORTED');
     // Give the editor a moment to build the mention; then check text and app.
-    const pasted = await settle(() => rendered(input) === expected && mentionOk() && (!imageTool || imageChip(input)), 2000);
+    let pasted = await settle(() => rendered(input) === expected && mentionOk() && (!imageTool || imageChip(input)), 2000);
+    if (!pasted && imageTool) {
+      // The pasted chip did not take: clear our own text and use the menu.
+      clearOwn();
+      if (rendered(input) || imageChip(input)) throw Error('INPUT_CHANGED');
+      await selectViaMenu();
+      toEnd();
+      if (!pasteWithMention(false)) throw Error('INPUT_UNSUPPORTED');
+      pasted = await settle(() => rendered(input) === expected && mentionOk() && imageChip(input), 2000);
+      method = 'MENU_IMAGE';
+    }
     if (!pasted && !figma) throw Error('INPUT_CHANGED');
     if (!pasted) {
       // Fallback only if ChatGPT stops converting pasted mentions: clear our
