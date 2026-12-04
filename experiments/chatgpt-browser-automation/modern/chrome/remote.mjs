@@ -65,6 +65,19 @@ export async function fetchImageQueue({repo, branch}, path) {
   }
 }
 
+// A small binary file from the same repository (a reference image for the
+// image queue). Only the contents API's inline base64 (files up to 1 MB).
+export async function fetchRepoFile({repo, branch}, path, maxBytes = 1000000) {
+  if (!await chrome.permissions.contains({origins: [GITHUB_ORIGIN]})) return null;
+  try {
+    const {status, body} = await gh(`/repos/${segment(repo)}/contents/${segment(path)}?ref=${encodeURIComponent(branch)}`);
+    if (status !== 200 || body?.type !== 'file' || body.encoding !== 'base64' || typeof body.content !== 'string' || !(body.size > 0) || body.size > maxBytes) return null;
+    return {base64: body.content.replace(/\s/g, ''), size: body.size};
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchPullState({repo, number}) {
   if (!await chrome.permissions.contains({origins: [GITHUB_ORIGIN]})) return {status: 'PERMISSION_MISSING'};
   try {

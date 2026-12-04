@@ -1,12 +1,12 @@
 import {detectGithub,cleanPrompt,composeMessage,validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
 import {operate} from './adapter.mjs';
-import {postSlack,fetchBranchHead,fetchPullState,fetchLatestPullActivity,fetchImageQueue} from './remote.mjs';
+import {postSlack,fetchBranchHead,fetchPullState,fetchLatestPullActivity,fetchImageQueue,fetchRepoFile} from './remote.mjs';
 import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice,rolloverNotice,rolloverHumanNotice,skipNotice,stallNotice} from './presentation.mjs';
 const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.18.4';
+const WORKER_BUILD='0.19.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -206,7 +206,7 @@ const SOON=2*60000;
 // (login and limits are reported at once; they resume by themselves).
 const STOP_CAUSES=['CONVERSATION_FULL','STATE_INVALID','CLOCK_ROLLBACK','OWNER_UNCONFIRMED','CONFIG_INVALID','MODE_INVALID','INPUT_UNSUPPORTED'];
 // Causes we have seen and know to clear up: tell a human only if they persist.
-const KNOWN_CAUSES=['IMAGE_GENERATING','IMAGE_TOOL_UNAVAILABLE','BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
+const KNOWN_CAUSES=['IMAGE_REFERENCE_UNAVAILABLE','ATTACHMENT_UNAVAILABLE','IMAGE_GENERATING','IMAGE_TOOL_UNAVAILABLE','BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
 // A person's draft left untouched this long (same fingerprint) is abandoned.
 const DRAFT_GRACE=20*60000;
 const UNLOADABLE_LIMIT=3;
@@ -396,20 +396,34 @@ async function autoVerify(c,s){
   await chrome.alarms.create(A(ALARM),{when:Date.now()+SOON});
   return {event:'RESULT_UNKNOWN_AUTO',tries};
 }
-async function sendOnce(c,s,t,now,generation,{prompt=c.prompt,imageTool=false,kind}={}){
+async function sendOnce(c,s,t,now,generation,{prompt=c.prompt,imageTool=false,kind,attachment=null}={}){
   const pending={...s,pending:crypto.randomUUID(),lastAttempt:now,lastOutputAt:now,nextDue:now+c.intervalMinutes*60000,reason:'ATTEMPTING'};
   const details={at:now,url:c.url,connector:c.connector,prompt,attempt:pending.pending,...(imageTool?{imageTool:true}:{}),...(kind?{kind}:{})};
   await S.set({attemptDetails:details});
   await save(pending);
   if(generation!==F().cancellation||F().halted) throw Error('CANCELLED');
-  const outcome=await invoke({...c,prompt,imageTool},t,'send',pending.pending);
+  const outcome=await invoke({...c,prompt,imageTool,attachment},t,'send',pending.pending);
   await S.set({attemptDetails:{...details,outcome}});
   return {pending,details,outcome};
 }
 // Human 2026-12-04: an image job is a short instruction posted with the
 // "Create image" chip, built from the work table row alone (no Git reading).
 const IMAGE_BRIEF_MAX=800;
-const imageJobText=job=>`${job.id} ${job.version} の候補画像を1枚だけ生成してください。${job.brief} 画像に文字やIDは描き込まないでください。生成後は再生成や加工をせず、そのPNG原本をGoogle Drive接続でマイドライブに ${job.file} として保存し、リンクを返してください。同名ファイルがすでにあれば上書きせず、そのリンクを返してください。`;
+// Human 2026-12-04: ChatGPT could not open a Drive link to the reference (v05),
+// so a reference image is attached to the post itself. It comes from the same
+// repository as the work table and must match the SHA-256 the row approves.
+const REFERENCE_PATH=/^(?!.*\.\.)(?!\/)[A-Za-z0-9._\/-]+\.png$/;
+function validReference(ref){return !!ref&&typeof ref==='object'&&typeof ref.path==='string'&&REFERENCE_PATH.test(ref.path)&&typeof ref.sha256==='string'&&/^[0-9a-f]{64}$/.test(ref.sha256);}
+async function loadReference(c,ref){
+  if(!validReference(ref))return null;
+  const f=await fetchRepoFile(c.github,ref.path).catch(()=>null);
+  if(!f)return null;
+  const bytes=Uint8Array.from(atob(f.base64),ch=>ch.charCodeAt(0));
+  const hex=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(hex!==ref.sha256||bytes.length!==f.size)return null;
+  return {name:ref.path.split('/').pop(),type:'image/png',base64:f.base64};
+}
+const imageJobText=job=>`${job.id} ${job.version} の候補画像を1枚だけ生成してください。${job.reference?`添付した参照画像（${job.reference.path.split('/').pop()}）に色・明るさ・画風を合わせてください。`:''}${job.brief} 画像に文字やIDは描き込まないでください。生成後は再生成や加工をせず、そのPNG原本をGoogle Drive接続でマイドライブに ${job.file} として保存し、リンクを返してください。同名ファイルがすでにあれば上書きせず、そのリンクを返してください。`;
 const imageSaveText=d=>`直前に生成した ${d.id} ${d.version} の画像を再生成せず、そのPNG原本をGoogle Drive接続でマイドライブに ${d.file} として保存し、リンクを返してください。同名ファイルがすでにあれば保存せず、そのリンクを返してください。`;
 // After an image post: watch the same chat until the image and its Drive link
 // show up. A link is not proof of the file (checked outside the extension).
@@ -450,14 +464,20 @@ async function followImageDelivery(c,s,generation){
   if(d.phase==='SAVE_SENDING'||d.phase==='RETRY_SENDING')return waitMore(d.phase);
   if(seen.driveLink)return closeImageDelivery(d,'LINKED',{image:d.image||!!seen.image});
   if(d.phase==='SAVE_REQUESTED')return closeImageDelivery(d,'SAVE_UNCONFIRMED');
-  let next,prompt,imageTool=false;
+  let next,prompt,imageTool=false,attachment=null;
   if(seen.image){next='SAVE';prompt=imageSaveText(d);}
-  else if(d.phase==='POSTED'){next='RETRY';prompt=d.text;imageTool=true;}
+  else if(d.phase==='POSTED'){
+    next='RETRY';prompt=d.text;imageTool=true;
+    if(d.reference){
+      attachment=await loadReference(c,d.reference);
+      if(!attachment){await S.set({imageDelivery:{...d,lastCheckAt:now,lastEvent:'IMAGE_REFERENCE_UNAVAILABLE'}});return skip(c,s,'IMAGE_REFERENCE_UNAVAILABLE',{},{soon:true});}
+    }
+  }
   else return closeImageDelivery(d,'NO_IMAGE');
   if(generation!==F().cancellation||F().halted)throw Error('CANCELLED');
   const sending={...d,image:d.image||!!seen.image,phase:next+'_SENDING',lastPostAt:now};
   await S.set({imageDelivery:sending});
-  const {pending,details,outcome}=await sendOnce(c,s,t,now,generation,{prompt,imageTool,kind:'IMAGE_'+next});
+  const {pending,details,outcome}=await sendOnce(c,s,t,now,generation,{prompt,imageTool,attachment,kind:'IMAGE_'+next});
   if(outcome.clickAttempted===false){
     await S.set({imageDelivery:{...d,lastEvent:outcome.event,lastCheckAt:now},lastFailure:{...outcome,at:Date.now()}});
     await save({...(await read()).state,pending:null});
@@ -490,11 +510,12 @@ async function nextImageJob(c,s) {
        typeof approved.version!=='string'||!/^v\d+$/.test(approved.version)||
        approved.driveFileName!==`yorunoshirube-${row.id}-${approved.version}.png`||
        row.progress.storage?.status==='verified'||row.progress.candidate?.version===approved.version||
-       typeof row.generate!=='string'||!row.generate.trim()||row.generate.length>IMAGE_BRIEF_MAX)continue;
+       typeof row.generate!=='string'||!row.generate.trim()||row.generate.length>IMAGE_BRIEF_MAX||
+       approved.referenceImage!==undefined&&!validReference(approved.referenceImage))continue;
     const key=`${c.github.repo}/${c.github.branch}/${c.imageQueuePath}:${row.id}/${approved.version}`;
     if(Object.hasOwn(imageQueueReceipts,key))continue;
     await S.set({imageQueueCheck:{at:Date.now(),status:'READY',id:row.id,version:approved.version}});
-    return {key,id:row.id,version:approved.version,file:approved.driveFileName,brief:row.generate.trim()};
+    return {key,id:row.id,version:approved.version,file:approved.driveFileName,brief:row.generate.trim(),reference:approved.referenceImage?{path:approved.referenceImage.path,sha256:approved.referenceImage.sha256}:null};
   }
   const status=rows?'WAITING':'UNAVAILABLE';
   await S.set({imageQueueCheck:{at:Date.now(),status}});
@@ -532,6 +553,11 @@ async function run(manual=false) {
     const {imageQueueCheck}=await S.get('imageQueueCheck');
     return {event:imageQueueCheck?.status==='UNAVAILABLE'?'IMAGE_QUEUE_UNAVAILABLE':'IMAGE_QUEUE_WAIT'};
   }
+  let attachment=null;
+  if(imageJob?.reference){
+    attachment=await loadReference(c,imageJob.reference);
+    if(!attachment)return skip(c,(await read()).state,'IMAGE_REFERENCE_UNAVAILABLE');
+  }
   let t;
   if(manual)t=await tabFor(c);
   else{
@@ -568,7 +594,7 @@ async function run(manual=false) {
   if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event)){
     const {imageDelivery:d}=await S.get('imageDelivery');
     const unsaved=d&&sameChat(d.url,c.url)?d.phase!=='LINKED'&&!!d.image:probe.imageDelivery?.image===true&&probe.imageDelivery.driveLink!==true;
-    return beginRollover('FRESH_CHAT',unsaved,imageJob);
+    return beginRollover('FRESH_CHAT',unsaved,imageJob,attachment);
   }
   if(imageJob)return skip(c,s,probe.event,probe);
   if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
@@ -660,7 +686,7 @@ async function closeTab(id){if(id!=null)await chrome.tabs.remove(id).catch(()=>{
 // Rollover = one transaction: open the project page in a new tab, post the
 // initial text with a real Figma mention, switch the target only after the
 // post is confirmed. Nothing is resent; an uncertain post is re-read, not retried.
-async function beginRollover(trigger,keepOldTab=false,imageJob=null){
+async function beginRollover(trigger,keepOldTab=false,imageJob=null,attachment=null){
   const {config:c,state:s,rollover:active,evidence,chatCounter,rolloverHistory}=await read();
   validateConfig(c);
   if(active)throw Error('ROLLOVER_RECONCILE_REQUIRED');
@@ -693,7 +719,7 @@ async function beginRollover(trigger,keepOldTab=false,imageJob=null){
     tabId=tab.id;
     await S.set({rollover:{...txn,tabId,phase:'WAIT_NEW_CHAT'}});
     await waitTabComplete(tabId);
-    outcome=await invoke({...c,prompt:text,projectPath,imageTool},{id:tabId},'send-initial',attempt);
+    outcome=await invoke({...c,prompt:text,projectPath,imageTool,attachment},{id:tabId},'send-initial',attempt);
     // Observed 2026-12-03: ChatGPT keeps text typed into the project page's
     // "New chat in …" box, and it blocked an automatic handover. That box is
     // not a chat anyone is answering in, so the text is kept as a local copy,
@@ -702,7 +728,7 @@ async function beginRollover(trigger,keepOldTab=false,imageJob=null){
       const res=await invoke({...c,prompt:text,projectPath},{id:tabId},'clear-initial-draft').catch(e=>({event:e.message}));
       await S.set({lastClearedDraft:{at:Date.now(),event:res.event,why:'PROJECT_PAGE',own:!!res.ownDraft,length:res.backup?.length??0}});
       if(res.backup)await S.set({draftBackup:{at:Date.now(),why:'PROJECT_PAGE',text:res.backup}});
-      if(res.event==='CLEARED_DRAFT'||res.event==='IDLE_EMPTY')outcome=await invoke({...c,prompt:text,projectPath,imageTool},{id:tabId},'send-initial',attempt);
+      if(res.event==='CLEARED_DRAFT'||res.event==='IDLE_EMPTY')outcome=await invoke({...c,prompt:text,projectPath,imageTool,attachment},{id:tabId},'send-initial',attempt);
     }
   }catch(e){outcome={event:e.message,phase:'OPEN_NEW_CHAT',clickAttempted:false};}
   await S.set({attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER',outcome}});
@@ -743,7 +769,7 @@ async function completeRollover(txn,newUrl,turnKey,how){
   const {text:_text,...summary}=txn;
   const {imageQueueReceipts={}}=txn.imageJob?await S.get('imageQueueReceipts'):{};
   const queueReceipt=txn.imageJob?{imageQueueReceipts:{...imageQueueReceipts,[txn.imageJob.key]:{at:now,url:newUrl}}}:{};
-  if(txn.imageJob){const {key,id,version,file}=txn.imageJob;queueReceipt.imageDelivery={key,id,version,file,text:txn.text,url:newUrl,postedAt:now,lastPostAt:now,phase:'POSTED',image:false,checks:0};}
+  if(txn.imageJob){const {key,id,version,file}=txn.imageJob;queueReceipt.imageDelivery={key,id,version,file,reference:txn.imageJob.reference??null,text:txn.text,url:newUrl,postedAt:now,lastPostAt:now,phase:'POSTED',image:false,checks:0};}
   await S.set({...queueReceipt,config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
     lastSent:{at:txn.startedAt,url:newUrl,connector:c.connector,prompt:txn.text,attempt:txn.attempt,confirmedAt:now,receipt:how,turnKey:turnKey??null,kind:'ROLLOVER'}});
   await S.remove('rollover');

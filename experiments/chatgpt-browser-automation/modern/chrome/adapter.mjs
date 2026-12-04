@@ -1,7 +1,7 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true,maxEffort=false,imageTool=false}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true,maxEffort=false,imageTool=false,attachment=null}) {
   // imageTool (image queue only): choose "Create image" from "Add files and more"
   // first, so the post goes out with the image chip. Observed 2026-12-04: the
   // same text without the chip got "image tool not available"; with the chip a
@@ -405,8 +405,29 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (!figma) return mentions.length === 0;
     return mentions.length === 1 && mentions[0].getAttribute('app-mention-path') === connector && mentions[0].getAttribute('contenteditable') === 'false';
   };
+  // Observed 2026-12-04 (chatgpt.com, no send): a file pasted into the box
+  // becomes a tile with "Uploading <name>" (a progressbar) and a "Remove <name>"
+  // button; when the upload ends only the Remove button is left (the name may
+  // turn into .webp). The tiles sit in the composer's form, outside the text.
+  const tileRoot = () => input.closest('form') ?? input.parentElement;
+  const tiles = () => [...(tileRoot()?.querySelectorAll('button[aria-label^="Remove "]') ?? [])];
+  const uploading = () => !!tileRoot()?.querySelector('[aria-label^="Uploading "]');
+  let attached = false;
   let method = 'PASTE';
   try {
+    if (attachment) {
+      phase = 'ATTACH_IMAGE';
+      if (tiles().length || uploading()) throw Error('INPUT_CHANGED');
+      const bytes = Uint8Array.from(atob(attachment.base64), ch => ch.charCodeAt(0));
+      const data = new DataTransfer();
+      data.items.add(new File([bytes], attachment.name, {type: attachment.type}));
+      toEnd();
+      input.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+      attached = true;
+      if (!await settle(() => tiles().length === 1 && !uploading(), 30000)) throw Error('ATTACHMENT_UNAVAILABLE');
+      if (rendered(input) || composer() !== input) throw Error('INPUT_CHANGED');
+      phase = 'PASTE_MESSAGE';
+    }
     // Menu fallback only. Observed 2026-12-04 12:59: in the extension's
     // background tab the menu path failed (IMAGE_TOOL_UNAVAILABLE), so the chip
     // is normally pasted together with the text (below).
@@ -461,7 +482,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (rendered(input) !== expected) throw Error('INPUT_CHANGED');
     phase = 'FIND_SEND';
     const send = await wait(() => { const b=button('Send'); return b && !b.disabled && b; });
-    if (interrupted || check() || composer() !== input || figma && mentions[0].getAttribute('app-mention-path') !== connector || imageTool && !imageChip(input)) throw Error('PRE_SEND_CHANGED');
+    if (interrupted || check() || composer() !== input || figma && mentions[0].getAttribute('app-mention-path') !== connector || imageTool && !imageChip(input) || attachment && (tiles().length !== 1 || uploading())) throw Error('PRE_SEND_CHANGED');
     // ns: the profile's key prefix ('' for the first profile).
     const stored = await chrome.storage.local.get([ns+'state', ns+'cancelledAttempt']);
     const state = stored[ns+'state'], cancelledAttempt = stored[ns+'cancelledAttempt'];
@@ -518,6 +539,8 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     // Keep partial draft for inspection. Never automatically clear/retry it.
     // Keep the cause (UI_TIMEOUT / USER_OR_NAVIGATION / NEW_CHAT_URL_UNCONFIRMED) for the human.
     const here = initial ? chatIn(location.href) : null;
+    // Not posted: take our own attachment back out so the box is left empty.
+    if (!clicked && attached) { try { tiles().forEach(b => b.click()); } catch {} }
     return {event:clicked ? 'RESULT_UNKNOWN' : String(e.message),cause:clicked ? String(e.message) : undefined,phase,clickAttempted:clicked,newUrl:here?.url};
   } finally {
     document.removeEventListener('keydown',intervene,true);
