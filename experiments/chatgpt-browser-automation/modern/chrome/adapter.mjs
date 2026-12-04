@@ -118,9 +118,13 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
       key: body.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null
     }));
     const known = new Set(rich.map(t => t.turn));
+    // Observed 2026-12-04 13:34-14:05: one turn key also holds ChatGPT's reply,
+    // so the whole turn never matched our post (3 misses, schedule stopped).
+    // Read only the block around the "You said:" label when it has no reply.
     const plain = [...document.querySelectorAll('[data-turn-key]')].filter(turn => !known.has(turn) && turn.querySelector('[data-conversation-role="user"]')).map(turn => {
       const label = turn.querySelector('[data-conversation-role="user"]');
-      const text = String(turn.innerText ?? turn.textContent ?? '').replace(String(label.innerText || label.textContent || ''), '');
+      const own = label.parentElement && label.parentElement !== turn && !label.parentElement.querySelector('[data-conversation-role="assistant"], [data-message-author-role="assistant"]') ? label.parentElement : turn;
+      const text = String(own.innerText ?? own.textContent ?? '').replace(String(label.innerText || label.textContent || ''), '');
       return {body: {innerText: text, textContent: text, querySelectorAll: sel => turn.querySelectorAll(sel)}, turn, key: turn.getAttribute('data-turn-key')};
     });
     return [...rich, ...plain].sort((a, b) => a.turn && b.turn ? (a.turn.compareDocumentPosition(b.turn) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1) : 0);

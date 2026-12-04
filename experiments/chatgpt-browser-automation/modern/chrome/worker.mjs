@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.18.2';
+const WORKER_BUILD='0.18.3';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -389,6 +389,7 @@ async function autoVerify(c,s){
   }
   if(tries>=UNKNOWN_VERIFY_LIMIT){
     await setRecovery({...r,unknownVerify:null});
+    await S.set({autoReconcile:{attempt:s.pending,at:Date.now()}});
     throw Error('RECONCILE_REQUIRED');
   }
   await setRecovery({...r,unknownVerify:{attempt:s.pending,tries,at:Date.now(),event:v.event}});
@@ -1123,6 +1124,20 @@ async function applyLocalSetup(){
 const SELF_CHECK='figma-self-check';
 // A handover left for a person because its post was "not found" is checked
 // again once by each new build (the matching may have been fixed), read-only.
+// An automatic re-read that gave up (RECONCILE_REQUIRED) is tried once more
+// by a new build: a reader fix may now find the post. Read-only; never resends.
+async function retryUnknownChecks(){
+  for(const {id} of await listProfiles())await withProfile(id,async()=>{
+    const {state:s,attemptDetails:d}=await read();
+    const {autoReconcile:m}=await S.get('autoReconcile');
+    if(!s?.pending||s.reason!=='RECONCILE_REQUIRED'||d?.attempt!==s.pending||d.recheckedBy===WORKER_BUILD)return;
+    if(m?.attempt!==s.pending&&!String(d.kind??'').startsWith('IMAGE_'))return;
+    await S.set({attemptDetails:{...d,recheckedBy:WORKER_BUILD}});
+    await setRecovery({...(await getRecovery()),unknownVerify:null});
+    await save({...s,enabled:true,reason:'RESULT_UNKNOWN_AUTO'});
+    await chrome.alarms.create(A(ALARM),{when:Date.now()+5000});
+  });
+}
 async function retryRolloverChecks(){
   for(const {id} of await listProfiles())await withProfile(id,async()=>{
     const {rollover:txn}=await read();
@@ -1133,6 +1148,7 @@ async function retryRolloverChecks(){
 }
 async function selfCheck(){
   await retryRolloverChecks().catch(()=>{});
+  await retryUnknownChecks().catch(()=>{});
   await applyLocalSetup().catch(()=>{});
   let disk;
   try{disk=(await (await fetch(chrome.runtime.getURL('manifest.json'),{cache:'no-store'})).json()).version;}catch{return;}
