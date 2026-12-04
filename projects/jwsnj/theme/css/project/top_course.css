@@ -11,7 +11,9 @@
   margin-inline: calc(30 * var(--to-rem-func));
   padding-block: calc(48 * var(--to-rem-func)) calc(64 * var(--to-rem-func));
   border-radius: calc(5 * var(--to-rem-func));
-  background: transparent;
+  /* PC 114:635 / SP 279:2336 are white panels. SP 279:2347 is not clipped by that panel. */
+  overflow: visible;
+  background: var(--color-secondary);
   font-family: var(--font-jwsnj-ja);
   color: var(--color-text);
   letter-spacing: 0.05em;
@@ -74,7 +76,9 @@
 .jwsnj_topCourse_viewport {
   grid-area: cards;
   min-width: 0;
-  margin: calc(8 * var(--to-rem-func)) calc(-30 * var(--to-rem-func)) 0;
+  margin-block-start: calc(8 * var(--to-rem-func));
+  /* Cancel the 30px panel inset so the track reaches both screen edges. */
+  margin-inline: calc(-30 * var(--to-rem-func));
   &.swiper { overflow: hidden; }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) { margin: 0; overflow: visible; }
 }
@@ -101,7 +105,8 @@
 .jwsnj_topCourse_card {
   min-width: 0;
   &.swiper-slide {
-    width: min(calc(100% - 24 * var(--to-rem-func)), calc(251 * var(--to-rem-func)));
+    /* Full-bleed track. The centered card still lines up with the 30px panel plus its heading inset. */
+    width: calc(100% - 2 * (calc(30 * var(--to-rem-func)) + clamp(calc(12 * var(--to-rem-func)), 8.533vw, calc(32 * var(--to-rem-func)))));
     height: auto;
   }
 }

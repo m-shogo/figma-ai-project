@@ -81,14 +81,15 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         const assertOrdinaryCourse = async () => {
           const section = page.locator('main.global_contents > [data-course]');
           assert.equal(await section.count(), 1);
-          const cards = section.locator('[data-course-card]');
+          const cards = section.locator('[data-course-card]:not(.swiper-slide-duplicate)');
           assert.equal(await cards.count(), 5);
           assert.equal(await cards.locator('a[href]').count(), 0);
-          const actual = await cards.evaluateAll(items => items.map(card => ({
+          const actual = await cards.evaluateAll(items => items.map((card, i) => ({
             title: card.querySelector('h3').textContent,
             src: new URL(card.querySelector('.jwsnj_topCourse_crop img').src).pathname,
-            origin: new URL(card.querySelector('.jwsnj_topCourse_crop img').src).origin
-          })));
+            origin: new URL(card.querySelector('.jwsnj_topCourse_crop img').src).origin,
+            index: card.hasAttribute('data-swiper-slide-index') ? Number(card.dataset.swiperSlideIndex) : i
+          })).sort((a, b) => a.index - b.index));
           assert.deepEqual(actual.map(item => item.title), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
           assert.deepEqual(actual.map(item => item.src.split('/').pop()), [
             'img_course-preschool.webp', 'img_course-elementary.webp', 'img_course-junior.webp',
@@ -726,19 +727,22 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal((await page.goto(combinedUrl.href, { waitUntil: 'load' })).status(), 200);
         await page.evaluate(() => document.fonts.ready);
         const course = page.locator('main.global_contents > [data-course]');
-        const courseCards = course.locator('[data-course-card]');
+        const courseCards = course.locator('[data-course-card]:not(.swiper-slide-duplicate)');
         const controls = course.locator('[data-course-controls]');
         const dots = course.locator('[data-course-dot]');
         assert.equal(await course.count(), 1);
         assert.equal(await courseCards.count(), 5);
-        assert.deepEqual(await courseCards.locator('h3').allTextContents(), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
+        assert.deepEqual(await courseCards.evaluateAll(items => items.map((card, i) => ({
+          title: card.querySelector('h3').textContent,
+          index: card.hasAttribute('data-swiper-slide-index') ? Number(card.dataset.swiperSlideIndex) : i
+        })).sort((a, b) => a.index - b.index).map(item => item.title)), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
         assert.equal(await courseCards.locator('a[href]').count(), 5);
         const courseLinks = await courseCards.locator('a[href]').evaluateAll(links => links.map(link => link.href));
         assert.deepEqual(courseLinks, Array(5).fill(moreUrl.href));
         assert.equal(await page.locator('#top_notice-01').count(), 1);
         assert.equal(await page.locator('[data-about-card]').count(), 4);
         assert.equal(await rows.count(), 5);
-        const courseImages = await course.locator('img').evaluateAll(imgs => Promise.all(imgs.map(async img => {
+        const courseImages = await course.locator('img').evaluateAll(imgs => Promise.all(imgs.filter(img => !img.closest('.swiper-slide-duplicate')).map(async img => {
           img.loading = 'eager';
           await img.decode();
           return { source: img.currentSrc, width: img.naturalWidth, height: img.naturalHeight };
@@ -768,7 +772,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           return { course: rect(el), heading: rect(el.querySelector('h2')), list: rect(list), viewport: rect(viewport), art: rect(art),
             blossom: rect(blossom), previous: rect(previous), next: rect(next),
             aboutCards: [...previous.querySelectorAll('[data-about-card]')].map(rect),
-            cards: [...list.children].map(card => {
+            cards: [...list.children].filter(card => !card.classList.contains('swiper-slide-duplicate')).map(card => {
               const photo = card.querySelector('.jwsnj_topCourse_crop');
               const copy = card.querySelector('.jwsnj_topCourse_copy');
               const arrow = card.querySelector('.jwsnj_topCourse_arrow');
@@ -813,21 +817,29 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.equal(combined.display,'flex');
           assert.equal(combined.swiper,true);
           assert.equal(await dots.count(),5);
+          const courseSettled = index => page.waitForFunction(index => {
+            const swiper = document.querySelector('[data-course-viewport]')?.swiper;
+            return document.querySelector(`[data-course-dot="${index}"]`)?.getAttribute('aria-current') === 'true' && swiper && !swiper.animating;
+          }, index);
           await course.locator('[data-course-next]').click();
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="1"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(1);
           await dots.nth(4).focus();
           await page.keyboard.press('Enter');
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="4"]')?.getAttribute('aria-current') === 'true');
-          assert.equal(await course.locator('[data-course-next]').getAttribute('aria-disabled'),'true');
+          await courseSettled(4);
+          assert.equal(await course.locator('[data-course-next]').getAttribute('aria-disabled'),null);
+          await course.locator('[data-course-next]').click();
+          await courseSettled(0);
           await course.locator('[data-course-prev]').click();
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="3"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(4);
+          await course.locator('[data-course-prev]').click();
+          await courseSettled(3);
           if (width===375) {
             await page.setViewportSize({width:1380,height:900});
             await page.waitForFunction(() => document.querySelector('[data-course-controls]')?.hidden &&
               !document.querySelector('[data-course-viewport]')?.swiper);
             await page.setViewportSize({width,height:900});
             await page.waitForFunction(() => !document.querySelector('[data-course-controls]')?.hidden &&
-              document.querySelector('[data-course-viewport]')?.swiper?.activeIndex===3);
+              document.querySelector('[data-course-viewport]')?.swiper?.realIndex===3);
           }
         }
         console.log(JSON.stringify({topCombinedLayoutAndControls:'PASS',engine:engineName,width,desktop:courseDesktop}));

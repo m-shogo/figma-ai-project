@@ -1501,7 +1501,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        const s = style(selector);
        return {display: s.display, row: s.gridRowStart, column: s.gridColumnStart, ratio: s.aspectRatio};
      });
-     const data = {variants, details: style('.gf_details').display, identity: style('.gf_information').flexBasis, links: style('.gf_links-wrap').flexBasis, linksDisplay: style('.gf_links-wrap').display};
+     const data = {variants, details: style('.gf_details').display, identity: style('.gf_information').flexBasis, identityJustify: style('.gf_information').justifyContent, links: style('.gf_links-wrap').flexBasis, linksDisplay: style('.gf_links-wrap').display};
      fixture.remove();
      return data;
    });
@@ -1511,7 +1511,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    assert.deepEqual(shown.map(v => v.row), desktop ? ['1', '1'] : ['2', '2']);
    assert.deepEqual(shown.map(v => v.column), desktop ? ['1', '3'] : ['1', '2']);
    assert.equal(footer.details, desktop ? 'flex' : 'grid');
-   assert.equal(footer.identity, desktop ? '308px' : 'auto');
+   assert.equal(footer.identity, 'auto');
+   assert.ok(desktop ? ['flex-start', 'flow-start'].includes(footer.identityJustify) : footer.identityJustify === 'center', name + ' footer identity ' + width + ' ' + footer.identityJustify);
    assert.equal(footer.links, desktop ? '541px' : 'auto');
    assert.equal(footer.linksDisplay, desktop ? 'block' : 'none');
    report.push({name, width, footer});

@@ -569,8 +569,11 @@
     justify-content: center;
     align-items: center;
     gap: calc(24 * var(--to-rem-func));
+    /* Figma 114:485 is 308px wide with the school name on one line. A hard 308px basis wraps that name. */
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      flex: 0 1 calc(308 * var(--to-rem-func));
+      flex: 0 1 auto;
+      width: max-content;
+      max-width: 100%;
       justify-content: flex-start;
     }
   }
