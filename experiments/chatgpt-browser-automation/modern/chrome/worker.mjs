@@ -1,12 +1,12 @@
 import {detectGithub,cleanPrompt,composeMessage,validateConfig,initialState,validState,gate,recoveredDue,nextZeroOutput,nextSummaryAt,label,projectPathOf,chatIdOf,chatNumberOf,buildInitialText,PROMPT_MAX} from './policy.mjs';
 import {operate} from './adapter.mjs';
-import {postSlack,fetchBranchHead,fetchPullState,fetchLatestPullActivity} from './remote.mjs';
+import {postSlack,fetchBranchHead,fetchPullState,fetchLatestPullActivity,fetchImageQueue} from './remote.mjs';
 import {stopNotice,zeroOutputNotice,summaryText,prMergedNotice,rolloverNotice,rolloverHumanNotice,skipNotice,stallNotice} from './presentation.mjs';
 const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.10';
+const WORKER_BUILD='0.17.11';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -37,7 +37,7 @@ function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); retur
 // ("[$figma](…)", trailing "\\"); the body sent is always the cleaned one.
 const rawConfig=async()=>(await S.get(['config'])).config;
 const read=async()=>{
-  const d=await S.get(['backoff','lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup']);
+  const d=await S.get(['backoff','lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup','imageQueueCheck']);
   // prompt here is the full message posted (always-included text + body).
   // Writers that change the URL re-read the stored config (rawConfig).
   if(d.config?.prompt!=null)d.config={...d.config,prompt:composeMessage(d.config),...(d.config.rollover?{rollover:{...d.config.rollover,initialPrompt:cleanPrompt(d.config.rollover.initialPrompt)}}:{})};
@@ -405,6 +405,28 @@ async function sendOnce(c,s,t,now,generation){
   await S.set({attemptDetails:{...details,outcome}});
   return {pending,details,outcome};
 }
+async function nextImageJob(c,s) {
+  const rows=await fetchImageQueue(c.github,c.imageQueuePath);
+  const {imageQueueReceipts={}}=await S.get('imageQueueReceipts');
+  for(const row of rows??[]){
+    const approved=row?.progress?.approvedRun;
+    if(!['ready','revise'].includes(row?.queueStatus)||row.activation!=='human-approved-single-candidate'||
+       approved?.count!==1||typeof row.id!=='string'||!/^[a-z0-9-]+$/.test(row.id)||
+       typeof approved.version!=='string'||!/^v\d+$/.test(approved.version)||
+       approved.driveFileName!==`yorunoshirube-${row.id}-${approved.version}.png`||
+       row.progress.storage?.status==='verified'||row.progress.candidate?.version===approved.version)continue;
+    const key=`${c.github.repo}/${c.github.branch}/${c.imageQueuePath}:${row.id}/${approved.version}`;
+    if(Object.hasOwn(imageQueueReceipts,key))continue;
+    await S.set({imageQueueCheck:{at:Date.now(),status:'READY',id:row.id,version:approved.version}});
+    return {key,id:row.id,version:approved.version,file:approved.driveFileName};
+  }
+  const status=rows?'WAITING':'UNAVAILABLE';
+  await S.set({imageQueueCheck:{at:Date.now(),status}});
+  const next={...s,nextDue:Date.now()+c.intervalMinutes*60000};
+  await save(next);
+  await schedule(c,next);
+  return null;
+}
 async function run(manual=false) {
   const generation=F().cancellation;
   // While a rollover is unresolved nothing is sent; its own alarm re-checks it.
@@ -425,6 +447,8 @@ async function run(manual=false) {
   if(decision==='NOT_DUE'||decision==='DISABLED') return {event:decision};
   if(decision!=='READY') throw Error(decision);
   if(manual)F().halted=false;
+  const imageJob=c.imageQueuePath&&!manual?await nextImageJob(c,s):null;
+  if(c.imageQueuePath&&!manual&&!imageJob)return {event:'IMAGE_QUEUE_WAIT'};
   let t;
   if(manual)t=await tabFor(c);
   else{
@@ -458,7 +482,8 @@ async function run(manual=false) {
   // Human 2026-12-03 (image work): one reply can fill a whole chat, so each
   // post goes to a brand-new chat in the project once the current one is idle
   // (or already full). The old chat is left as it is.
-  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event))return beginRollover('FRESH_CHAT',probe.imageDelivery?.image===true&&probe.imageDelivery.driveLink!==true);
+  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event))return beginRollover('FRESH_CHAT',probe.imageDelivery?.image===true&&probe.imageDelivery.driveLink!==true,imageJob);
+  if(imageJob)return skip(c,s,probe.event,probe);
   if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
   // Human 2026-12-02: a chat that will not load three slots in a row is left
   // for a new chat in the same project, exactly like a full one.
@@ -548,7 +573,7 @@ async function closeTab(id){if(id!=null)await chrome.tabs.remove(id).catch(()=>{
 // Rollover = one transaction: open the project page in a new tab, post the
 // initial text with a real Figma mention, switch the target only after the
 // post is confirmed. Nothing is resent; an uncertain post is re-read, not retried.
-async function beginRollover(trigger,keepOldTab=false){
+async function beginRollover(trigger,keepOldTab=false,imageJob=null){
   const {config:c,state:s,rollover:active,evidence,chatCounter,rolloverHistory}=await read();
   validateConfig(c);
   if(active)throw Error('ROLLOVER_RECONCILE_REQUIRED');
@@ -566,11 +591,11 @@ async function beginRollover(trigger,keepOldTab=false){
   if(!projectPath)throw Error('PROJECT_NEW_CHAT_UNAVAILABLE');
   const number=chatNumberOf(chatCounter,rolloverHistory)+1;
   // A fresh chat per post carries the message alone (no handover preamble).
-  const text=trigger==='FRESH_CHAT'?c.prompt:buildInitialText({number,config:c,evidence,fromUrl:c.url});
+  const text=imageJob?`${c.prompt}\n今回の承認済み対象は ${imageJob.id} ${imageJob.version} のみ。Drive保存名は ${imageJob.file}。作業表でこの版が着手可能でなければ保留してください。`:trigger==='FRESH_CHAT'?c.prompt:buildInitialText({number,config:c,evidence,fromUrl:c.url});
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
-  const txn={attempt,trigger,number,keepOldTab,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED','FRESH_CHAT'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  const txn={attempt,trigger,number,keepOldTab,imageJob,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED','FRESH_CHAT'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});
@@ -628,7 +653,9 @@ async function completeRollover(txn,newUrl,turnKey,how){
     for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'}))if(sameChat(t.url,txn.fromUrl)&&t.id!==txn.tabId){await closeTab(t.id);closed++;}
   }
   const {text:_text,...summary}=txn;
-  await S.set({config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
+  const {imageQueueReceipts={}}=txn.imageJob?await S.get('imageQueueReceipts'):{};
+  const queueReceipt=txn.imageJob?{imageQueueReceipts:{...imageQueueReceipts,[txn.imageJob.key]:{at:now,url:newUrl}}}:{};
+  await S.set({...queueReceipt,config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
     lastSent:{at:txn.startedAt,url:newUrl,connector:c.connector,prompt:txn.text,attempt:txn.attempt,confirmedAt:now,receipt:how,turnKey:turnKey??null,kind:'ROLLOVER'}});
   await S.remove('rollover');
   await chrome.alarms.clear(A(ROLLOVER_ALARM));
@@ -963,7 +990,7 @@ chrome.runtime.onStartup.addListener(()=>{(async()=>{
 // from local-setup.json next to the extension (git-ignored, never published).
 // It is read on 🔄 only, and each setup id is applied once. A profile is
 // matched by its target project or its name; anything uncertain is skipped.
-const SETUP_FIELDS=['prompt','alwaysText','figma','freshChat','maxEffort','asap','intervalMinutes','github','projectName'];
+const SETUP_FIELDS=['prompt','alwaysText','figma','freshChat','maxEffort','asap','intervalMinutes','github','projectName','imageQueuePath'];
 async function applyLocalSetup(){
   let setup;
   try{const r=await fetch(chrome.runtime.getURL('local-setup.json'),{cache:'no-store'});if(!r.ok)return;setup=await r.json();}catch{return;}

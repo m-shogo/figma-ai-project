@@ -60,6 +60,8 @@ export function validateConfig(c) {
       typeof g.branch !== 'string' || !/^[A-Za-z0-9_./-]{1,100}$/.test(g.branch) || g.branch.includes('..') ||
       !(g.stopOnPr === null || Number.isSafeInteger(g.stopOnPr) && g.stopOnPr > 0)) throw Error('GITHUB_INVALID');
   }
+  if (c.imageQueuePath !== undefined && (!c.github || c.figma !== false || c.freshChat !== true ||
+      typeof c.imageQueuePath !== 'string' || !/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.json$/.test(c.imageQueuePath))) throw Error('IMAGE_QUEUE_INVALID');
   if (c.slack != null) {
     const s = c.slack;
     // The token is not part of config. It is stored separately and never reported.

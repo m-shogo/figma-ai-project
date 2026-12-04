@@ -94,6 +94,7 @@ export function report(data={}){
   s.pending?`結果未確定の試行: ${(attempt?.at??s.lastAttempt)!=null?time(attempt?.at??s.lastAttempt):'時刻不明'} / ${attempt?.prompt?head(attempt.prompt,30):'詳細未記録（投稿の有無は不明）'}`:'結果未確定の送信: なし');
  const ob=data.lastObserved;
  L.push(`チャットの様子: ${ob?`${observedLabel(ob)[0]}（${time(ob.at)}に確認）`:'未確認'}`);
+ if(data.imageQueueCheck){const q=data.imageQueueCheck;L.push(`画像制作キュー: ${q.status==='READY'?`${q.id} ${q.version}`:q.status==='WAITING'?'承認済みの未送信候補なし':'取得できませんでした'}（${time(q.at)}）`);}
  if(ob?.imageDelivery){const {image,driveLink}=ob.imageDelivery;L.push(`画像保存の観測: 画像${image?'あり':'未検出'} / Driveリンク${driveLink?'あり（実ファイル未照合）':'未検出'}`);}
  if(data.lastRollover?.keepOldTab)L.push('前チャット: 画像がありDriveリンク未検出のためタブを保持しました。');
  const cd=data.lastClearedDraft;

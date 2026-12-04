@@ -52,6 +52,19 @@ export async function fetchBranchHead({repo, branch}) {
   }
 }
 
+export async function fetchImageQueue({repo, branch}, path) {
+  if (!await chrome.permissions.contains({origins: [GITHUB_ORIGIN]})) return null;
+  try {
+    const {status, body} = await gh(`/repos/${segment(repo)}/contents/${segment(path)}?ref=${encodeURIComponent(branch)}`);
+    if (status !== 200 || body?.encoding !== 'base64' || typeof body.content !== 'string' || body.content.length > 150000) return null;
+    const bytes = Uint8Array.from(atob(body.content), char => char.charCodeAt(0));
+    const queue = JSON.parse(new TextDecoder().decode(bytes));
+    return queue.executionScope === 'candidate-only' && Array.isArray(queue.assets) ? queue.assets : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchPullState({repo, number}) {
   if (!await chrome.permissions.contains({origins: [GITHUB_ORIGIN]})) return {status: 'PERMISSION_MISSING'};
   try {
