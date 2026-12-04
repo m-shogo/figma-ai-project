@@ -1,6 +1,17 @@
 @charset "utf-8";
 /* Fixed page PC 384:1046 / SP 445:3245. Reuse the established title/breadcrumb geometry. */
 body:has(.jwsnj_fixedPageMain) { min-width: 0; }
+.jwsnj_fixedPage_hero .jwsnj_newsArchive_heroTitle .jwsnj_newsArchive_heroEnglish {
+  font-size: calc(12 * var(--to-rem-func));
+  @media (calc(768 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(15 * var(--to-rem-func));
+  }
+}
+.jwsnj_fixedPage_hero.has-image .jwsnj_newsArchive_heroEnglish .jwsnj_newsArchive_heroBubble {
+  @media (calc(768 * (1 / 16 * 1rem)) <= width) {
+    display: block;
+  }
+}
 .jwsnj_fixedPage_hero .jwsnj_newsArchive_heroImage .jwsnj_newsArchive_heroPhoto {
   object-position: center bottom;
 }

@@ -15,7 +15,7 @@ const section = (start, end) => {
 };
 const visit = section('.jwsnj_topMv_visit', '.jwsnj_topMv_visitFace');
 const face = section('.jwsnj_topMv_visitFace', '.jwsnj_topMv_visitLabel');
-const arrow = section('.jwsnj_topMv_visitArrow', '.jwsnj_topMv_toggle');
+const arrow = css.slice(css.indexOf('  .jwsnj_topMv_visitArrow {'));
 
 test('unassigned visit CTA is an anchor placeholder, not a link or keyboard trap', () => {
   const markup = execFileSync('php', ['-r',

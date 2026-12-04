@@ -165,6 +165,18 @@ add_action('acf/init', function () {
       'keywords'          => array('link', 'ナビゲーション', 'リンク'),
     ));
 
+    acf_register_block_type(array(
+      'name'              => 'slider',
+      'title'             => 'スライダー',
+      'description'       => '画像とキャプションを繰り返すスライダー',
+      'render_template'   => get_template_directory() . '/acf/blocks/slider.php',
+      'category'          => 'layout',
+      'icon'              => 'images-alt2',
+      'keywords'          => array('slider', 'スライダー', '画像', 'キャプション'),
+      'mode'              => 'preview',
+      'supports'          => array('align' => false, 'anchor' => true, 'jsx' => false),
+    ));
+
     acf_register_block_type([
       'name'              => 'custom-post-list',
       'title'             => '投稿の出力',

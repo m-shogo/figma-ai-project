@@ -511,11 +511,13 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         } else {
           for(let i=1;i<4;i++) assert.ok(near(aboutData.cards[i].box.y-aboutData.cards[i-1].box.bottom,20,2));
         }
-        // The approved transparent Course wrapper overlaps the background
-        // by 329px PC / 242px SP, but its visible heading cannot cover cards.
+        // Course overlaps the About background by 329px PC / 242px SP.
+        // PC 114:633 ends 100px above the white panel 114:635, so the cards
+        // stay clear of that panel, not only its heading.
         assert.ok(aboutData.nextTop!==null&&aboutData.nextHeadingTop!==null,JSON.stringify(aboutData));
         assert.ok(near(aboutData.section.bottom-aboutData.nextTop,aboutData.desktop?329:242),JSON.stringify(aboutData));
         assert.ok(aboutData.cards.every(card=>card.box.bottom<=aboutData.nextHeadingTop+1),JSON.stringify(aboutData));
+        if(aboutData.desktop) assert.ok(aboutData.cards.every(card=>card.box.bottom<=aboutData.nextTop-80),JSON.stringify(aboutData));
         if(width===375||width===1380) {
           await about.screenshot({path:'form-qa-results/top-about-wp-'+engineName+'-'+width+'.png',
             style:'#global_header { visibility: hidden !important; }'});

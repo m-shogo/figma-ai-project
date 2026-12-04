@@ -19,15 +19,32 @@ test('fixed page preserves CMS body, password gate and existing sidebar ownershi
     execFileSync('php',['-l',new URL('../theme/'+file,import.meta.url).pathname]);
   }
 });
-test('fixed page visual renders only the actual title and attachment',()=>{
+test('fixed page visual uses the page slug and the ACF visual image',()=>{
   const v=read('template-parts/_fixed-page-visual.php');
+  const notFound=read('404.php');
+  const search=read('search.php');
+  assert.match(v,/get_field\('page_img', get_the_ID\(\)\)/);
+  assert.match(v,/get_post_field\('post_name'/);
+  assert.match(notFound,/page_img-other/);
+  assert.match(notFound,/_fixed-page-visual/);
+  assert.doesNotMatch(notFound,/_visual'/);
+  assert.match(search,/page_img-other/);
+  assert.match(search,/_fixed-page-visual/);
+  assert.doesNotMatch(search,/_visual'/);
   for(const id of [0,7]){
-    const stub='function get_the_ID(){return 5;} function get_field($a,$b){return '+id+';} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\\\"/media/page.webp\\\">";} function get_the_title(){return "A & B";} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_theme_file_uri($s){return "/theme/".$s;} ?>';
+    const stub='function get_the_ID(){return 5;} function get_post_field($f,$id){return "parts";} function get_field($a,$b){return '+id+';} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\\\"/media/page.webp\\\">";} function get_the_title(){return "A & B";} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_theme_file_uri($s){return "/theme/".$s;} ?>';
     const html=execFileSync('php',['-r',stub+v],{encoding:'utf8'});
     assert.match(html,/<h1>A &amp; B<\/h1>/);
+    assert.match(html,/lang="en">parts/);
     assert.equal(html.includes('has-image'),!!id);
+    assert.equal(html.includes('img_hero-bubble.svg'),!!id);
     assert.equal(html.includes('<img'),!!id);
   }
+  const passed='$args=["title"=>"Missing","english"=>"404","image_id"=>0]; function get_field(){throw new Exception("default field");} function get_the_title(){throw new Exception("default title");} function get_post_field(){throw new Exception("default slug");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+  const forced=execFileSync('php',['-r',passed+v],{encoding:'utf8'});
+  assert.match(forced,/<h1>Missing<\/h1>/);
+  assert.match(forced,/lang="en">404/);
+  assert.doesNotMatch(forced,/has-image|<img/);
 });
 test('empty sidebar emits no landmark and actual menu is reused',()=>{
   const s=read('sidebar.php');

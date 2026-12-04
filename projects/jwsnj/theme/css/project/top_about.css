@@ -5,13 +5,23 @@
 .global_contents > .jwsnj_topAbout {
   position: relative;
   isolation: isolate;
+  /* SP notice 279:2233 ends at 819; background 279:2137 starts at 850. */
+  margin-top: calc(31 * var(--to-rem-func));
   min-height: calc(1870 * var(--to-rem-func));
-  padding-block: calc(34 * var(--to-rem-func)) calc(60 * var(--to-rem-func));
+  /* 64px stays under the last card. The other 242px is the white panel
+     overlap, so a longer SP label extends the section instead of covering it. */
+  padding-block: calc(34 * var(--to-rem-func)) calc(306 * var(--to-rem-func));
   font-family: var(--font-jwsnj-ja);
   color: var(--color-text);
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    /* PC notice 114:349 ends at 758; About 114:180 / 220:56 starts at 820. */
+    margin-top: calc(62 * var(--to-rem-func));
     min-height: calc(1380 * var(--to-rem-func));
-    padding-block: calc(100 * var(--to-rem-func));
+    /* 114:180 starts on the background top. The bottom pad is the 100px of
+       scene under the photos (114:633 ends 1771, white 114:635 starts 1871)
+       plus the 329px that panel covers, so a taller card row stays clear. */
+    padding-top: 0;
+    padding-bottom: calc(429 * var(--to-rem-func));
   }
 }
 .global_contents > .jwsnj_topAbout .jwsnj_topAbout_scene {
@@ -117,7 +127,7 @@
     grid-template-columns: minmax(0, 688fr) minmax(0, 280fr);
     align-items: start;
     gap: calc(70 * var(--to-rem-func));
-    &:has(.jwsnj_topAbout_cards) { row-gap: calc(60 * var(--to-rem-func)); }
+    &:has(.jwsnj_topAbout_cards) { row-gap: calc(49 * var(--to-rem-func)); }
     max-width: calc(1280 * var(--to-rem-func));
     padding-inline: calc(120 * var(--to-rem-func));
   }
