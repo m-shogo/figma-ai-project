@@ -551,6 +551,16 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           const link = notice.locator('a');
           assert.equal(await notice.count(),1);
           assert.equal(await link.count(),1);
+          if (mode === 'multiple') {
+            await page.waitForFunction(() => {
+              const el = document.querySelector('#top_notice-01 [data-notice-viewport]');
+              return !!(el && el.swiper && !el.swiper.destroyed && el.swiper.slides.length === 3);
+            });
+            assert.equal(await notice.locator('[data-notice-prev]').count(), 1);
+            assert.equal(await notice.locator('[data-notice-next]').count(), 1);
+          } else {
+            assert.equal(await notice.locator('[data-notice-viewport]').count(), 0);
+          }
           const destination = new URL(await link.getAttribute('href'),base);
           assert.equal(destination.origin,base.origin);
           assert.equal(destination.searchParams.get('page_id'),String(archiveId));
@@ -559,6 +569,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             const fits = node=>node.scrollWidth<=node.clientWidth+1;
             const box=el.querySelector('.jwsnj_topNotice_box'),title=box.querySelector('h2'),bell=title.firstElementChild;
             const list=box.querySelector('ul'),label=title.querySelector('.jwsnj_topNotice_label'),bs=getComputedStyle(box),glyph=getComputedStyle(bell,'::before');
+            const visible = node => !node.classList.contains('swiper-wrapper') && !(node.classList.contains('swiper-slide') && !node.classList.contains('swiper-slide-active'));
             const previous=el.previousElementSibling,next=document.querySelector('main.global_contents');
             return {section:rect(el),box:rect(box),title:rect(title),bell:rect(bell),label:rect(label),
               labelLine:parseFloat(getComputedStyle(label).lineHeight),list:rect(list),direction:bs.flexDirection,gap:parseFloat(bs.gap),
@@ -567,7 +578,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               sectionPosition:getComputedStyle(el).position,sectionPadding:parseFloat(getComputedStyle(el).paddingTop),
               glyph:glyph.content,glyphSize:glyph.fontSize,
               prevBottom:previous?rect(previous).bottom:null,nextTop:rect(next).y,
-              fits:[el,box,title,label,list,...list.querySelectorAll('li,.jwsnj_topNotice_text')].every(fits),
+              fits:[el,box,title,label,list,...list.querySelectorAll('li,.jwsnj_topNotice_text')].filter(visible).every(fits),
               docFits:document.documentElement.scrollWidth<=innerWidth+1,
               rows:[...list.children].map(li=>{const date=li.querySelector('time'),body=li.querySelector('.jwsnj_topNotice_text');
                 return {date:date?rect(date):null,datetime:date?.dateTime??null,dateFont:date?getComputedStyle(date).fontSize:null,
@@ -610,6 +621,20 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await page.emulateMedia({reducedMotion:'no-preference'});
           await link.evaluate(el=>el.blur());
           await page.mouse.move(0,0);
+          if (mode === 'multiple') {
+            const activeText = () => notice.locator('.swiper-slide-active .jwsnj_topNotice_text').innerText();
+            assert.match(await activeText(), /急募/);
+            await notice.locator('[data-notice-next]').click();
+            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('長いお知らせ'));
+            await notice.locator('[data-notice-next]').click();
+            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('日付のないお知らせ'));
+            await notice.locator('[data-notice-next]').click();
+            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('急募'));
+            await notice.locator('[data-notice-prev]').click();
+            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('日付のないお知らせ'));
+            await notice.locator('[data-notice-next]').click();
+            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('急募'));
+          }
           if(width===375||width===1380) {
             await notice.screenshot({path:'form-qa-results/top-notice-wp-'+engineName+'-'+width+'-'+mode+'.png',
               style:'#global_header { visibility: hidden !important; }'});
