@@ -93,10 +93,10 @@ add_action('get_template_part_template-parts/_top-news', static function () {
 });
 
 
-// Render the existing Course presentation only when its real adapter has no
-// items, in the marked disposable TOP request. Never mutate ACF or WP data.
-add_action('get_template_part_template-parts/_top-course-view', static function ($slug, $name, $args) {
-  if (!is_front_page() || ($_GET['jwsnj_course_qa'] ?? null) !== '1' || !empty($args['items'])) {
+// Feed the existing Course adapter only in the explicitly marked disposable
+// request. The ordinary fallback remains untouched; no ACF data is saved.
+add_action('get_template_part_template-parts/_top-course', static function () {
+  if (!is_front_page() || ($_GET['jwsnj_course_qa'] ?? null) !== '1') {
     return;
   }
   $fixture_home = (int) get_option('jwsnj_top_news_qa_home', 0);
@@ -104,15 +104,30 @@ add_action('get_template_part_template-parts/_top-course-view', static function 
   if (!$fixture_home || get_queried_object_id() !== $fixture_home ||
     get_post_meta($fixture_home, '_jwsnj_top_news_qa', true) !== '1' ||
     !$fixture_archive || (int) get_option('page_for_posts') !== $fixture_archive ||
-    get_post_meta($fixture_archive, '_jwsnj_top_news_qa', true) !== '1') {
+    get_post_meta($fixture_archive, '_jwsnj_top_news_qa', true) !== '1' ||
+    !empty(get_post_meta($fixture_home, 'top_course-01', true))) {
     return;
   }
   $items = require '/project/tests/fixtures/top-course.php';
-  // The already assigned QA archive is a real local destination for testing
-  // focus/arrow treatment. It is not a school Course URL.
-  foreach ($items as &$item) {
-    $item['url'] = get_permalink($fixture_archive);
+  $names = ['preschool', 'elementary', 'junior', 'high', 'international'];
+  $rows = [];
+  foreach ($names as $i => $name) {
+    $id = (int) get_option('jwsnj_top_course_qa_media_' . $name, 0);
+    if (!$id || !wp_attachment_is_image($id) || get_post_meta($id, '_jwsnj_top_course_qa_media', true) !== '1') {
+      throw new RuntimeException('missing marked Course fixture attachment');
+    }
+    $rows[] = ['title' => $items[$i]['title'], 'text' => $items[$i]['text'], 'img' => $id,
+      'url' => get_permalink($fixture_archive), 'target' => []];
   }
-  unset($item);
-  load_template(get_theme_file_path('template-parts/_top-course-view.php'), false, ['items' => $items]);
-}, 10, 3);
+  $matches = static function ($post_id, $field) use ($fixture_home) {
+    return (string) $post_id === (string) $fixture_home && ($field['name'] ?? '') === 'top_course-01';
+  };
+  // The disposable free ACF runtime does not provide an editable Pro repeater.
+  // Supply formatted fixture rows to the real adapter, not a second rendered view.
+  add_filter('acf/pre_load_value', static function ($value, $post_id, $field) use ($matches, $rows) {
+    return $value === null && $matches($post_id, $field) ? $rows : $value;
+  }, 10, 3);
+  add_filter('acf/pre_format_value', static function ($check, $value, $post_id, $field) use ($matches, $rows) {
+    return $check === null && $matches($post_id, $field) && $value === $rows ? $rows : $check;
+  }, 10, 4);
+});

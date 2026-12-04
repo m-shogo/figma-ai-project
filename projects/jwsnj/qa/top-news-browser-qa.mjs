@@ -76,6 +76,28 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         const moreUrl = new URL(await more.getAttribute('href'), base);
         assert.equal(moreUrl.origin, base.origin);
         assert.equal(moreUrl.searchParams.get('page_id'), String(archiveId));
+        // Observe the existing empty-ACF fallback on the ordinary URL.
+        // This is a regression snapshot, not approval of the final CMS policy.
+        const assertOrdinaryCourse = async () => {
+          const section = page.locator('main.global_contents > [data-course]');
+          assert.equal(await section.count(), 1);
+          const cards = section.locator('[data-course-card]');
+          assert.equal(await cards.count(), 5);
+          assert.equal(await cards.locator('a[href]').count(), 0);
+          const actual = await cards.evaluateAll(items => items.map(card => ({
+            title: card.querySelector('h3').textContent,
+            src: new URL(card.querySelector('.jwsnj_topCourse_crop img').src).pathname,
+            origin: new URL(card.querySelector('.jwsnj_topCourse_crop img').src).origin
+          })));
+          assert.deepEqual(actual.map(item => item.title), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
+          assert.deepEqual(actual.map(item => item.src.split('/').pop()), [
+            'img_course-preschool.webp', 'img_course-elementary.webp', 'img_course-junior.webp',
+            'img_course-high.webp', 'img_course-international.webp'
+          ]);
+          assert.ok(actual.every(item => item.origin === base.origin));
+          return actual;
+        };
+        const ordinaryCourse = await assertOrdinaryCourse();
         const data = await panel.evaluate(el => {
           const rect = node => {
             const r = node.getBoundingClientRect();
@@ -686,6 +708,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(await courseCards.count(), 5);
         assert.deepEqual(await courseCards.locator('h3').allTextContents(), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
         assert.equal(await courseCards.locator('a[href]').count(), 5);
+        const courseLinks = await courseCards.locator('a[href]').evaluateAll(links => links.map(link => link.href));
+        assert.deepEqual(courseLinks, Array(5).fill(moreUrl.href));
         assert.equal(await page.locator('#top_notice-01').count(), 1);
         assert.equal(await page.locator('[data-about-card]').count(), 4);
         assert.equal(await rows.count(), 5);
@@ -785,7 +809,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         // The ordinary URL still returns the five real fixture posts.
         assert.equal((await page.goto(base.href,{waitUntil:'load'})).status(),200);
         assert.equal(await rows.count(),5);
-        assert.equal(await page.locator('[data-course]').count(),0);
+        assert.deepEqual(await assertOrdinaryCourse(), ordinaryCourse);
         assert.deepEqual(await assertFixedAbout(),ordinaryAbout);
         assert.equal(await page.locator('#top_notice-01').count(),0);
         assert.deepEqual((await rows.locator('.title').allTextContents()).map(title=>Number(title.match(/No([0-9])/)[1])),[5,4,3,2,1]);

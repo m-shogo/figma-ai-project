@@ -272,3 +272,7 @@ Human「いまできる限りコミット、マージして」。so455d8cd248c14
 - 8ce5ec4の候補treeは51変更パス（Theme13、QA/tests31、既存workflow3、文書4）、全14元PRの非共有差分blob一致・共有7パスのhunk照合、案件外変更なし。ACF JSON/素材/TOP本番コードの追加なし。元PRのCIは候補treeの合格証拠ではない。新規Figma再取得・新規実装・実WP/物理端末テストはこの統合作業では実施せず。
 - WP20→45分、CSS20→35分は元PRの実測根拠に基づく既存提案を採用。WPの既存stepを維持し、paragraph/list/editor/heading等の実行を統合。continue-on-errorやskip/権限拡張はなし。新しい候補のCIで必ず検証する。統合後の失敗がある場合も保留し、赤CIを迂回しない。
 - 次READY: Cursorがこの候補branchで実WordPressを起動し、Course通常URL・明示QA fixture契約を既存owner/最新Human承認に基づき解決、実環境のGutenberg端末切替、PC/SP/中間幅・操作・画像と正式素材を確認。#785の対象WP版決定後に残るworkflowを取り込む。最新soとの差分/全関連CI/実画像を確認してからmerge。元PRを重複で適用しない。#523/#524/534:1706/スケジュール/owner維持。現時点では正式so統合0件。
+
+## 2026-12-04 — 統合候補のCourse QAデータ境界修正（CI未受入）
+
+Human「ブランチ綺麗にしてsoにマージして」。#914の既存候補上でQAのみ修正。so455d8cd、候補7affd954。実WPの15件失敗は既存固定5カードの出力で旧空args注入が成立しないため。既存の明示QA route・marked home/archive・local guardを維持し、保存済み5画像を隔離DBのmarked attachmentとして取り込み、QAリクエストの対象フィールドだけ既存adapterへformatted rowsを供給する。既存値・通常URLを上書きせず、repeaterや本番DBへのデータ保存なし。通常URLでは現行soの5件hrefなし・公式画像・タイトルを前後で厳格に照合、明示QAでは5件の実在する隔離archive URLを確認。旧0件期待は現行実装の観測と矛盾するため置換。これは正式CMS空状態の新規Human承認ではなく、#664のowner/ACF gateは維持。既存Swiper/画像/geometry/操作/境界のassertionは維持。PHP doublesによるscope/既存値/5件/formatの確認のみ。実WP・全CI・画像は新headで未検証、未合格merge禁止。#785/#523/#524も維持。

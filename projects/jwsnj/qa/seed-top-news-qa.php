@@ -71,6 +71,38 @@ for ($i = 5; $i >= 0; $i--) {
 update_option('page_on_front', $home);
 update_option('page_for_posts', $archive);
 update_option('show_on_front', 'page');
+
+// Import existing official assets as marked disposable attachments. Never
+// store Course repeater rows or use a school destination in this fixture.
+require_once ABSPATH . 'wp-admin/includes/file.php';
+require_once ABSPATH . 'wp-admin/includes/media.php';
+require_once ABSPATH . 'wp-admin/includes/image.php';
+foreach (['preschool', 'elementary', 'junior', 'high', 'international'] as $name) {
+  $filename = 'img_course-' . $name . '.webp';
+  $option = 'jwsnj_top_course_qa_media_' . $name;
+  $attachment = (int) get_option($option, 0);
+  if ($attachment && (!wp_attachment_is_image($attachment) ||
+    get_post_meta($attachment, '_jwsnj_top_course_qa_media', true) !== '1')) {
+    throw new RuntimeException('refusing to reuse non-fixture Course media');
+  }
+  if (!$attachment) {
+    $source = get_theme_file_path('images/top/' . $filename);
+    $tmp = wp_tempnam($filename);
+    if (!$tmp || !is_readable($source) || !copy($source, $tmp)) {
+      throw new RuntimeException('existing Course fixture media unavailable');
+    }
+    $attachment = media_handle_sideload(['name' => $filename, 'tmp_name' => $tmp], 0, 'Course QA ' . $name);
+    if (is_wp_error($attachment)) {
+      @unlink($tmp);
+      throw new RuntimeException($attachment->get_error_message());
+    }
+    update_post_meta($attachment, '_jwsnj_top_course_qa_media', '1');
+    update_option($option, $attachment, false);
+  }
+  if (!wp_get_attachment_image_url($attachment, 'large')) {
+    throw new RuntimeException('Course fixture attachment image unavailable');
+  }
+}
 $query = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 5,
   'ignore_sticky_posts' => true, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids']);
 if (array_map('intval', $query->posts) !== array_slice($ids, 0, 5)) {
