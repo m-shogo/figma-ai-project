@@ -249,6 +249,58 @@
     reduced.addEventListener('change', refresh);
     refresh();
   };
+  // Important notice: one static row stays as designed. Two or more visible rows slide.
+  const initNotice = function (root) {
+    const viewport = root.querySelector('[data-notice-viewport]');
+    const list = root.querySelector('[data-notice-list]');
+    const items = Array.from(root.querySelectorAll('[data-notice-item]'));
+    const controls = root.querySelector('[data-notice-controls]');
+    if (!viewport || !list || !controls || items.length < 2 || typeof Swiper !== 'function') return;
+    const prev = controls.querySelector('[data-notice-prev]');
+    const next = controls.querySelector('[data-notice-next]');
+    if (!prev || !next) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let swiper = null;
+    const start = function () {
+      if (swiper && !swiper.destroyed) {
+        swiper.params.speed = reduced.matches ? 0 : 300;
+        return;
+      }
+      viewport.classList.add('swiper');
+      list.classList.add('swiper-wrapper');
+      items.forEach(item => item.classList.add('swiper-slide'));
+      try {
+        swiper = new Swiper(viewport, {
+          slidesPerView: 1,
+          spaceBetween: 0,
+          rewind: true,
+          watchOverflow: false,
+          speed: reduced.matches ? 0 : 300,
+          a11y: { enabled: false },
+        });
+        controls.hidden = false;
+      } catch (error) {
+        viewport.classList.remove('swiper');
+        list.classList.remove('swiper-wrapper');
+        items.forEach(item => item.classList.remove('swiper-slide'));
+        controls.hidden = true;
+        swiper = null;
+      }
+    };
+    const move = function (direction) {
+      if (!swiper || swiper.destroyed) return;
+      if (direction < 0) swiper.slidePrev();
+      else swiper.slideNext();
+    };
+    prev.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    list.addEventListener('focusin', event => {
+      const index = items.indexOf(event.target.closest('[data-notice-item]'));
+      if (swiper && !swiper.destroyed && index >= 0 && index !== swiper.activeIndex) swiper.slideTo(index, 0);
+    });
+    reduced.addEventListener('change', start);
+    start();
+  };
   // About: frontmost card is a visual selection, not an invented destination.
   const initAboutCards = function (root) {
     const buttons = Array.from(root.querySelectorAll('[data-about-select]'));
@@ -260,6 +312,7 @@
     });
   };
   $(function () {
+    document.querySelectorAll('#top_notice-01').forEach(initNotice);
     document.querySelectorAll('[data-about-cards]').forEach(initAboutCards);
     document.querySelectorAll('[data-course]').forEach(initCourse);
     document.querySelectorAll('.jwsnj_topMv').forEach(initMvLoop);
