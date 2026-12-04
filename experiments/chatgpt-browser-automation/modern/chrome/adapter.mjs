@@ -1,7 +1,11 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
 // No fetch, cookies, tokens, private API, response-body collection or remote code.
 // chrome.scripting serializes this function, so every helper must live inside it.
-export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true,maxEffort=false}) {
+export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true,maxEffort=false,imageTool=false}) {
+  // imageTool (image queue only): choose "Create image" from "Add files and more"
+  // first, so the post goes out with the image chip. Observed 2026-12-04: the
+  // same text without the chip got "image tool not available"; with the chip a
+  // short instruction produced one image. The posted turn reads "Create image …".
   // figma=false (Human 2026-12-03, image work): post the text alone, no Figma mention.
   // Observed 2026-12-03: "Message delivery timed out. Please try again" stayed
   // in the chat through reloads and the extension skipped 89 slots. With
@@ -92,7 +96,9 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const onProjectPage = () => location.origin+location.pathname === 'https://chatgpt.com'+projectPath;
   // Observed 2026-12-01: the colon arrives percent-encoded (local-chatgpt%3A…).
   const placeholder = () => /\/c\/local-chatgpt(:|%3A)/i.test(location.pathname);
-  const expected = norm(figma ? `Figma ${prompt}` : prompt);
+  const IMAGE_CHIP = 'Create image';
+  const expected = norm(figma ? `Figma ${prompt}` : imageTool ? `${IMAGE_CHIP} ${prompt}` : prompt);
+  const imageChip = box => box?.querySelector('[data-system-hint-type="picture_v2"]') ?? null;
   const pluginHref = '/plugins/plugin_'+connector.slice(6);
   // Only read the user's posted messages. Never traverse assistant response text.
   // Long chats virtualize old turns out of the DOM, so counts are not evidence.
@@ -124,7 +130,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const urlParts = (() => { const e = norm(expected), m = [...e.matchAll(/https?:\/\/\S+/g)]; if (!m.length) return null;
     const head = e.slice(0, m[0].index).replace(/\s+/g,''), last = m[m.length-1], tail = e.slice(last.index + last[0].length).replace(/\s+/g,'');
     return head.length >= 15 && tail.length >= 15 ? {head, tail} : null; })();
-  const sameText = text => { const t = norm(text); if (t === expected) return true;
+  const sameText = text => { const t = norm(text); if (t === expected || imageTool && t === norm(prompt)) return true;
     if (withoutUrls(t) === withoutUrls(expected) && withoutUrls(expected).length >= 20) return true;
     const c = t.replace(/\s+/g,'');
     // Observed 2026-12-03: the same turn also held "generation failed / Try
@@ -388,10 +394,22 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   };
   let method = 'PASTE';
   try {
+    if (imageTool) {
+      phase = 'SELECT_IMAGE_TOOL';
+      const add = button('Add files and more');
+      if (!add) throw Error('IMAGE_TOOL_UNAVAILABLE');
+      add.click();
+      const item = await settle(() => controls().filter(el => /^Create image\b/.test(norm(el.innerText))).length === 1 ? controls().find(el => /^Create image\b/.test(norm(el.innerText))) : null, 3000);
+      if (!item) { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); throw Error('IMAGE_TOOL_UNAVAILABLE'); }
+      item.click();
+      if (!await settle(() => imageChip(composer()), 3000)) throw Error('IMAGE_TOOL_UNAVAILABLE');
+      if (composer() !== input) throw Error('PRE_SEND_CHANGED');
+      phase = 'PASTE_MESSAGE';
+    }
     toEnd();
     if (!pasteWithMention()) throw Error('INPUT_UNSUPPORTED');
     // Give the editor a moment to build the mention; then check text and app.
-    const pasted = await settle(() => rendered(input) === expected && mentionOk(), 2000);
+    const pasted = await settle(() => rendered(input) === expected && mentionOk() && (!imageTool || imageChip(input)), 2000);
     if (!pasted && !figma) throw Error('INPUT_CHANGED');
     if (!pasted) {
       // Fallback only if ChatGPT stops converting pasted mentions: clear our
@@ -417,7 +435,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (rendered(input) !== expected) throw Error('INPUT_CHANGED');
     phase = 'FIND_SEND';
     const send = await wait(() => { const b=button('Send'); return b && !b.disabled && b; });
-    if (interrupted || check() || composer() !== input || figma && mentions[0].getAttribute('app-mention-path') !== connector) throw Error('PRE_SEND_CHANGED');
+    if (interrupted || check() || composer() !== input || figma && mentions[0].getAttribute('app-mention-path') !== connector || imageTool && !imageChip(input)) throw Error('PRE_SEND_CHANGED');
     // ns: the profile's key prefix ('' for the first profile).
     const stored = await chrome.storage.local.get([ns+'state', ns+'cancelledAttempt']);
     const state = stored[ns+'state'], cancelledAttempt = stored[ns+'cancelledAttempt'];

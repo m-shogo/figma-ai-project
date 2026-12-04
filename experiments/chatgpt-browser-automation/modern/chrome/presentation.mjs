@@ -27,6 +27,10 @@ const messages={
  CONFIGURED:['設定を保存しました','設定を保存しただけです。メッセージは送信していません。'],
  SCHEDULED:['定期送信を予約しました','今すぐの送信はありません。次回予定からChromeだけで実行します。'],
  IMAGE_QUEUE_WAIT:['画像制作キューの更新を待っています','承認済みの未送信候補がありません。定期確認を続け、対象が追加されたら送信します。'],
+ IMAGE_GENERATING:['画像の生成と保存を待っています','画像制作の投稿は確認済みです。同じチャットで画像とDriveリンクが出るまで約2分ごとに確認し、その間は次の投稿をしません。'],
+ IMAGE_SAVE_REQUESTED:['Driveへの保存だけを依頼しました','画像は出ましたがDriveリンクが見つからなかったため、同じチャットに保存だけを一度依頼しました。画像の再生成は頼んでいません。'],
+ IMAGE_RETRY_REQUESTED:['画像生成をもう一度だけ依頼しました','返答に画像が無かったため、同じチャットで Create image を選んで一度だけ依頼し直しました。'],
+ IMAGE_TOOL_UNAVAILABLE:['Create image を選べませんでした（投稿なし）','入力欄のメニューに Create image が見つからないか、選んでも入力欄に入りませんでした。投稿していません。次の回にもう一度試します。'],
  IMAGE_QUEUE_UNAVAILABLE:['画像制作キューを取得できませんでした','今回は送信せず、定期確認を続けます。読み取りが回復したら作業表を再確認します。'],
  NOT_STARTED:['まだ送信していません','対象と送信内容を確認して、初回の送信を試してください。'],
  ROLLOVER_COMPLETE:['新チャットへの引継ぎを確認しました','新しいチャットに初回投稿を確認し、送信先を切り替えました。自動の引継ぎなら定期送信は続きます（手動の引継ぎではオフのまま）。'],
@@ -97,6 +101,7 @@ export function report(data={}){
  const ob=data.lastObserved;
  L.push(`チャットの様子: ${ob?`${observedLabel(ob)[0]}（${time(ob.at)}に確認）`:'未確認'}`);
  if(data.imageQueueCheck){const q=data.imageQueueCheck;L.push(`画像制作キュー: ${q.status==='READY'?`${q.id} ${q.version}`:q.status==='WAITING'?'承認済みの未送信候補なし':'取得できませんでした'}（${time(q.at)}）`);}
+ if(data.imageDelivery){const d=data.imageDelivery;L.push(`画像制作の進み具合: ${d.id} ${d.version} / ${{POSTED:'投稿済み・生成待ち',SAVE_SENDING:'保存依頼を送信中',SAVE_REQUESTED:'保存だけを依頼済み',RETRY_SENDING:'再依頼を送信中',RETRY_REQUESTED:'生成を一度だけ再依頼済み',LINKED:'Driveリンクあり（実ファイル未照合）',SAVE_UNCONFIRMED:'保存依頼後もDriveリンクなし',NO_IMAGE:'再依頼後も画像なし',REPLY_ERROR:'返答がエラーで終了',STALLED:'45分たっても終わらず打ち切り'}[d.phase]??d.phase}（${time(d.closedAt??d.lastCheckAt??d.postedAt)}）`);}
  if(ob?.imageDelivery){const {image,driveLink}=ob.imageDelivery;L.push(`画像保存の観測: 画像${image?'あり':'未検出'} / Driveリンク${driveLink?'あり（実ファイル未照合）':'未検出'}`);}
  if(data.lastRollover?.keepOldTab)L.push('前チャット: 画像がありDriveリンク未検出のためタブを保持しました。');
  const cd=data.lastClearedDraft;

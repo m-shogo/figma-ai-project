@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.12';
+const WORKER_BUILD='0.18.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -37,7 +37,7 @@ function serial(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); retur
 // ("[$figma](…)", trailing "\\"); the body sent is always the cleaned one.
 const rawConfig=async()=>(await S.get(['config'])).config;
 const read=async()=>{
-  const d=await S.get(['backoff','lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup','imageQueueCheck']);
+  const d=await S.get(['backoff','lastDesktop','config','state','lastResult','lastSent','attemptDetails','lastFailure','lastResolution','evidence','zeroOutput','lastSlack','prStop','rollover','rolloverHistory','chatCounter','lastRollover','recovery','lastClearedDraft','lastDuplicateTabs','lastOwnTabsClosed','lastRejectedPost','knownChats','lastObserved','draftBackup','imageQueueCheck','imageDelivery']);
   // prompt here is the full message posted (always-included text + body).
   // Writers that change the URL re-read the stored config (rawConfig).
   if(d.config?.prompt!=null)d.config={...d.config,prompt:composeMessage(d.config),...(d.config.rollover?{rollover:{...d.config.rollover,initialPrompt:cleanPrompt(d.config.rollover.initialPrompt)}}:{})};
@@ -206,7 +206,7 @@ const SOON=2*60000;
 // (login and limits are reported at once; they resume by themselves).
 const STOP_CAUSES=['CONVERSATION_FULL','STATE_INVALID','CLOCK_ROLLBACK','OWNER_UNCONFIRMED','CONFIG_INVALID','MODE_INVALID','INPUT_UNSUPPORTED'];
 // Causes we have seen and know to clear up: tell a human only if they persist.
-const KNOWN_CAUSES=['BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
+const KNOWN_CAUSES=['IMAGE_GENERATING','BUSY','TRANSIENT_PAGE_ERROR','CHAT_UNLOADABLE','PRE_SEND_FAILED','OFFLINE','DRAFT_EXISTS','DRAFT_NOT_OWN'];
 // A person's draft left untouched this long (same fingerprint) is abandoned.
 const DRAFT_GRACE=20*60000;
 const UNLOADABLE_LIMIT=3;
@@ -365,7 +365,7 @@ async function autoVerify(c,s){
   const {attemptDetails:d,lastSent}=await read();
   const r=await getRecovery(),tries=(r.unknownVerify?.attempt===s.pending?r.unknownVerify.tries:0)+1;
   let v;
-  try{const t=await tabFor(c);v=await invoke({...c,prompt:d?.attempt===s.pending?d.prompt:c.prompt,excludeKey:lastSent?.turnKey??null},t,'verify-posted');}
+  try{const t=await tabFor(c);const own=d?.attempt===s.pending;v=await invoke({...c,prompt:own?d.prompt:c.prompt,imageTool:own&&!!d.imageTool,excludeKey:lastSent?.turnKey??null},t,'verify-posted');}
   catch(e){v={event:e.message};}
   if(v.event==='POSTED_VERIFIED'){
     const now=Date.now();
@@ -395,15 +395,89 @@ async function autoVerify(c,s){
   await chrome.alarms.create(A(ALARM),{when:Date.now()+SOON});
   return {event:'RESULT_UNKNOWN_AUTO',tries};
 }
-async function sendOnce(c,s,t,now,generation){
+async function sendOnce(c,s,t,now,generation,{prompt=c.prompt,imageTool=false,kind}={}){
   const pending={...s,pending:crypto.randomUUID(),lastAttempt:now,lastOutputAt:now,nextDue:now+c.intervalMinutes*60000,reason:'ATTEMPTING'};
-  const details={at:now,url:c.url,connector:c.connector,prompt:c.prompt,attempt:pending.pending};
+  const details={at:now,url:c.url,connector:c.connector,prompt,attempt:pending.pending,...(imageTool?{imageTool:true}:{}),...(kind?{kind}:{})};
   await S.set({attemptDetails:details});
   await save(pending);
   if(generation!==F().cancellation||F().halted) throw Error('CANCELLED');
-  const outcome=await invoke(c,t,'send',pending.pending);
+  const outcome=await invoke({...c,prompt,imageTool},t,'send',pending.pending);
   await S.set({attemptDetails:{...details,outcome}});
   return {pending,details,outcome};
+}
+// Human 2026-12-04: an image job is a short instruction posted with the
+// "Create image" chip, built from the work table row alone (no Git reading).
+const IMAGE_BRIEF_MAX=800;
+const imageJobText=job=>`${job.id} ${job.version} の候補画像を1枚だけ生成してください。${job.brief} 画像に文字やIDは描き込まないでください。生成後は再生成や加工をせず、そのPNG原本をGoogle Drive接続でマイドライブに ${job.file} として保存し、リンクを返してください。同名ファイルがすでにあれば上書きせず、そのリンクを返してください。`;
+const imageSaveText=d=>`直前に生成した ${d.id} ${d.version} の画像を再生成せず、そのPNG原本をGoogle Drive接続でマイドライブに ${d.file} として保存し、リンクを返してください。同名ファイルがすでにあれば保存せず、そのリンクを返してください。`;
+// After an image post: watch the same chat until the image and its Drive link
+// show up. A link is not proof of the file (checked outside the extension).
+// Each follow-up is sent at most once; a post whose result is unknown is
+// re-read by autoVerify, never resent.
+const IMAGE_WAIT_MAX=45*60000;
+const IMAGE_OPEN=['POSTED','SAVE_SENDING','SAVE_REQUESTED','RETRY_SENDING','RETRY_REQUESTED'];
+async function closeImageDelivery(d,phase,extra={}){
+  const {imageDeliveryHistory=[]}=await S.get('imageDeliveryHistory');
+  const done={...d,...extra,phase,closedAt:Date.now()};
+  await S.set({imageDelivery:done,imageDeliveryHistory:[...imageDeliveryHistory,done].slice(-20)});
+  return null;
+}
+async function followImageDelivery(c,s,generation){
+  const {imageDelivery:d}=await S.get('imageDelivery');
+  if(!d||!IMAGE_OPEN.includes(d.phase)||!sameChat(d.url,c.url))return null;
+  const now=Date.now();
+  let t;
+  try{t=await ensureTab(c);}
+  catch(e){if(['TARGET_TAB_MISSING','MULTIPLE_TARGET_TABS','ROLLOVER_TAB_UNAVAILABLE','ROLLOVER_NEW_CHAT_TIMEOUT'].includes(e.message))return skip(c,s,e.message,{},{soon:true});throw e;}
+  const probe=await probeWithRepair(c,t);
+  const since=d.lastPostAt??d.postedAt;
+  const waitMore=async why=>{
+    if(now-since>=IMAGE_WAIT_MAX)return closeImageDelivery(d,'STALLED',{lastEvent:why});
+    await S.set({imageDelivery:{...d,checks:(d.checks??0)+1,lastCheckAt:now,lastEvent:why}});
+    return skip(c,s,'IMAGE_GENERATING',probe,{soon:true});
+  };
+  if(probe.event==='BUSY')return waitMore('BUSY');
+  if(probe.event!=='IDLE_EMPTY'){
+    await S.set({imageDelivery:{...d,lastCheckAt:now,lastEvent:probe.event}});
+    if(now-since>=IMAGE_WAIT_MAX)return closeImageDelivery(d,'STALLED',{lastEvent:probe.event});
+    return skip(c,s,probe.event,probe);
+  }
+  const seen=probe.imageDelivery??{},reply=probe.replyState;
+  if(reply==='ERROR')return closeImageDelivery(d,'REPLY_ERROR');
+  if(reply!=='DONE')return waitMore(reply??'NONE');
+  // A save-only or retry post may still be unsettled: wait for autoVerify.
+  if(d.phase==='SAVE_SENDING'||d.phase==='RETRY_SENDING')return waitMore(d.phase);
+  if(seen.driveLink)return closeImageDelivery(d,'LINKED',{image:d.image||!!seen.image});
+  if(d.phase==='SAVE_REQUESTED')return closeImageDelivery(d,'SAVE_UNCONFIRMED');
+  let next,prompt,imageTool=false;
+  if(seen.image){next='SAVE';prompt=imageSaveText(d);}
+  else if(d.phase==='POSTED'){next='RETRY';prompt=d.text;imageTool=true;}
+  else return closeImageDelivery(d,'NO_IMAGE');
+  if(generation!==F().cancellation||F().halted)throw Error('CANCELLED');
+  const sending={...d,image:d.image||!!seen.image,phase:next+'_SENDING',lastPostAt:now};
+  await S.set({imageDelivery:sending});
+  const {pending,details,outcome}=await sendOnce(c,s,t,now,generation,{prompt,imageTool,kind:'IMAGE_'+next});
+  if(outcome.clickAttempted===false){
+    await S.set({imageDelivery:{...d,lastEvent:outcome.event,lastCheckAt:now},lastFailure:{...outcome,at:Date.now()}});
+    await save({...(await read()).state,pending:null});
+    return skip(c,(await read()).state,'PRE_SEND_FAILED',outcome,{soon:true});
+  }
+  if(outcome.event==='CONFIRMED'){
+    await S.set({imageDelivery:{...sending,phase:next+'_REQUESTED',lastPostAt:Date.now()}});
+    const latest=(await read()).state;
+    const done={...pending,enabled:latest.enabled&&!F().halted,pending:null,sent:latest.sent+1,lastOutputAt:Date.now(),nextDue:Date.now()+SOON,reason:'CONFIRMED'};
+    await S.set({lastSent:{...details,confirmedAt:Date.now(),receipt:'USER_MESSAGE_CONFIRMED',turnKey:outcome.turnKey??null}});
+    await save(done);await succeeded();
+    if(F().halted)await stop('CONFIRMED_AFTER_STOP');else await schedule(c,done);
+    return {event:'IMAGE_'+next+'_REQUESTED'};
+  }
+  // Clicked but unconfirmed: autoVerify re-reads it (never resends). The phase
+  // moves on, so this follow-up is not sent again either way.
+  await S.set({imageDelivery:{...sending,phase:next+'_REQUESTED'},lastFailure:{...outcome,at:Date.now()}});
+  const cur=(await read()).state;
+  await save({...cur,reason:'RESULT_UNKNOWN_AUTO',lastOutputAt:Date.now()});
+  await chrome.alarms.create(A(ALARM),{when:Date.now()+SOON});
+  return {event:'RESULT_UNKNOWN_AUTO',cause:outcome.cause??null};
 }
 async function nextImageJob(c,s) {
   const rows=await fetchImageQueue(c.github,c.imageQueuePath);
@@ -414,11 +488,12 @@ async function nextImageJob(c,s) {
        approved?.count!==1||typeof row.id!=='string'||!/^[a-z0-9-]+$/.test(row.id)||
        typeof approved.version!=='string'||!/^v\d+$/.test(approved.version)||
        approved.driveFileName!==`yorunoshirube-${row.id}-${approved.version}.png`||
-       row.progress.storage?.status==='verified'||row.progress.candidate?.version===approved.version)continue;
+       row.progress.storage?.status==='verified'||row.progress.candidate?.version===approved.version||
+       typeof row.generate!=='string'||!row.generate.trim()||row.generate.length>IMAGE_BRIEF_MAX)continue;
     const key=`${c.github.repo}/${c.github.branch}/${c.imageQueuePath}:${row.id}/${approved.version}`;
     if(Object.hasOwn(imageQueueReceipts,key))continue;
     await S.set({imageQueueCheck:{at:Date.now(),status:'READY',id:row.id,version:approved.version}});
-    return {key,id:row.id,version:approved.version,file:approved.driveFileName};
+    return {key,id:row.id,version:approved.version,file:approved.driveFileName,brief:row.generate.trim()};
   }
   const status=rows?'WAITING':'UNAVAILABLE';
   await S.set({imageQueueCheck:{at:Date.now(),status}});
@@ -447,7 +522,11 @@ async function run(manual=false) {
   if(decision==='NOT_DUE'||decision==='DISABLED') return {event:decision};
   if(decision!=='READY') throw Error(decision);
   if(manual)F().halted=false;
-  const imageJob=c.imageQueuePath&&!manual?await nextImageJob(c,s):null;
+  if(c.imageQueuePath&&!manual){
+    const followed=await followImageDelivery(c,s,generation);
+    if(followed)return followed;
+  }
+  const imageJob=c.imageQueuePath&&!manual?await nextImageJob(c,(await read()).state):null;
   if(c.imageQueuePath&&!manual&&!imageJob){
     const {imageQueueCheck}=await S.get('imageQueueCheck');
     return {event:imageQueueCheck?.status==='UNAVAILABLE'?'IMAGE_QUEUE_UNAVAILABLE':'IMAGE_QUEUE_WAIT'};
@@ -485,7 +564,11 @@ async function run(manual=false) {
   // Human 2026-12-03 (image work): one reply can fill a whole chat, so each
   // post goes to a brand-new chat in the project once the current one is idle
   // (or already full). The old chat is left as it is.
-  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event))return beginRollover('FRESH_CHAT',probe.imageDelivery?.image===true&&probe.imageDelivery.driveLink!==true,imageJob);
+  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event)){
+    const {imageDelivery:d}=await S.get('imageDelivery');
+    const unsaved=d&&sameChat(d.url,c.url)?d.phase!=='LINKED'&&!!d.image:probe.imageDelivery?.image===true&&probe.imageDelivery.driveLink!==true;
+    return beginRollover('FRESH_CHAT',unsaved,imageJob);
+  }
   if(imageJob)return skip(c,s,probe.event,probe);
   if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
   // Human 2026-12-02: a chat that will not load three slots in a row is left
@@ -594,10 +677,11 @@ async function beginRollover(trigger,keepOldTab=false,imageJob=null){
   if(!projectPath)throw Error('PROJECT_NEW_CHAT_UNAVAILABLE');
   const number=chatNumberOf(chatCounter,rolloverHistory)+1;
   // A fresh chat per post carries the message alone (no handover preamble).
-  const text=imageJob?`${c.prompt}\n今回の承認済み対象は ${imageJob.id} ${imageJob.version} のみ。Drive保存名は ${imageJob.file}。作業表でこの版が着手可能でなければ保留してください。`:trigger==='FRESH_CHAT'?c.prompt:buildInitialText({number,config:c,evidence,fromUrl:c.url});
+  const text=imageJob?imageJobText(imageJob):trigger==='FRESH_CHAT'?c.prompt:buildInitialText({number,config:c,evidence,fromUrl:c.url});
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
+  const imageTool=!!imageJob;
   const txn={attempt,trigger,number,keepOldTab,imageJob,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED','FRESH_CHAT'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
@@ -608,7 +692,7 @@ async function beginRollover(trigger,keepOldTab=false,imageJob=null){
     tabId=tab.id;
     await S.set({rollover:{...txn,tabId,phase:'WAIT_NEW_CHAT'}});
     await waitTabComplete(tabId);
-    outcome=await invoke({...c,prompt:text,projectPath},{id:tabId},'send-initial',attempt);
+    outcome=await invoke({...c,prompt:text,projectPath,imageTool},{id:tabId},'send-initial',attempt);
     // Observed 2026-12-03: ChatGPT keeps text typed into the project page's
     // "New chat in …" box, and it blocked an automatic handover. That box is
     // not a chat anyone is answering in, so the text is kept as a local copy,
@@ -617,7 +701,7 @@ async function beginRollover(trigger,keepOldTab=false,imageJob=null){
       const res=await invoke({...c,prompt:text,projectPath},{id:tabId},'clear-initial-draft').catch(e=>({event:e.message}));
       await S.set({lastClearedDraft:{at:Date.now(),event:res.event,why:'PROJECT_PAGE',own:!!res.ownDraft,length:res.backup?.length??0}});
       if(res.backup)await S.set({draftBackup:{at:Date.now(),why:'PROJECT_PAGE',text:res.backup}});
-      if(res.event==='CLEARED_DRAFT'||res.event==='IDLE_EMPTY')outcome=await invoke({...c,prompt:text,projectPath},{id:tabId},'send-initial',attempt);
+      if(res.event==='CLEARED_DRAFT'||res.event==='IDLE_EMPTY')outcome=await invoke({...c,prompt:text,projectPath,imageTool},{id:tabId},'send-initial',attempt);
     }
   }catch(e){outcome={event:e.message,phase:'OPEN_NEW_CHAT',clickAttempted:false};}
   await S.set({attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER',outcome}});
@@ -658,6 +742,7 @@ async function completeRollover(txn,newUrl,turnKey,how){
   const {text:_text,...summary}=txn;
   const {imageQueueReceipts={}}=txn.imageJob?await S.get('imageQueueReceipts'):{};
   const queueReceipt=txn.imageJob?{imageQueueReceipts:{...imageQueueReceipts,[txn.imageJob.key]:{at:now,url:newUrl}}}:{};
+  if(txn.imageJob){const {key,id,version,file}=txn.imageJob;queueReceipt.imageDelivery={key,id,version,file,text:txn.text,url:newUrl,postedAt:now,lastPostAt:now,phase:'POSTED',image:false,checks:0};}
   await S.set({...queueReceipt,config,rolloverHistory:history,chatCounter:txn.number,lastRollover:{...summary,newUrl,completedAt:now,how,closedOldTabs:closed},
     lastSent:{at:txn.startedAt,url:newUrl,connector:c.connector,prompt:txn.text,attempt:txn.attempt,confirmedAt:now,receipt:how,turnKey:turnKey??null,kind:'ROLLOVER'}});
   await S.remove('rollover');
@@ -696,7 +781,7 @@ async function verifyRollover(){
   }
   const t2={...txn,tabId:tab.id};
   let r;
-  try{await waitTabComplete(tab.id);r=await invoke({...c,prompt:txn.text,projectPath:txn.projectPath},{id:tab.id},'verify-initial');}
+  try{await waitTabComplete(tab.id);r=await invoke({...c,prompt:txn.text,projectPath:txn.projectPath,imageTool:!!txn.imageJob},{id:tab.id},'verify-initial');}
   catch(e){r={event:e.message};}
   if(r.event==='INITIAL_VERIFIED')return completeRollover(t2,r.newUrl,r.turnKey,'EXTENSION_VERIFIED');
   const tries=txn.verifyTries+1;
