@@ -119,7 +119,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.17.11');
+ assert.equal(result.workerBuild,'0.17.12');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -781,7 +781,7 @@ test('fresh chat preserves an image tab with no Drive link and reports the obser
  assert.equal(h.db.lastRollover.keepOldTab,true);
  assert.equal(h.db.lastRollover.closedOldTabs,0);
  assert.ok(h.tabs.some(t=>t.url===OLD_URL));
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.11',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.12',extra:{}});
  assert.match(text,/画像あり \/ Driveリンク未検出/);
  assert.match(text,/タブを保持/);
 });
@@ -798,15 +798,16 @@ test('confirmed handover clears the active offline streak and retains history',a
 });
 test('image queue waits when empty and posts an approved candidate only once',async()=>{
  const net=defaultNet(),base=net.fetch;
- let assets=[];
+ let assets=[],httpStatus=200;
  net.fetch=async(url,init)=>url.includes('/contents/')?
-  {status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+  {status:httpStatus,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
  const h=await harness({state:running(),net,configPatch:{...projectConfig,figma:false,freshChat:true,
   github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'}});
  h.tabs[0].url=OLD_URL;
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,0);
  assert.equal(h.db.imageQueueCheck.status,'WAITING');
+ assert.match(report({...h.db,uiBuild:'0.17.12'}),/画像制作キューの更新を待っています/);
  assets=[{id:'stage1-background',queueStatus:'ready',activation:'human-approved-single-candidate',progress:{
   approvedRun:{count:1,version:'v02',driveFileName:'yorunoshirube-stage1-background-v02.png'}
  }}];
@@ -819,6 +820,12 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);
  assert.equal(h.db.imageQueueCheck.status,'WAITING');
+ httpStatus=503;
+ h.db.state.nextDue=Date.now()-1;
+ await h.fireAlarm();
+ assert.equal(h.initialCalls.length,1);
+ assert.equal(h.db.imageQueueCheck.status,'UNAVAILABLE');
+ assert.match(report({...h.db,uiBuild:'0.17.12'}),/画像制作キューを取得できませんでした/);
 });
 test('local-setup.json is applied once on an update: settings change and the stopped 案件 starts',async()=>{
  const net=defaultNet();const base=net.fetch;let served=0;
@@ -877,7 +884,7 @@ test('max thinking effort is passed to every send and shown in the report',async
  await h.fireAlarm();
  assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
  const {report}=await import('../modern/chrome/presentation.mjs');
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.11',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.12',extra:{}});
  assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
 });
 test('a handover left for a person as "not found" is re-checked once by a new build and then continues',async()=>{
@@ -888,7 +895,7 @@ test('a handover left for a person as "not found" is re-checked once by a new bu
  assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.enabled,false);
  verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.17.11');
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.17.12');
  await h.fireAlarm('figma-rollover-verify');
  assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule continues');
  assert.equal(h.initialCalls.length,1,'never posted twice');

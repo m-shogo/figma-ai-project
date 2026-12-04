@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.11';
+const WORKER_BUILD='0.17.12';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -448,7 +448,10 @@ async function run(manual=false) {
   if(decision!=='READY') throw Error(decision);
   if(manual)F().halted=false;
   const imageJob=c.imageQueuePath&&!manual?await nextImageJob(c,s):null;
-  if(c.imageQueuePath&&!manual&&!imageJob)return {event:'IMAGE_QUEUE_WAIT'};
+  if(c.imageQueuePath&&!manual&&!imageJob){
+    const {imageQueueCheck}=await S.get('imageQueueCheck');
+    return {event:imageQueueCheck?.status==='UNAVAILABLE'?'IMAGE_QUEUE_UNAVAILABLE':'IMAGE_QUEUE_WAIT'};
+  }
   let t;
   if(manual)t=await tabFor(c);
   else{
