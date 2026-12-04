@@ -241,7 +241,11 @@
     const step = function (direction) {
       if (!swiper || swiper.destroyed) return;
       const count = cards.length;
-      swiper.slideToLoop((swiper.realIndex + direction + count) % count);
+      const current = swiper.realIndex;
+      if (direction > 0 && current === count - 1) swiper.slideToLoop(0);
+      else if (direction < 0 && current === 0) swiper.slideToLoop(count - 1);
+      else if (direction > 0) swiper.slideNext();
+      else swiper.slidePrev();
     };
     prev.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
