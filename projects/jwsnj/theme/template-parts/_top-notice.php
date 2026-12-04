@@ -40,14 +40,18 @@ if (isset($args['notice_rows']) && is_array($args['notice_rows'])) {
 if (!$notices) {
   return;
 }
+$jwsnj_notice_slider = count($notices) >= 2;
 ?>
 <section id="top_notice-01" class="top_notice-01" aria-labelledby="top-notice-heading">
   <div class="global_inner jwsnj_topNotice_inner">
     <div class="jwsnj_topNotice_box">
       <h2 id="top-notice-heading" class="jwsnj_topNotice_title"><span class="jwsnj_topNotice_bell" aria-hidden="true"></span><span class="jwsnj_topNotice_label">重要なお知らせ</span></h2>
-      <ul class="jwsnj_topNotice_list">
+      <?php if ($jwsnj_notice_slider) : ?>
+        <div class="jwsnj_topNotice_viewport" data-notice-viewport>
+      <?php endif; ?>
+      <ul class="jwsnj_topNotice_list"<?php echo $jwsnj_notice_slider ? ' id="jwsnj_topNotice_list" data-notice-list' : ''; ?>>
         <?php foreach ($notices as $notice) : ?>
-          <li>
+          <li<?php echo $jwsnj_notice_slider ? ' class="jwsnj_topNotice_item" data-notice-item' : ''; ?>>
             <?php if ($notice['date']) : ?>
               <time datetime="<?php echo esc_attr($notice['date']->format('Y-m-d')); ?>"><?php echo esc_html($notice['date']->format('Y.m.d')); ?></time>
             <?php endif; ?>
@@ -55,6 +59,13 @@ if (!$notices) {
           </li>
         <?php endforeach; ?>
       </ul>
+      <?php if ($jwsnj_notice_slider) : ?>
+        </div>
+        <div class="jwsnj_topNotice_controls" data-notice-controls hidden>
+          <button type="button" class="jwsnj_topNotice_prev" data-notice-prev aria-controls="jwsnj_topNotice_list" aria-label="前のお知らせ"></button>
+          <button type="button" class="jwsnj_topNotice_next" data-notice-next aria-controls="jwsnj_topNotice_list" aria-label="次のお知らせ"></button>
+        </div>
+      <?php endif; ?>
     </div>
   </div>
 </section>

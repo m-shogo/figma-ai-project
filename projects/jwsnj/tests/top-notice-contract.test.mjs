@@ -20,17 +20,32 @@ test('TOP notice preserves existing ACF display and skips empty/hidden rows',()=
   assert.match(html,/Invalid date/);
   assert.match(html,/No date/);
   assert.doesNotMatch(html,/Secret|2026-03/);
+  assert.equal((html.match(/data-notice-item/g)||[]).length,3);
+  assert.match(html,/data-notice-prev/);
+  assert.match(html,/data-notice-next/);
+  assert.match(html,/aria-label="前のお知らせ"/);
+  assert.match(html,/aria-label="次のお知らせ"/);
+  const one=render(true,[row]);
+  assert.match(one,/Visible/);
+  assert.doesNotMatch(one,/data-notice-viewport|data-notice-prev/);
+  const hidden=render(true,[row,{...row,none:['_hide'],textarea:'Secret'}]);
+  assert.doesNotMatch(hidden,/data-notice-prev|Secret/);
 });
 test('TOP notice preserves actual links and plain text without invented URLs',()=>{
   const html=render(true,[{textarea:'Plain'},{textarea:'<a href="/real/">Real link</a>'}]);
   assert.equal((html.match(/<a /g)||[]).length,1);
   assert.match(html,/href="\/real\/"/);
+  assert.match(html,/data-notice-prev/);
+  assert.doesNotMatch(html,/swiper-slide/);
   assert.match(html,/aria-hidden="true"/);
   assert.match(read('front-page.php'),/_top-notice/);
   assert.match(read('css/style.css'),/top_notice\.css/);
   const css=read('css/project/top_notice.css');
   assert.match(css,/min-height: calc\(60/);
   assert.match(css,/focus-visible/);
+  assert.match(css,/data-notice|jwsnj_topNotice_viewport/);
+  assert.match(read('js/home.js'),/data-notice-viewport/);
+  assert.match(read('js/home.js'),/rewind:\s*true/);
   assert.doesNotMatch(css,/white-space:\s*nowrap|(?<!min-)height:\s*calc/);
   for(const file of ['front-page.php','template-parts/_top-notice.php']){
     execFileSync('php',['-l',new URL('../theme/'+file,import.meta.url).pathname]);
