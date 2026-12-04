@@ -155,7 +155,7 @@ test('desktop footer aligns site identity and one adaptive three-column sitemap 
   assert.match(pc, /column-gap:\s*clamp\(calc\(24 \* var\(--to-rem-func\)\), 5\.8vw, calc\(80 \* var\(--to-rem-func\)\)\)/);
   assert.match(pc, /> \.gfl_item-02\s*\{\s*break-inside:\s*avoid;\s*margin-block-end:\s*calc\(16 \* var\(--to-rem-func\)\)/);
   assert.doesNotMatch(pc, /min-width:\s*calc\(240 \* var\(--to-rem-func\)\)/);
-  assert.match(css, /\.gf_information\s*\{[^{}]*@media \(calc\(1080[^{}]+\{\s*flex:\s*0 1 calc\(308 \* var\(--to-rem-func\)\)/);
+  assert.match(css, /\.gf_information\s*\{[^{}]*@media \(calc\(1080[^{}]+\{\s*flex:\s*0 1 auto;/);
   assert.match(css, /\.gf_links-wrap\s*\{\s*display:\s*none;[^{}]*@media \(calc\(1080[^{}]+\{\s*display:\s*block;\s*flex:\s*0 1 calc\(541 \* var\(--to-rem-func\)\)/);
   assert.match(css, /\.gf_details\s*\{\s*display:\s*grid/);
   assert.doesNotMatch(css, /white-space:\s*nowrap/);
