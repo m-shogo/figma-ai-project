@@ -103,7 +103,9 @@ export function report(data={}){
  const ob=data.lastObserved;
  L.push(`チャットの様子: ${ob?`${observedLabel(ob)[0]}（${time(ob.at)}に確認）`:'未確認'}`);
  if(data.imageQueueCheck){const q=data.imageQueueCheck;L.push(`画像制作キュー: ${q.status==='READY'?`${q.id} ${q.version}`:q.status==='WAITING'?'承認済みの未送信候補なし':'取得できませんでした'}（${time(q.at)}）`);}
- if(data.imageDelivery){const d=data.imageDelivery;L.push(`画像制作の進み具合: ${d.id} ${d.version} / ${{POSTED:'投稿済み・生成待ち',SAVE_SENDING:'保存依頼を送信中',SAVE_REQUESTED:'保存だけを依頼済み',RETRY_SENDING:'再依頼を送信中',RETRY_REQUESTED:'生成を一度だけ再依頼済み',LINKED:'Driveリンクあり（実ファイル未照合）',SAVE_UNCONFIRMED:'保存依頼後もDriveリンクなし',NO_IMAGE:'再依頼後も画像なし',REPLY_ERROR:'返答がエラーで終了',STALLED:'45分たっても終わらず打ち切り'}[d.phase]??d.phase}（${time(d.closedAt??d.lastCheckAt??d.postedAt)}）`);}
+ const delivery=data.imageDelivery;
+ const originalVerified=!!delivery?.key&&data.imageQueueCheck?.verifiedOriginal?.key===delivery.key;
+ if(delivery){const d=delivery;L.push(`画像制作の進み具合: ${d.id} ${d.version} / ${{POSTED:'投稿済み・生成待ち',SAVE_SENDING:'保存依頼を送信中',SAVE_REQUESTED:'保存だけを依頼済み',RETRY_SENDING:'再依頼を送信中',RETRY_REQUESTED:'生成を一度だけ再依頼済み',LINKED:originalVerified?'Drive原本の照合済み（作業表）':'Driveリンクあり（実ファイル未照合）',SAVE_UNCONFIRMED:'保存依頼後もDriveリンクなし',NO_IMAGE:'再依頼後も画像なし',REPLY_ERROR:'返答がエラーで終了',STALLED:'45分たっても終わらず打ち切り'}[d.phase]??d.phase}（${time(d.closedAt??d.lastCheckAt??d.postedAt)}）`);}
  if(ob?.imageDelivery){const {image,driveLink}=ob.imageDelivery;L.push(`画像保存の観測: 画像${image?'あり':'未検出'} / Driveリンク${driveLink?'あり（実ファイル未照合）':'未検出'}`);}
  if(data.lastRollover?.keepOldTab)L.push('前チャット: 画像がありDriveリンク未検出のためタブを保持しました。');
  const cd=data.lastClearedDraft;

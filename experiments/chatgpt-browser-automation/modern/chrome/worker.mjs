@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.19.1';
+const WORKER_BUILD='0.19.2';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -500,9 +500,24 @@ async function followImageDelivery(c,s,generation){
   await chrome.alarms.create(A(ALARM),{when:Date.now()+SOON});
   return {event:'RESULT_UNKNOWN_AUTO',cause:outcome.cause??null};
 }
+function queueVerifiedOriginal(rows,delivery,source) {
+  if(!delivery||!rows||delivery.key!==`${source}:${delivery.id}/${delivery.version}`)return null;
+  const progress=rows.find(row=>row?.id===delivery.id)?.progress;
+  if(!progress)return null;
+  const candidates=[{version:progress.candidate?.version,storage:progress.storage},
+    progress[`candidate${delivery.version.toUpperCase()}`],
+    ...(Array.isArray(progress.additionalCandidates)?progress.additionalCandidates:[])];
+  const original=candidates.find(candidate=>candidate?.version===delivery.version&&
+    candidate.storage?.provider==='google-drive'&&candidate.storage.status==='verified'&&
+    candidate.storage.candidateKey===delivery.file&&
+    /^[a-f0-9]{64}$/i.test(candidate.storage.sha256??''));
+  return original?{key:delivery.key}:null;
+}
 async function nextImageJob(c,s) {
   const rows=await fetchImageQueue(c.github,c.imageQueuePath);
-  const {imageQueueReceipts={}}=await S.get('imageQueueReceipts');
+  const {imageQueueReceipts={},imageDelivery}=await S.get(['imageQueueReceipts','imageDelivery']);
+  const source=`${c.github.repo}/${c.github.branch}/${c.imageQueuePath}`;
+  const verifiedOriginal=queueVerifiedOriginal(rows,imageDelivery,source);
   for(const row of rows??[]){
     const approved=row?.progress?.approvedRun;
     if(!['ready','revise'].includes(row?.queueStatus)||row.activation!=='human-approved-single-candidate'||
@@ -512,13 +527,13 @@ async function nextImageJob(c,s) {
        row.progress.storage?.status==='verified'||row.progress.candidate?.version===approved.version||
        typeof row.generate!=='string'||!row.generate.trim()||row.generate.length>IMAGE_BRIEF_MAX||
        approved.referenceImage!==undefined&&!validReference(approved.referenceImage))continue;
-    const key=`${c.github.repo}/${c.github.branch}/${c.imageQueuePath}:${row.id}/${approved.version}`;
+    const key=`${source}:${row.id}/${approved.version}`;
     if(Object.hasOwn(imageQueueReceipts,key))continue;
-    await S.set({imageQueueCheck:{at:Date.now(),status:'READY',id:row.id,version:approved.version}});
+    await S.set({imageQueueCheck:{at:Date.now(),status:'READY',id:row.id,version:approved.version,verifiedOriginal}});
     return {key,id:row.id,version:approved.version,file:approved.driveFileName,brief:row.generate.trim(),reference:approved.referenceImage?{path:approved.referenceImage.path,sha256:approved.referenceImage.sha256}:null};
   }
   const status=rows?'WAITING':'UNAVAILABLE';
-  await S.set({imageQueueCheck:{at:Date.now(),status}});
+  await S.set({imageQueueCheck:{at:Date.now(),status,verifiedOriginal}});
   const next={...s,nextDue:Date.now()+c.intervalMinutes*60000};
   await save(next);
   await schedule(c,next);
