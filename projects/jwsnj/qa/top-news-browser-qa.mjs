@@ -817,18 +817,22 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.equal(combined.display,'flex');
           assert.equal(combined.swiper,true);
           assert.equal(await dots.count(),5);
+          const courseSettled = index => page.waitForFunction(index => {
+            const swiper = document.querySelector('[data-course-viewport]')?.swiper;
+            return document.querySelector(`[data-course-dot="${index}"]`)?.getAttribute('aria-current') === 'true' && swiper && !swiper.animating;
+          }, index);
           await course.locator('[data-course-next]').click();
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="1"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(1);
           await dots.nth(4).focus();
           await page.keyboard.press('Enter');
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="4"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(4);
           assert.equal(await course.locator('[data-course-next]').getAttribute('aria-disabled'),null);
           await course.locator('[data-course-next]').click();
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="0"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(0);
           await course.locator('[data-course-prev]').click();
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="4"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(4);
           await course.locator('[data-course-prev]').click();
-          await page.waitForFunction(() => document.querySelector('[data-course-dot="3"]')?.getAttribute('aria-current') === 'true');
+          await courseSettled(3);
           if (width===375) {
             await page.setViewportSize({width:1380,height:900});
             await page.waitForFunction(() => document.querySelector('[data-course-controls]')?.hidden &&

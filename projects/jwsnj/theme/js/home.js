@@ -238,8 +238,13 @@
         update(swiper);
       } catch (error) { reset(); }
     };
-    prev.addEventListener('click', () => { if (swiper) swiper.slidePrev(); });
-    next.addEventListener('click', () => { if (swiper) swiper.slideNext(); });
+    const step = function (direction) {
+      if (!swiper || swiper.destroyed) return;
+      const count = cards.length;
+      swiper.slideToLoop((swiper.realIndex + direction + count) % count);
+    };
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
     dots.forEach((dot, i) => dot.addEventListener('click', () => { if (swiper) swiper.slideToLoop(i); }));
     list.addEventListener('focusin', event => {
       const index = cards.indexOf(event.target.closest('[data-course-card]'));
