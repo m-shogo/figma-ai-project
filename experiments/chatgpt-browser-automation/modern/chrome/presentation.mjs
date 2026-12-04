@@ -182,7 +182,8 @@ export function todo(data={}){
  if(v.slack)add('required',v.slack.title,v.slack.help,'slack-test');
  if(data.rollover?.phase==='RECONCILE')add('required','引継ぎの投稿を確認してください','「引継ぎ」タブで、投稿があればそのチャットのURLで確認し、無ければ未投稿を確認して中止してください。再送はしません。','tab:rollover');
  else if(s.pending&&!data.rollover&&s.reason!=='RESULT_UNKNOWN_AUTO')add('required','送信結果を確認してください','対象チャットで今回の投稿の有無を確かめ、下の「未確定の送信を確認する」で投稿済みか未投稿かを選んでください。再送はしません。','recovery');
- const dup=code==='MULTIPLE_TARGET_TABS'||rec.streak?.cause==='MULTIPLE_TARGET_TABS';
+ const streak=rec.streak?.last && rec.streak.last < (data.lastSent?.confirmedAt??0) ? null : rec.streak;
+ const dup=code==='MULTIPLE_TARGET_TABS'||streak?.cause==='MULTIPLE_TARGET_TABS';
  if(dup){const d=data.lastDuplicateTabs;add('required','同じチャットのタブが複数あります',`${d?`${d.count}枚（${d.windows}ウィンドウ）。位置: ${d.locations.map(l=>`ウィンドウ${l.windowId} の${l.index+1}番目${l.active?'（前面）':''}`).join(' / ')}。`:''}ボタンで1枚に片付けられます。`,'close-dups');}
  const x=data.extra??{};
  if(x.perms&&x.perms.chatgpt===false)add('required','chatgpt.com の権限がありません','「保存して定期送信を開始」を押し、表示される確認で「許可」を選んでください。権限が無いとチャットを読めず、送れません。');
@@ -207,6 +208,6 @@ export function todo(data={}){
  // then carries no commit. One setting fixes it.
  {const g=!c.github&&detectGithub(`${c.alwaysText??''}\n${c.prompt??''}`);if(g)add('advice','GitHubの監視が未設定です',`本文に ${g.repo} / ${g.branch} があります。ボタン1回で監視を入れられます（定期送信は止まりません）。引継ぎ文に最新commitが入り、成果が出ないときにも気づけます。api.github.com の許可を求められたら「許可」を選んでください。`,'watch-github');}
  // A long streak of the same skip is not "nothing to do" (0.20.0).
- if(s.enabled&&rec.streak&&rec.streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
+ if(s.enabled&&streak&&streak.count>=5&&!dup)add('advice',`同じ原因の見送りが${rec.streak.count}回続いています`,`${messages[rec.streak.cause]?.[0]??rec.streak.cause}。最後に投稿できたのは ${time(data.lastSent?.confirmedAt)} です。対象チャットにエラー表示が残っていれば消してください。`);
  return items;
 }

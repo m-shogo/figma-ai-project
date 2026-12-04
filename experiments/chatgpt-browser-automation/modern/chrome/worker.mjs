@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.9';
+const WORKER_BUILD='0.17.10';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -634,6 +634,7 @@ async function completeRollover(txn,newUrl,turnKey,how){
   await chrome.alarms.clear(A(ROLLOVER_ALARM));
   const next={...s,pending:null,sent:s.sent+1,lastOutputAt:now,reason:'ROLLOVER_COMPLETE',enabled:txn.continueAfter&&!F().halted,nextDue:now+c.intervalMinutes*60000};
   await save(next);
+  await succeeded();
   if(next.enabled)await schedule(config,next);
   // A fresh chat per post is routine, not news: no notice each time.
   if(txn.trigger!=='FRESH_CHAT')await notify('rollover',rolloverNotice(config,txn,newUrl,closed));
