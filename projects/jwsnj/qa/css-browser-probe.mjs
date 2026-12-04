@@ -131,9 +131,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      if(width===375||width===1380){
        await mv.locator('.jwsnj_topMv_item:nth-child(6)').screenshot({path:out+'/mv-bus-crop-'+name+'-'+width+'.png'});
      }
-     await mvPage.emulateMedia({reducedMotion:'no-preference'});
-     await mvPage.waitForFunction(()=>document.querySelector('.jwsnj_topMv').classList.contains('is-swiper-ready'));
-     const active=await geometry();
+    await mvPage.emulateMedia({reducedMotion:'no-preference'});
+    await mvPage.waitForFunction(()=>document.querySelector('.jwsnj_topMv').classList.contains('is-swiper-ready'));
+    await visit.scrollIntoViewIfNeeded();
+    const active=await geometry();
      assert.ok(near(active.badge.bottom-active.photo.bottom,rest.badge.bottom-rest.photo.bottom)&&near(active.badge.width,rest.badge.width)&&active.toggle===null&&active.after.y>=active.badge.bottom-1&&active.hit&&active.fits,JSON.stringify(active));
      console.log(JSON.stringify({mvCtaControl:'PASS',engine:name,width,rest,active}));
      report.push({name,width,mvCtaControl:{rest,active}});
