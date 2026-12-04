@@ -78,7 +78,7 @@ test('Footer accordion transitions respect reduced-motion preference', () => {
 
 
 test('common anchor navigation tolerates missing CMS anchors and reduced motion', () => {
-  const section = source.slice(source.indexOf('function scrollToAnker(hash) {'), source.indexOf('  // SP用メニュー＆PCメガメニュー設定'));
+  const section = source.slice(source.indexOf('function scrollToAnker(hash, moveFocus = false) {'), source.indexOf('  // SP用メニュー＆PCメガメニュー設定'));
   assert.match(section, /if \(!target\.length\) return;/);
   assert.match(section, /window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
   assert.match(section, /scroller\.scrollTop\(position\)/);

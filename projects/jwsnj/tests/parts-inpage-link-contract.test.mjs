@@ -49,7 +49,7 @@ test('page links omit incomplete repeater rows without inventing an anchor', () 
 
 test('literal and encoded anchors scroll safely; missing or malformed fragments do not move', () => {
   const js = readFileSync(new URL('../theme/js/common.js', import.meta.url), 'utf8');
-  const source = js.slice(js.indexOf('function scrollToAnker(hash) {'), js.indexOf('  // SP用メニュー＆PCメガメニュー設定'));
+  const source = js.slice(js.indexOf('function scrollToAnker(hash, moveFocus = false) {'), js.indexOf('  // SP用メニュー＆PCメガメニュー設定'));
   const fn = source.slice(0, source.indexOf('\n    });'));
   const calls = [];
   const root = { top: 0 };
@@ -75,6 +75,49 @@ test('literal and encoded anchors scroll safely; missing or malformed fragments 
   assert.deepEqual(calls,[['scroll',0]]);
   const pageScroll = js.slice(js.indexOf('const pageScroll ='), js.indexOf('function scrollToAnker(hash)'));
   assert.doesNotMatch(pageScroll,/scrollTop\(1\)/);
+  assert.match(pageScroll, /event\.detail === 0 && !!this\.closest\('\.module_inPageLink-01'\)/);
+});
+
+test('keyboard page links focus the destination without adding a permanent tabindex', () => {
+  const js = readFileSync(new URL('../theme/js/common.js', import.meta.url), 'utf8');
+  const source = js.slice(js.indexOf('function scrollToAnker(hash, moveFocus = false) {'), js.indexOf('  // SP用メニュー＆PCメガメニュー設定'));
+  const fn = source.slice(0, source.indexOf('\n    });'));
+  const events = [];
+  const heading = {
+    top: 500,
+    tabIndex: -1,
+    attributes: {},
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    addEventListener(type, listener, options) { events.push(['listen', type, options]); this.blurListener = listener; },
+    focus(options) { events.push(['focus', options]); },
+    getClientRects() { return [{ top: 500 }]; },
+  };
+  const document = {
+    documentElement: { top: 0 },
+    getElementById(id) { return id === '授業:内容' ? heading : null; },
+  };
+  const window = { matchMedia: () => ({ matches: false }) };
+  const $ = value => {
+    if (value === '#global_header') return { length: 1, innerHeight: () => 60 };
+    if (value === 'body,html') return { stop: () => ({ scrollTop() {}, animate() { events.push(['animate']); } }) };
+    return { length: value ? 1 : 0, offset: () => ({ top: value.top }) };
+  };
+  const scroll = new Function('document', 'window', '$', fn + '\nreturn scrollToAnker;')(document, window, $);
+  scroll('#' + encodeURIComponent('授業:内容'), true);
+  assert.equal(heading.attributes.tabindex, '-1');
+  assert.deepEqual(events[0], ['listen', 'blur', { once: true }]);
+  assert.deepEqual(events[1], ['focus', { preventScroll: true }]);
+  assert.deepEqual(events[2], ['animate']);
+  heading.blurListener();
+  assert.equal(heading.attributes.tabindex, undefined);
+  events.length = 0;
+  heading.attributes.tabindex = '0';
+  heading.tabIndex = 0;
+  scroll('#' + encodeURIComponent('授業:内容'), false);
+  assert.equal(events.some(event => event[0] === 'focus'), false);
+  assert.equal(heading.attributes.tabindex, '0');
 });
 
 test('page-link icon isolates the FA glyph from inherited text tracking', () => {

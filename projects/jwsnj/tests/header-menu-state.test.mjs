@@ -553,6 +553,16 @@ test('closing SP menu resets every open descendant disclosure and delegates focu
 });
 
 
+test('fixed chrome exposes measured scroll padding and a no-JS CTA fallback', () => {
+  const root = navigationCss.slice(navigationCss.indexOf('html {'), navigationCss.indexOf('/* Phone bottom bar.'));
+  assert.match(root, /scroll-padding-top:\s*var\(--jwsnj-fixed-header-height, var\(--header-height-SP\)\)/);
+  assert.match(root, /scroll-padding-bottom:\s*var\(--jwsnj-fixed-cta-height, calc\(60 \* var\(--to-rem-func\) \+ env\(safe-area-inset-bottom, 0px\)\)\)/);
+  assert.match(root, /scroll-padding-bottom:\s*var\(--jwsnj-fixed-cta-height, 0px\)/);
+  assert.match(source, /new ResizeObserver\(apply\)/);
+  assert.match(source, /querySelector\('\.jwsnj_spCta:not\(\.is-space\)'\)/);
+  assert.match(source, /headerDesktop\.addEventListener\('change', apply\)/);
+});
+
 test('SP fixed CTA keeps unresolved links non-interactive without changing linked hover', () => {
   const fixed = navigationCss.slice(navigationCss.indexOf('/* Phone bottom bar.'));
   const link = fixed.slice(fixed.indexOf('.jwsnj_spCta-link {'), fixed.indexOf('.jwsnj_spCta-icon {'));

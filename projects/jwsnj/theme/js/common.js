@@ -393,6 +393,45 @@ window.addEventListener('resize', setVw);
 //     if (best) setCurrentState(best);
 //   };
 
+  // Keep sequential focus clear of the fixed header and the phone CTA.
+  // Measure the rendered boxes; a fixed 60px pad misses wrapped or zoomed labels.
+  const syncFixedChromeInsets = function () {
+    const root = document.documentElement;
+    const header = document.getElementById('global_header');
+    const bar = document.querySelector('.jwsnj_spCta:not(.is-space)');
+    let settled = false;
+    const measuredHeight = (node) => (
+      node && typeof node.getClientRects === 'function' && node.getClientRects().length
+        ? Math.ceil(node.getBoundingClientRect().height)
+        : 0
+    );
+    const apply = () => {
+      const headerHeight = measuredHeight(header);
+      const ctaHeight = measuredHeight(bar);
+      root.style.setProperty('--jwsnj-fixed-header-height', `${headerHeight}px`);
+      root.style.setProperty('--jwsnj-fixed-cta-height', `${ctaHeight}px`);
+      if (!settled) return;
+      const active = document.activeElement;
+      if (!active || active === document.body || active === root) return;
+      if (document.body.classList.contains('_open-menu') || document.body.classList.contains('_contentFixed')) return;
+      if (typeof active.getClientRects !== 'function' || !active.getClientRects().length) return;
+      const rect = active.getBoundingClientRect();
+      if (rect.top < headerHeight || rect.bottom > window.innerHeight - ctaHeight) {
+        active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    };
+    apply();
+    settled = true;
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(apply);
+      if (header) observer.observe(header);
+      if (bar) observer.observe(bar);
+      return;
+    }
+    window.addEventListener('resize', apply);
+    headerDesktop.addEventListener('change', apply);
+  };
+
   // ==========================================================================
   // スムーススクロール制御（ヘッダー分の高さは「const header = $('#global_header').height() * 2.5;」で調整）
   // ==========================================================================
@@ -410,24 +449,25 @@ window.addEventListener('resize', setVw);
       }
 
       //通常のクリック時
-      $('a[href^="#"]')
-        .not(
-          'ul[class*="tab-head"] a[href^="#"], .lnl_title , .frm_repeat_buttons a',
-        )
-        .on('click', function () {
-          //ページ内リンク先を取得
-          const href = $(this).attr('href');
-          //リンク先が#か空だったらhtmlに
-          const hash = href === '#' || href === '' ? 'html' : href;
-          //スクロール実行
-          scrollToAnker(hash);
-          //リンク無効化
-          return false;
-        });
+      $(document).on('click', 'a[href^="#"]', function (event) {
+        if ($(this).is('ul[class*="tab-head"] a[href^="#"], .lnl_title , .frm_repeat_buttons a')) {
+          return;
+        }
+        //ページ内リンク先を取得
+        const href = $(this).attr('href');
+        //リンク先が#か空だったらhtmlに
+        const hash = href === '#' || href === '' ? 'html' : href;
+        // Keyboard activation of the parts-catalog links should land on the
+        // destination. Pointer clicks and other anchors keep scroll-only.
+        const moveFocus = event.detail === 0 && !!this.closest('.module_inPageLink-01');
+        scrollToAnker(hash, moveFocus);
+        //リンク無効化
+        return false;
+      });
 
       // 関数：スムーススクロール
       // 指定したアンカー(#ID)へアニメーションでスクロール
-      function scrollToAnker(hash) {
+      function scrollToAnker(hash, moveFocus = false) {
         // Resolve literal HTML IDs, not jQuery/CSS selectors.
         // Percent-encoded Japanese or punctuation-bearing IDs remain valid.
         let element = document.documentElement;
@@ -438,6 +478,15 @@ window.addEventListener('resize', setVw);
             return;
           }
         }
+        if (!element) return;
+        // A hidden or detached target has no box; do not scroll or focus it.
+        if (
+          element !== document.documentElement &&
+          typeof element.getClientRects === 'function' &&
+          !element.getClientRects().length
+        ) {
+          return;
+        }
         const target = $(element);
         // A missing/deleted CMS anchor must not throw or move the viewport.
         if (!target.length) return;
@@ -447,6 +496,16 @@ window.addEventListener('resize', setVw);
         const offset = target.offset();
         if (!offset || !Number.isFinite(offset.top)) return;
         const position = Math.max(0, offset.top - header);
+        if (moveFocus && element !== document.documentElement && typeof element.focus === 'function') {
+          const hadTabIndex = typeof element.hasAttribute === 'function' && element.hasAttribute('tabindex');
+          if (!hadTabIndex && !(element.tabIndex >= 0)) {
+            element.setAttribute('tabindex', '-1');
+            element.addEventListener('blur', () => {
+              element.removeAttribute('tabindex');
+            }, { once: true });
+          }
+          element.focus({ preventScroll: true });
+        }
         const scroller = $('body,html').stop();
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           scroller.scrollTop(position);
@@ -952,6 +1011,7 @@ window.addEventListener('resize', setVw);
   newsCategoryDisclosure();
   nativeDetailsMotion();
 //   localNavCurrent();
+  syncFixedChromeInsets();
   pageScroll();
   toggleMenu();
   addCss();
