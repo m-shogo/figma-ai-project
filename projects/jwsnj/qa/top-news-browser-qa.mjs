@@ -793,7 +793,11 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await dots.nth(4).focus();
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => document.querySelector('[data-course-dot="4"]')?.getAttribute('aria-current') === 'true');
-          assert.equal(await course.locator('[data-course-next]').getAttribute('aria-disabled'),'true');
+          assert.equal(await course.locator('[data-course-next]').getAttribute('aria-disabled'),null);
+          await course.locator('[data-course-next]').click();
+          await page.waitForFunction(() => document.querySelector('[data-course-dot="0"]')?.getAttribute('aria-current') === 'true');
+          await course.locator('[data-course-prev]').click();
+          await page.waitForFunction(() => document.querySelector('[data-course-dot="4"]')?.getAttribute('aria-current') === 'true');
           await course.locator('[data-course-prev]').click();
           await page.waitForFunction(() => document.querySelector('[data-course-dot="3"]')?.getAttribute('aria-current') === 'true');
           if (width===375) {
@@ -802,7 +806,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               !document.querySelector('[data-course-viewport]')?.swiper);
             await page.setViewportSize({width,height:900});
             await page.waitForFunction(() => !document.querySelector('[data-course-controls]')?.hidden &&
-              document.querySelector('[data-course-viewport]')?.swiper?.activeIndex===3);
+              document.querySelector('[data-course-viewport]')?.swiper?.realIndex===3);
           }
         }
         console.log(JSON.stringify({topCombinedLayoutAndControls:'PASS',engine:engineName,width,desktop:courseDesktop}));

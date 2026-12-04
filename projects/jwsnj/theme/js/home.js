@@ -200,13 +200,13 @@
     let swiper = null;
     let active = 0;
     const update = function (instance) {
-      active = instance.activeIndex;
+      active = instance.realIndex;
       dots.forEach((dot, i) => {
         if (i === active) dot.setAttribute('aria-current', 'true');
         else dot.removeAttribute('aria-current');
       });
-      prev.setAttribute('aria-disabled', String(instance.isBeginning));
-      next.setAttribute('aria-disabled', String(instance.isEnd));
+      prev.removeAttribute('aria-disabled');
+      next.removeAttribute('aria-disabled');
     };
     const reset = function () {
       const instance = swiper || viewport.swiper;
@@ -229,7 +229,7 @@
           centeredSlides: true,
           spaceBetween: 20 * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16,
           initialSlide: active,
-          loop: false,
+          loop: true,
           speed: reduced.matches ? 0 : 300,
           a11y: { enabled: false },
           on: { init: update, slideChange: update, resize: update }
@@ -238,12 +238,12 @@
         update(swiper);
       } catch (error) { reset(); }
     };
-    prev.addEventListener('click', () => { if (swiper && !swiper.isBeginning) swiper.slidePrev(); });
-    next.addEventListener('click', () => { if (swiper && !swiper.isEnd) swiper.slideNext(); });
-    dots.forEach((dot, i) => dot.addEventListener('click', () => { if (swiper) swiper.slideTo(i); }));
+    prev.addEventListener('click', () => { if (swiper) swiper.slidePrev(); });
+    next.addEventListener('click', () => { if (swiper) swiper.slideNext(); });
+    dots.forEach((dot, i) => dot.addEventListener('click', () => { if (swiper) swiper.slideToLoop(i); }));
     list.addEventListener('focusin', event => {
       const index = cards.indexOf(event.target.closest('[data-course-card]'));
-      if (swiper && index >= 0 && index !== swiper.activeIndex) swiper.slideTo(index, 0);
+      if (swiper && index >= 0 && index !== swiper.realIndex) swiper.slideToLoop(index, 0);
     });
     desktop.addEventListener('change', refresh);
     reduced.addEventListener('change', refresh);
