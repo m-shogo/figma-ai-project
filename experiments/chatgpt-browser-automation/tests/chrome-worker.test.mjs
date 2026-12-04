@@ -119,7 +119,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.17.8');
+ assert.equal(result.workerBuild,'0.17.9');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -773,6 +773,18 @@ test('fresh-chat mode posts each message in a brand-new chat once the current on
  const busy=await harness({state:running(),configPatch:{...projectConfig,freshChat:true},probe:{event:'BUSY',assistantLength:5}});
  busy.tabs[0].url=OLD_URL;await busy.fireAlarm();assert.equal(busy.initialCalls.length,0,'waits while the current chat is still working');
 });
+test('fresh chat preserves an image tab with no Drive link and reports the observation',async()=>{
+ const h=await harness({state:running(),configPatch:{...projectConfig,freshChat:true,figma:false},probe:{event:'IDLE_EMPTY',imageDelivery:{image:true,driveLink:false}}});
+ h.tabs[0].url=OLD_URL;
+ await h.fireAlarm();
+ assert.equal(h.db.config.url,NEW_URL);
+ assert.equal(h.db.lastRollover.keepOldTab,true);
+ assert.equal(h.db.lastRollover.closedOldTabs,0);
+ assert.ok(h.tabs.some(t=>t.url===OLD_URL));
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.9',extra:{}});
+ assert.match(text,/画像あり \/ Driveリンク未検出/);
+ assert.match(text,/タブを保持/);
+});
 test('local-setup.json is applied once on an update: settings change and the stopped 案件 starts',async()=>{
  const net=defaultNet();const base=net.fetch;let served=0;
  const setup={id:'s1',profiles:[{match:{project:OLD_URL.match(/g-p-[0-9a-f]{32}/)[0]},set:{figma:false,freshChat:true,prompt:'新しい固定文',alwaysText:'',url:'https://evil.example/'},start:true},{match:{name:'無い案件'},set:{figma:false}}]};
@@ -830,7 +842,7 @@ test('max thinking effort is passed to every send and shown in the report',async
  await h.fireAlarm();
  assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
  const {report}=await import('../modern/chrome/presentation.mjs');
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.8',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.17.9',extra:{}});
  assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
 });
 test('a handover left for a person as "not found" is re-checked once by a new build and then continues',async()=>{
@@ -841,7 +853,7 @@ test('a handover left for a person as "not found" is re-checked once by a new bu
  assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.enabled,false);
  verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.17.8');
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.17.9');
  await h.fireAlarm('figma-rollover-verify');
  assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule continues');
  assert.equal(h.initialCalls.length,1,'never posted twice');

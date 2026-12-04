@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.17.8';
+const WORKER_BUILD='0.17.9';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -285,7 +285,7 @@ async function observed(probe,stream){
   const now=Date.now();
   let state=probe.replyState??null;
   if(probe.event==='BUSY')state=stream&&now-stream.changedAt>=STALL_SHOWN?'STALLED':'GENERATING';
-  await S.set({lastObserved:{at:now,state,event:probe.event,since:stream?.changedAt??null}});
+  await S.set({lastObserved:{at:now,state,event:probe.event,since:stream?.changedAt??null,imageDelivery:probe.imageDelivery??null}});
 }
 async function probeWithRepair(c,t){
   F().pushThrough=false;
@@ -458,7 +458,7 @@ async function run(manual=false) {
   // Human 2026-12-03 (image work): one reply can fill a whole chat, so each
   // post goes to a brand-new chat in the project once the current one is idle
   // (or already full). The old chat is left as it is.
-  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event))return beginRollover('FRESH_CHAT');
+  if(c.freshChat&&projectPathOf(c.url)&&!manual&&['IDLE_EMPTY','CONVERSATION_FULL'].includes(probe.event))return beginRollover('FRESH_CHAT',probe.imageDelivery?.image===true&&probe.imageDelivery.driveLink!==true);
   if(probe.event==='CONVERSATION_FULL'&&c.rollover?.auto)return beginRollover('CONVERSATION_FULL');
   // Human 2026-12-02: a chat that will not load three slots in a row is left
   // for a new chat in the same project, exactly like a full one.
@@ -548,7 +548,7 @@ async function closeTab(id){if(id!=null)await chrome.tabs.remove(id).catch(()=>{
 // Rollover = one transaction: open the project page in a new tab, post the
 // initial text with a real Figma mention, switch the target only after the
 // post is confirmed. Nothing is resent; an uncertain post is re-read, not retried.
-async function beginRollover(trigger){
+async function beginRollover(trigger,keepOldTab=false){
   const {config:c,state:s,rollover:active,evidence,chatCounter,rolloverHistory}=await read();
   validateConfig(c);
   if(active)throw Error('ROLLOVER_RECONCILE_REQUIRED');
@@ -570,7 +570,7 @@ async function beginRollover(trigger){
   if(text.length>PROMPT_MAX)throw Error('INITIAL_PROMPT_TOO_LONG');
   const attempt=crypto.randomUUID(),now=Date.now();
   // Automatic rollovers keep the schedule; a manual one leaves it off.
-  const txn={attempt,trigger,number,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED','FRESH_CHAT'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
+  const txn={attempt,trigger,number,keepOldTab,fromUrl:c.url,projectPath,text,startedAt:now,phase:'OPEN_NEW_CHAT',continueAfter:['CONVERSATION_FULL','CHAT_UNLOADABLE','STUCK_ERROR','DELIVERY_FAILED','FRESH_CHAT'].includes(trigger)&&s.enabled,tabId:null,newUrl:null,verifyTries:0,cause:null};
   await chrome.alarms.clear(A(ALARM));
   await S.set({rollover:txn,attemptDetails:{at:now,url:'https://chatgpt.com'+projectPath,connector:c.connector,prompt:text,attempt,kind:'ROLLOVER'}});
   await save({...s,enabled:false,pending:attempt,lastAttempt:now,lastOutputAt:now,reason:'ATTEMPTING'});
@@ -622,7 +622,7 @@ async function completeRollover(txn,newUrl,turnKey,how){
   const now=Date.now(),config={...await rawConfig(),url:newUrl};
   const history=[...rolloverHistory,{number:txn.number,from:txn.fromUrl,to:newUrl,startedAt:txn.startedAt,at:now,trigger:txn.trigger,how}].slice(-50);
   let closed=0;
-  if(c.rollover?.closeOldTab!==false){
+  if(c.rollover?.closeOldTab!==false&&!txn.keepOldTab){
     // The old chat hit its limit and is no longer a target; leaving it open is
     // what produced indistinguishable duplicate tabs.
     for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'}))if(sameChat(t.url,txn.fromUrl)&&t.id!==txn.tabId){await closeTab(t.id);closed++;}

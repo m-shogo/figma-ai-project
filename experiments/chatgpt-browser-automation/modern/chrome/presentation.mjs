@@ -94,6 +94,8 @@ export function report(data={}){
   s.pending?`結果未確定の試行: ${(attempt?.at??s.lastAttempt)!=null?time(attempt?.at??s.lastAttempt):'時刻不明'} / ${attempt?.prompt?head(attempt.prompt,30):'詳細未記録（投稿の有無は不明）'}`:'結果未確定の送信: なし');
  const ob=data.lastObserved;
  L.push(`チャットの様子: ${ob?`${observedLabel(ob)[0]}（${time(ob.at)}に確認）`:'未確認'}`);
+ if(ob?.imageDelivery){const {image,driveLink}=ob.imageDelivery;L.push(`画像保存の観測: 画像${image?'あり':'未検出'} / Driveリンク${driveLink?'あり（実ファイル未照合）':'未検出'}`);}
+ if(data.lastRollover?.keepOldTab)L.push('前チャット: 画像がありDriveリンク未検出のためタブを保持しました。');
  const cd=data.lastClearedDraft;
  if(cd)L.push(`直近の下書き消去: ${time(cd.at)} / ${{ERROR:'エラー表示があったため',STALE:'20分変わらなかったため',STALLED:'生成が止まって再読み込みするため'}[cd.why]??'拡張自身の入れかけ'} / ${cd.event}${cd.length?` / ${cd.length}文字を退避（設定画面でコピー可）`:''}`);
  L.push('■ 設定のチェック');

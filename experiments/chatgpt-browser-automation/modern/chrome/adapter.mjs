@@ -39,6 +39,26 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     if (retry || notice) return 'ERROR';
     return document.querySelector('[data-message-author-role="assistant"], [data-conversation-role="assistant"]') ? 'DONE' : 'NONE';
   };
+  // Observe rendered controls and destinations only. A link is not a receipt
+  // from Drive. Scope this to the latest user turn and the reply that follows it.
+  const imageDelivery = () => {
+    if (figma) return {};
+    const userMarkers = [...document.querySelectorAll('[data-conversation-role="user"], [data-message-author-role="user"], .rich-text-user-turn')];
+    const lastUser = userMarkers.at(-1)?.closest('[data-turn-key]');
+    if (!lastUser) return {};
+    const inLatestExchange = el => {
+      const turn = el.closest('[data-turn-key]');
+      return turn && (turn === lastUser ||
+        !!(lastUser.compareDocumentPosition(turn) & Node.DOCUMENT_POSITION_FOLLOWING));
+    };
+    const image = [...document.querySelectorAll('[data-testid="generated-image-preview"], button[aria-label^="Generated image "]')]
+      .some(el => visible(el) && inLatestExchange(el));
+    const assistantMarkers = [...document.querySelectorAll('[data-conversation-role="assistant"], [data-message-author-role="assistant"]')].filter(inLatestExchange);
+    const driveLink = [...document.querySelectorAll('a[href^="https://drive.google.com/file/d/"]')]
+      .some(el => visible(el) && inLatestExchange(el) && assistantMarkers.some(marker =>
+        marker.contains(el) || !!(marker.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    return {imageDelivery:{image,driveLink}};
+  };
   // A fingerprint of a draft (length + hash), so the worker can tell an
   // abandoned draft from one a person is still typing. The text is not kept.
   const fingerprint = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return `${s.length}:${h.toString(36)}`; };
@@ -253,7 +273,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   const allowed = ['Add files and more','Select ChatGPT model','Dictate','Start Voice'];
   if (!region || [...region.querySelectorAll('button')].some(el => !allowed.includes(name(el)))) return fail('ATTACHMENT_OR_UNKNOWN');
   // Observed 2026-12-02: without this the dashboard showed the raw code "IDLE_EMPTY".
-  if (mode === 'probe') return {event:'IDLE_EMPTY', replyState: replyState()};
+  if (mode === 'probe') return {event:'IDLE_EMPTY', replyState: replyState(), ...imageDelivery()};
   if (mode !== 'send' && mode !== 'send-initial') return fail('MODE_INVALID');
   // Human 2026-12-03: every post runs at the highest thinking effort. The model
   // button opens a menu with a slider (observed: role=slider, 0..2, Instant /
