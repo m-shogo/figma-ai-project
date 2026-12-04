@@ -874,6 +874,18 @@ body._open-bg {
   }
 }
 
+/* Keyboard focus stays below the fixed header and above the phone CTA.
+   common.js writes the measured heights; these tokens cover no-JS and
+   browsers without ResizeObserver. Desktop has no bottom bar. */
+html {
+  scroll-padding-top: var(--jwsnj-fixed-header-height, var(--header-height-SP));
+  scroll-padding-bottom: var(--jwsnj-fixed-cta-height, calc(60 * var(--to-rem-func) + env(safe-area-inset-bottom, 0px)));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    scroll-padding-top: var(--jwsnj-fixed-header-height, var(--header-height-PC));
+    scroll-padding-bottom: var(--jwsnj-fixed-cta-height, 0px);
+  }
+}
+
 /* Phone bottom bar. Separate from .gn_cta so the desktop header squares stay top-right. */
 .jwsnj_spCta {
   position: fixed;
