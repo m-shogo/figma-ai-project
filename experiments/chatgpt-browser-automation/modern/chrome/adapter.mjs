@@ -358,14 +358,14 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   };
   const before = userTurns();
   const beforeKeys = new Set(before.map(t => t.key).filter(Boolean));
-  const lastBefore = before[before.length-1]?.body ?? null;
+  const lastBefore = before[before.length-1]?.turn ?? null;
   // A receipt is a NEW turn key, placed after the previous user turn, with our
   // exact payload and a real Figma link, and the composer is empty again.
   // A re-render of an older identical message never satisfies this.
   const receipt = () => {
     if (leftover(composer())) return null;
     return userTurns().find(t => t.key && !beforeKeys.has(t.key) && matchesPayload(t) &&
-      (!lastBefore || !!(lastBefore.compareDocumentPosition(t.body) & Node.DOCUMENT_POSITION_FOLLOWING))) ?? null;
+      (!lastBefore || (t.turn && !!(lastBefore.compareDocumentPosition(t.turn) & Node.DOCUMENT_POSITION_FOLLOWING)))) ?? null;
   };
   let clicked = false;
   let phase = 'PASTE_MESSAGE';
