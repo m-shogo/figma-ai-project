@@ -1,23 +1,238 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma継続送信</title>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma継続送信 — ダッシュボード</title>
+<link rel="icon" href="icons/icon-on-32.png">
 <link rel="stylesheet" href="popup.css">
-<main>
-<header><div><span class="eyebrow">CHROMEだけで実行</span><h1>Figma継続送信</h1></div><span id="schedule" class="pill">定期送信オフ</span></header>
-<section id="outcome" class="card outcome" aria-live="polite" aria-atomic="true"><span class="eyebrow">現在の状態</span><h2 id="headline">状態を確認しています…</h2><p id="guidance"></p></section>
-<section id="recovery" class="card" hidden><h2>未確定の送信を確認する</h2><p class="hint">今回の試行より後の投稿と下書きを、対象チャットで確認してください。以前の同じ本文の投稿とは区別してください。</p><label class="confirmation"><input id="not-posted" type="checkbox"><span>今回の投稿がなく、入力欄が空であることを確認しました</span></label><button id="resolve" type="button" disabled>保留を解除する（送信しない）</button><p class="hint">試行記録を残し、未投稿を確認した試行の待機は解除します。投稿がある場合や不明な場合は解除しないでください。</p></section>
-<section class="card"><h2>送信する内容</h2><div class="prompt"><span class="app">Figma</span><span>慎重に進んで</span><button id="copy-prompt" class="text-button" type="button">本文をコピー</button></div>
-<label for="url">送信先チャット</label><input id="url" type="url" placeholder="https://chatgpt.com/c/…" autocomplete="off"><p class="hint">このURLのチャットだけに送ります。対象タブをChromeで開いておいてください。</p>
-<label for="interval">送信間隔（分）</label><input id="interval" type="number" min="60" max="10080" value="60">
-<label class="confirmation"><input id="owner" type="checkbox"><span>別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました</span></label>
-<p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
-<div class="actions"><button id="once" class="primary" type="button" disabled>この内容を保存して送信</button><button id="probe" type="button">保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div></section>
-<section class="card"><div class="section-heading"><h2>送信履歴と実行予定</h2><button id="refresh" class="text-button" type="button">更新</button></div>
-<dl class="metrics"><div><dt>送信確認済み</dt><dd id="sent">0件</dd></div><div><dt>生成中の見送り</dt><dd id="skipped">0件</dd></div></dl>
-<dl class="facts"><dt>次回の定期送信</dt><dd id="next">予定なし</dd><dt>次に送信できる時刻</dt><dd id="cooldown">なし</dd></dl>
-<div id="last-sent" class="history">拡張からの送信記録はありません。</div>
-<p class="hint">「送信確認済み」は投稿できたことの確認です。Figma取得や案件実装の成功は含みません。</p>
-<div class="actions"><button id="start" type="button" disabled>保存して定期送信を開始</button><button id="stop" class="danger" type="button">定期送信を停止</button></div>
-<p class="hint">開始時の即送信はありません。Chromeが終了している間は動作しません。</p></section>
-<section class="card"><div class="section-heading"><h2>結果を共有</h2><button id="copy-result" type="button">結果をコピー</button></div><p id="copy-feedback" role="status"></p><textarea id="report" readonly aria-label="コピー用の結果" rows="6"></textarea><details><summary>技術情報（診断用）</summary><pre id="technical"></pre></details></section>
-<footer>結果不明では自動再送しません。下書きや認証要求がある場合は停止します。設定と実行結果はこの端末内に保存し、回答本文・Cookieは収集しません。</footer>
-</main><script type="module" src="popup.mjs"></script></html>
+<body>
+<!-- Line icons drawn for this extension (24px grid, stroke = currentColor). -->
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h13v16H6.5A1.5 1.5 0 0 1 5 18.5z"/><path d="M5 18.5A1.5 1.5 0 0 1 6.5 17H18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 5v14l9-7z"/><path d="M18 5v14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M3 12h5.8M15.2 12H21"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20.5h20z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/></symbol>
+  <symbol id="i-tabs" viewBox="0 0 24 24"><path d="M3 8h18v12H3z"/><path d="M3 8 5.5 4h6L13 8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><img src="icons/icon-on-32.png" alt="" width="28" height="28"><div><strong>Figma継続送信</strong><span>Chromeだけで実行</span></div></div>
+
+    <div class="project">
+      <label for="profile"><svg class="ico"><use href="#i-folder"/></svg>案件</label>
+      <select id="profile" aria-label="案件を選ぶ" hidden></select>
+      <select id="profile-sort" aria-label="案件の並べ方"><option value="active">動いている順</option><option value="newest">作成が新しい順</option><option value="oldest">作成が古い順</option><option value="custom">カスタム（↑↓で並べ替え）</option></select>
+      <ul id="profile-list" class="profile-list" aria-label="案件の一覧（押すと切り替え）"></ul>
+      <div class="project-add"><input id="new-profile" type="text" maxlength="40" placeholder="新しい案件名" aria-label="新しい案件名" autocomplete="off"><button id="add-profile" class="icon-button" type="button" title="案件を追加" aria-label="案件を追加"><svg class="ico"><use href="#i-plus"/></svg></button></div>
+      <button id="remove-profile" class="text-button danger-text" type="button"><svg class="ico"><use href="#i-trash"/></svg>この案件を削除</button>
+    </div>
+
+    <nav class="nav" role="tablist" aria-label="画面の切り替え" aria-orientation="vertical">
+      <button role="tab" id="tab-status" aria-controls="panel-status" aria-selected="true" type="button"><svg class="ico"><use href="#i-home"/></svg>概要</button>
+      <button role="tab" id="tab-send" aria-controls="panel-send" aria-selected="false" type="button"><svg class="ico"><use href="#i-send"/></svg>送信</button>
+      <button role="tab" id="tab-rollover" aria-controls="panel-rollover" aria-selected="false" type="button"><svg class="ico"><use href="#i-swap"/></svg>引継ぎ</button>
+      <button role="tab" id="tab-notify" aria-controls="panel-notify" aria-selected="false" type="button"><svg class="ico"><use href="#i-bell"/></svg>通知・GitHub</button>
+      <button role="tab" id="tab-help" aria-controls="panel-help" aria-selected="false" type="button"><svg class="ico"><use href="#i-book"/></svg>使い方</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <label for="theme"><svg class="ico"><use href="#i-moon"/></svg>表示</label>
+      <select id="theme" aria-label="表示テーマ"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
+      <p class="hint" id="build"></p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h1 id="page-title">概要</h1><span id="schedule" class="chip" data-state="off"><svg class="ico"><use id="schedule-icon" href="#i-pause"/></svg><span id="schedule-text">定期送信オフ</span></span></div>
+      <div class="topbar-actions">
+        <button id="refresh" class="icon-button" type="button" title="最新の状態に更新" aria-label="最新の状態に更新"><svg class="ico"><use href="#i-refresh"/></svg></button>
+        <button id="stop" class="danger" type="button"><svg class="ico"><use href="#i-stop"/></svg>停止</button>
+        <button id="start" class="primary" type="button" disabled><svg class="ico"><use href="#i-play"/></svg>保存して定期送信を開始</button>
+      </div>
+      <p id="start-hint" class="start-hint" role="status" hidden></p>
+      <p id="autosave" class="autosave" role="status"></p>
+    </header>
+
+    <section id="outcome" class="hero" data-tone="neutral" aria-live="polite" aria-atomic="true">
+      <div class="hero-icon"><svg class="ico"><use id="hero-icon" href="#i-info"/></svg></div>
+      <div><span class="eyebrow">現在の状態</span><h2 id="headline">状態を確認しています…</h2><p id="guidance"></p></div>
+    </section>
+
+    <section id="todo-card" class="card todo" hidden aria-live="polite">
+      <h2><svg class="ico"><use href="#i-alert"/></svg>いま必要なこと</h2><ol id="todo-list"></ol>
+    </section>
+
+    <div id="panel-status" role="tabpanel" aria-labelledby="tab-status" class="panel">
+      <div class="kpis">
+        <div class="kpi"><span class="kpi-icon ok"><svg class="ico"><use href="#i-check"/></svg></span><div><span class="kpi-label">送信確認済み</span><strong id="sent">0件</strong></div></div>
+        <div class="kpi"><span class="kpi-icon muted"><svg class="ico"><use href="#i-skip"/></svg></span><div><span class="kpi-label">見送り</span><strong id="skipped">0件</strong></div></div>
+        <div class="kpi"><span class="kpi-icon accent"><svg class="ico"><use href="#i-clock"/></svg></span><div><span class="kpi-label">次回の定期送信</span><strong id="next" class="small">予定なし</strong></div></div>
+        <div class="kpi"><span id="kpi-observed-icon" class="kpi-icon muted"><svg class="ico"><use href="#i-info"/></svg></span><div><span class="kpi-label">チャットの様子</span><strong id="kpi-observed" class="small">未確認</strong></div></div>
+        <div class="kpi"><span class="kpi-icon accent"><svg class="ico"><use href="#i-chat"/></svg></span><div><span class="kpi-label">いまのチャット</span><strong id="kpi-chat">#1</strong></div></div>
+        <div class="kpi"><span class="kpi-icon muted"><svg class="ico"><use href="#i-git"/></svg></span><div><span class="kpi-label">Git（監視ブランチ）</span><strong id="kpi-git" class="small">未設定</strong></div></div>
+        <div class="kpi"><span id="kpi-slack-icon" class="kpi-icon muted"><svg class="ico"><use href="#i-bell"/></svg></span><div><span class="kpi-label">Slack通知</span><strong id="kpi-slack" class="small">オフ</strong></div></div>
+      </div>
+
+      <section id="recovery" class="card" hidden>
+        <h2><svg class="ico"><use href="#i-alert"/></svg>未確定の送信を確認する</h2>
+        <p class="hint">今回の試行より後の投稿と下書きを、対象チャットで確認してください。以前の同じ本文の投稿とは区別してください。</p>
+        <div class="split">
+          <div>
+            <label class="confirmation"><input id="not-posted" type="checkbox"><span>今回の投稿がなく、入力欄が空であることを確認しました</span></label>
+            <div class="actions"><button id="resolve" type="button" disabled>保留を解除する（送信しない）</button></div>
+          </div>
+          <div>
+            <label class="confirmation"><input id="posted" type="checkbox"><span>今回の投稿が対象チャットの最新の投稿として届いていることを確認しました</span></label>
+            <div class="actions"><button id="resolve-posted" type="button" disabled>投稿済みとして再確認する（再送なし）</button></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <h2><svg class="ico"><use href="#i-list"/></svg>最近の出来事</h2>
+          <ol id="timeline" class="timeline"></ol>
+        </section>
+        <section class="card">
+          <h2><svg class="ico"><use href="#i-send"/></svg>最後に確認できた送信</h2>
+          <div id="last-sent" class="history">拡張からの送信記録はありません。</div>
+          <dl class="facts"><dt>次に送信できる時刻</dt><dd id="cooldown">なし</dd></dl>
+          <p class="hint">「送信確認済み」は投稿できたことの確認です。Figma取得や案件実装の成功は含みません。</p>
+          <div class="actions"><button id="close-dups" type="button"><svg class="ico"><use href="#i-tabs"/></svg>重複タブを片付ける</button></div>
+          <p id="dup-help" class="hint">同じ送信先のタブが複数あると送れません。いま見ているタブ（無ければ左端）を残し、送信先と同じチャットのタブだけを閉じます。</p>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="section-heading"><h2><svg class="ico"><use href="#i-copy"/></svg>結果を共有</h2><button id="copy-result" type="button"><svg class="ico"><use href="#i-copy"/></svg>結果をコピー</button></div>
+        <p id="copy-feedback" role="status"></p>
+        <textarea id="report" readonly aria-label="コピー用の結果" rows="8"></textarea>
+        <details><summary>技術情報（診断用）</summary><pre id="technical"></pre></details>
+      </section>
+    </div>
+
+    <div id="panel-send" role="tabpanel" aria-labelledby="tab-send" class="panel" hidden>
+      <section class="card">
+        <h2><svg class="ico"><use href="#i-send"/></svg>送信する内容</h2>
+        <label class="confirmation"><input id="max-effort" type="checkbox"><span><strong>思考の強さを毎回最大にする</strong>　送る前にChatGPTのモデル選択で思考の強さ（Thinking effort）を一番上に合わせます。返答は遅くなりますが、会話の上限に当たりにくくなります。</span></label>
+        <label class="confirmation"><input id="use-figma" type="checkbox" checked><span><strong>Figmaを付ける</strong>　送るたびに先頭へFigmaのアプリ指定を付けます。画像生成などFigmaを使わない作業ではオフにしてください。</span></label>
+        <label class="confirmation"><input id="image-queue" type="checkbox"><span><strong>画像制作キューとして使う</strong>　Figmaは付けません。GitHubの作業表で承認済みの候補だけを、毎回新しいチャットへ「Create image」付きで1件ずつ送り、画像が出たらDriveへの保存まで同じチャットで見届けます。指示は作業表の短い仕様から作るので、下の本文は使いません（空にはできないので残してください）。</span></label>
+        <div id="image-queue-row" hidden><label for="image-queue-path">作業表のパス（「通知・GitHub」で監視するリポジトリとブランチの中）</label><input id="image-queue-path" type="text" placeholder="docs/agent-work/dot-asset-pilot-jobs.json" autocomplete="off" spellcheck="false"></div>
+        <div class="prompt"><span id="prompt-tag" class="app-tag">Figma</span><span id="prompt-tag-rest">＋ 下の本文</span><button id="copy-prompt" class="text-button" type="button"><svg class="ico"><use href="#i-copy"/></svg>本文をコピー</button></div>
+        <label for="always-text">毎回つける文（本文に関係なく、送るたびに必ず入れます）</label><textarea id="always-text" rows="10" maxlength="20000" autocomplete="off" placeholder="例: 【JWSNJ：ブラウザ経由の実装継続】…"></textarea>
+        <p class="hint">ChatGPTの投稿からコピーした文をそのまま貼れます。先頭の「[$figma](…)」と行末の「\」は自動で取り除き、Figmaは毎回、拡張が本物を付けます。</p>
+        <label for="prompt">本文（任意・毎回つける文の後に続けます）</label><textarea id="prompt" rows="6" maxlength="20000" autocomplete="off"></textarea><p id="prompt-count" class="hint"></p>
+        <label for="url">送信先チャット</label><input id="url" type="url" placeholder="https://chatgpt.com/g/…/c/…" autocomplete="off">
+        <div class="actions"><button id="use-open-chat" type="button">いま開いているChatGPTのチャットを使う</button></div><p id="use-open-chat-help" class="hint" hidden></p>
+        <p class="hint">このURLのチャットだけに送ります。対象タブをChromeで1枚だけ開いておいてください。</p>
+      </section>
+      <section class="card">
+        <h2><svg class="ico"><use href="#i-clock"/></svg>送り方</h2>
+        <label for="interval">送信間隔（分）</label>
+        <div class="row"><div class="presets" role="group" aria-label="送信間隔のプリセット"><button type="button" class="preset" data-minutes="10">10分</button><button type="button" class="preset" data-minutes="30">30分</button><button type="button" class="preset" data-minutes="60">60分</button></div><input id="interval" type="number" min="10" max="60" value="10" aria-label="送信間隔（分）"></div>
+        <p class="hint">10〜60分。生成中の回は見送り、次の間隔で確かめます。</p>
+        <label class="confirmation"><input id="asap" type="checkbox" checked><span><strong>空いたらすぐ送る</strong>　生成中なら2分ごとに確かめ、終わっていて間隔を過ぎていれば送ります（間隔は「最短」の意味になります）。</span></label>
+        <label class="confirmation"><input id="stop-dead" type="checkbox" checked><span><strong>固まった返答を止める</strong>　返答が20分まったく伸びなければ再読み込みし、40分になっても伸びなければ、チャットの停止ボタンを押してから送ります。</span></label>
+        <label class="confirmation"><input id="owner" type="checkbox"><span><strong>並行実装なし</strong>　別端末や既存タスクで、同じ案件の実装を並行していないことを確認しました。</span></label>
+        <p id="unsaved" class="hint"></p><p id="send-help" class="hint">送信には上の確認が必要です。</p>
+        <div class="actions"><button id="once" class="primary" type="button" disabled><svg class="ico"><use href="#i-send"/></svg>この内容を保存して送信</button><button id="probe" type="button"><svg class="ico"><use href="#i-info"/></svg>保存して状態確認</button><button id="save" class="text-button" type="button">設定だけ保存</button></div>
+      </section>
+    </div>
+
+    <div id="panel-rollover" role="tabpanel" aria-labelledby="tab-rollover" class="panel" hidden>
+      <section class="card">
+        <h2><svg class="ico"><use href="#i-swap"/></svg>新チャットへの引継ぎ</h2>
+        <p class="hint">送信先がプロジェクト内のチャット（/g/…/c/…）のときだけ使えます。同じプロジェクトに新しいチャットを作り、Figma付きで「番号＋初回だけの引継ぎ文＋確認したGit＋前のチャットURL＋通常本文」を投稿します。投稿を確認できてから送信先を切り替えます。</p>
+        <label class="confirmation"><input id="fresh-chat" type="checkbox"><span><strong>毎回新しいチャットで送る</strong>　送るたびに同じプロジェクトに新しいチャットを作り、そこへ文を1回だけ送ります（前のチャットの返答が終わってから）。画像生成など、1回の返答でチャットが満杯になる作業向けです。前のチャットの続きは見えないので、進み具合をGitに保存する手順と組み合わせてください。</span></label>
+        <label class="confirmation"><input id="rollover-auto" type="checkbox" checked><span><strong>自動で引き継ぐ</strong>　会話の長さの上限を検出したら、新チャットへ引き継いで定期送信を続けます。</span></label>
+        <label class="confirmation"><input id="follow-new" type="checkbox" checked><span><strong>新しいチャットへ切り替える</strong>　同じプロジェクトで、いまの送信先より新しく作ったチャットをChromeで開くと、送信先をそのチャットに切り替えます（古いチャットを開いても切り替えません）。</span></label>
+        <label class="confirmation"><input id="rollover-close" type="checkbox" checked><span><strong>前のタブを閉じる</strong>　引継ぎを確認できたら、前のチャットのタブを閉じます。</span></label>
+        <label for="initial-prompt">初回だけ追加する引継ぎ文（空でよい）</label><textarea id="initial-prompt" rows="4" maxlength="20000" autocomplete="off" placeholder="空のままなら定型文（新しいチャットへの引継ぎである旨）を使います。前のチャットのURL・確認したGit・毎回つける文・本文は、ここに書かなくても自動で付きます。"></textarea>
+        <details class="preview"><summary>新しいチャットに送る文の見本（Figma付きで送ります）</summary><pre id="initial-preview"></pre></details>
+        <div class="actions"><button id="rollover" class="primary" type="button" disabled><svg class="ico"><use href="#i-swap"/></svg>保存して新チャットへ引継ぐ</button></div><p id="rollover-help" class="hint"></p>
+      </section>
+      <section id="rollover-active" class="card" hidden>
+        <h2><svg class="ico"><use href="#i-alert"/></svg>引継ぎの確認</h2><p id="rollover-state" class="history"></p>
+        <label for="rollover-url">投稿が届いたチャットのURL（分かる場合）</label><input id="rollover-url" type="url" autocomplete="off" placeholder="https://chatgpt.com/g/…/c/…">
+        <div class="actions"><button id="rollover-verify" type="button">このURLで投稿を確認（再送なし）</button></div>
+        <label class="confirmation"><input id="rollover-none" type="checkbox"><span>移行先に初回投稿がなく、下書きもないことを確認しました</span></label>
+        <div class="actions"><button id="rollover-abandon" class="danger" type="button" disabled>未投稿を確認して移行を中止</button></div>
+      </section>
+      <section class="card"><h2><svg class="ico"><use href="#i-list"/></svg>引継ぎ履歴</h2><ol id="rollover-history" class="timeline"></ol></section>
+    </div>
+
+    <div id="panel-notify" role="tabpanel" aria-labelledby="tab-notify" class="panel" hidden>
+      <div class="grid-2">
+        <section class="card">
+          <h2><svg class="ico"><use href="#i-bell"/></svg>Slack通知</h2>
+          <label for="project-name">案件名（通知の先頭に出ます）</label><input id="project-name" type="text" maxlength="40" autocomplete="off">
+          <label class="confirmation"><input id="slack-enabled" type="checkbox"><span><strong>Slackへ通知する</strong>　止まったとき・成果ゼロのとき・引継ぎのとき。</span></label>
+          <label for="slack-user">SlackのユーザーID（Uで始まる）</label><input id="slack-user" type="text" autocomplete="off" spellcheck="false" placeholder="U0123ABCD">
+          <label for="slack-token">Slack Bot Token</label><input id="slack-token" type="password" autocomplete="off" spellcheck="false" placeholder="xoxb-…"><p id="slack-token-state" class="hint"></p>
+          <label for="summary-time">朝のまとめの時刻（任意）</label><input id="summary-time" type="time">
+          <div class="actions"><button id="slack-test" type="button"><svg class="ico"><use href="#i-bell"/></svg>Slackテスト</button><button id="slack-summary" type="button">まとめを今すぐ送る</button></div><p id="slack-feedback" class="hint" role="status"></p>
+          <p class="hint">Tokenは保存後に表示しません。診断・コピー結果にも含めません。テストはSlackへ1件送るだけで、ChatGPTには何も送りません。</p>
+        </section>
+        <section class="card">
+          <h2><svg class="ico"><use href="#i-git"/></svg>GitHubの成果確認</h2>
+          <label for="gh-repo">監視するGitHubリポジトリ（owner/name・任意）</label><input id="gh-repo" type="text" autocomplete="off" spellcheck="false" placeholder="owner/name">
+          <label for="gh-branch">監視するブランチ</label><input id="gh-branch" type="text" autocomplete="off" spellcheck="false" placeholder="main など">
+          <label for="gh-pr">このPRがmergeされたら終了（PR番号・任意）</label><input id="gh-pr" type="number" min="1">
+          <p class="hint">送るたびに、このブランチの最新commitと、このブランチへのPRの更新を読みます。3回送っても動きが無ければMacの通知（Slackを設定していればSlackにも）で1回知らせ、6回で送る間隔を30分、12回で60分に延ばします（止めません）。本文にGitHubのURLがあれば「いま必要なこと」のボタン1回で入ります。Gitの変化は他者の変更も含み、案件の完成の証明ではありません。</p>
+        </section>
+      </div>
+    </div>
+
+    <div id="panel-help" role="tabpanel" aria-labelledby="tab-help" class="panel" hidden>
+      <section class="card">
+        <h2><svg class="ico"><use href="#i-book"/></svg>使い方</h2>
+        <ol class="steps">
+          <li>送信先にしたいChatGPTのチャットをChromeで開きます。</li>
+          <li>「送信」で「毎回つける文」を貼り、「いま開いているChatGPTのチャットを使う」を押し、「並行実装なし」にチェックします。間隔10分・空いたらすぐ送る・自動引継ぎは最初からオンです。本文に「GitHub owner/name / ブランチ」があれば、監視するGitHubも自動で入ります。</li>
+          <li>上の「保存して定期送信を開始」を押します。あとは拡張が、送る・待つ・止まった返答の再読み込み・下書きの片付け・新チャットへの引継ぎ・タブの開き直しを自動で行います。</li>
+          <li>拡張を更新（🔄）しても、動いていた定期送信はそのまま続きます。止まったときは、オレンジのアイコンと「いま必要なこと」に加えて、Macの通知でも知らせます（1時間送れない・停止・成果が出ない・引継ぎ）。通知を押すとこの画面が開きます。通知が出ないときは、Macの「システム設定 → 通知 → Google Chrome」で通知を許可してください。</li>
+        </ol>
+        <div class="legend">
+          <span><img src="icons/icon-on-32.png" alt="" width="24" height="24">緑・くり返し矢印＝定期送信中</span>
+          <span><img src="icons/icon-off-32.png" alt="" width="24" height="24">赤・矢印の中に■＝停止中</span>
+          <span><img src="icons/icon-attention-32.png" alt="" width="24" height="24">オレンジ・！＝対応が必要</span>
+        </div>
+      </section>
+      <details class="card" open>
+        <summary><h2 class="inline">困ったらCodexに渡す</h2></summary>
+        <p>「概要」の「結果をコピー」を押し、そのまま貼って「この診断を見て、原因と次にやることを教えて」と頼んでください。Tokenやパスワードは含まれません。</p>
+      </details>
+      <details class="card">
+        <summary><h2 class="inline">フタを閉じたまま動かす</h2></summary>
+        <p>Macはフタを閉じるとスリープし、その間は1回も送れません。caffeinateでは防げません。外部ディスプレイと電源につないでフタを閉じる（クラムシェル）か、次の設定を使います。電源につないだ状態で使ってください。</p>
+        <ol class="steps">
+          <li>ターミナルで次を実行（パスワードを求められます）<div class="code"><code id="cmd-sleep-off">sudo pmset -a disablesleep 1</code><button type="button" class="text-button copy-code" data-target="cmd-sleep-off">コピー</button></div></li>
+          <li>フタを閉じても動くことを、「概要」の次回予定と送信確認済みで確かめます。</li>
+          <li>使い終わったら元に戻します<div class="code"><code id="cmd-sleep-on">sudo pmset -a disablesleep 0</code><button type="button" class="text-button copy-code" data-target="cmd-sleep-on">コピー</button></div></li>
+          <li>バッグに入れる前は必ず戻してください（熱がこもります）。</li>
+        </ol>
+      </details>
+    </div>
+
+    <footer>結果不明では自動再送しません。ログイン切れ・利用上限は止めずに毎回確かめ、直れば自動で再開します。人の下書きは20分そのままなら退避して消します。設定と実行結果はこの端末内に保存し、回答本文・Cookieは収集しません。</footer>
+  </main>
+</div>
+<script type="module" src="popup.mjs"></script>
+</body></html>
