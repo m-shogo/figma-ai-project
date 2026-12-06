@@ -1,26 +1,18 @@
 # Update Radar — Latest Official Source Scan
 
-Generated: `2026-12-05T12:01:58+00:00`
+Generated: `2026-12-06T11:59:20+00:00`
 
 Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, FRONTEND_TOOLING, MCP, WEB_PLATFORM, WORDPRESS_ACF
 
 ## Summary
 
 - Sources checked: 37
-- Changed since previous snapshot: 6
+- Changed since previous snapshot: 2
 - First observations: 0
 - Fetch errors: 1
-- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_MCP, INPUT_CAPABILITY, LAYOUT, PARALLEL_EXECUTION, SCROLL, VARIABLE_MODE_RUNTIME, VISUAL_QA_TOOLING
+- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_MCP, VISUAL_QA_TOOLING
 
 ## Changed sources
-
-### figma-release-notes
-
-- Lane: `FIGMA`
-- Latest title: Figma product news and release notes
-- Impacts: FIGMA_STRUCTURE, FIGMA_TO_CODE, CODE_TO_FIGMA, DESIGN_HANDOFF, VISUAL_FIDELITY
-- RETEST: INPUT_CAPABILITY, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, FIGMA_MCP, AGENT_CONTEXT
-- Source: https://www.figma.com/release-notes/
 
 ### mcp-spec-latest
 
@@ -29,30 +21,6 @@ Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, 
 - Impacts: MCP, CLIENT_SERVER_COMPAT, TOOL_SEMANTICS
 - RETEST: ASSET_FIDELITY, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, VISUAL_QA_TOOLING, CSS_TOOLING, AGENT_CONTEXT
 - Source: https://modelcontextprotocol.io/specification/latest
-
-### openai-codex-changelog
-
-- Lane: `CODEX`
-- Latest title: ChatGPT & Codex changelog | ChatGPT Learn
-- Impacts: AGENT_CAPABILITY, GIT_WORKFLOW, CONTEXT_HANDLING
-- RETEST: LAYOUT, ASSET_FIDELITY, VARIABLE_MODE_RUNTIME, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
-- Source: https://help.openai.com/en/articles/11428266-codex-changelog/
-
-### claude-code-releases
-
-- Lane: `CLAUDE_CODE`
-- Latest title: v2.1.337
-- Impacts: AGENT_CAPABILITY, MCP, PARALLEL_EXECUTION, CONTEXT_HANDLING
-- RETEST: CSS_RESET, SCROLL, COLOR_GRADIENT, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
-- Source: https://api.github.com/repos/anthropics/claude-code/releases?per_page=12
-
-### claude-code-feed
-
-- Lane: `CLAUDE_CODE`
-- Latest title: Claude Code v2.1.337
-- Impacts: AGENT_CAPABILITY, MCP, CONTEXT_HANDLING
-- RETEST: CSS_RESET, SCROLL, COLOR_GRADIENT, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
-- Source: https://raw.githubusercontent.com/anthropics/claude-code/main/feed.xml
 
 ### mdn-browser-compat-data-releases
 
