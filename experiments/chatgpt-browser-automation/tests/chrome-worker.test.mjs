@@ -121,7 +121,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.20.1');
+ assert.equal(result.workerBuild,'0.20.2');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -783,7 +783,7 @@ test('fresh chat preserves an image tab with no Drive link and reports the obser
  assert.equal(h.db.lastRollover.keepOldTab,true);
  assert.equal(h.db.lastRollover.closedOldTabs,0);
  assert.ok(h.tabs.some(t=>t.url===OLD_URL));
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.1',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.2',extra:{}});
  assert.match(text,/画像あり \/ Driveリンク未検出/);
  assert.match(text,/タブを保持/);
 });
@@ -809,7 +809,7 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,0);
  assert.equal(h.db.imageQueueCheck.status,'WAITING');
- assert.match(report({...h.db,uiBuild:'0.20.1'}),/画像制作キューの更新を待っています/);
+ assert.match(report({...h.db,uiBuild:'0.20.2'}),/画像制作キューの更新を待っています/);
  assets=[{id:'stage1-background',queueStatus:'ready',activation:'human-approved-single-candidate',progress:{
   approvedRun:{count:1,version:'v02',driveFileName:'yorunoshirube-stage1-background-v02.png'}
  },generate:'夜道の地面パッチだけ。'}];
@@ -840,7 +840,7 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);
  assert.equal(h.db.imageQueueCheck.status,'UNAVAILABLE');
- assert.match(report({...h.db,uiBuild:'0.20.1'}),/画像制作キューを取得できませんでした/);
+ assert.match(report({...h.db,uiBuild:'0.20.2'}),/画像制作キューを取得できませんでした/);
 });
 test('local-setup.json is applied once on an update: settings change and the stopped 案件 starts',async()=>{
  const net=defaultNet();const base=net.fetch;let served=0;
@@ -899,7 +899,7 @@ test('max thinking effort is passed to every send and shown in the report',async
  await h.fireAlarm();
  assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
  const {report}=await import('../modern/chrome/presentation.mjs');
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.1',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.2',extra:{}});
  assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
 });
 test('a handover left for a person as "not found" is re-checked once by a new build and then continues',async()=>{
@@ -910,7 +910,7 @@ test('a handover left for a person as "not found" is re-checked once by a new bu
  assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.enabled,false);
  verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.20.1');
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.20.2');
  await h.fireAlarm('figma-rollover-verify');
  assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule continues');
  assert.equal(h.initialCalls.length,1,'never posted twice');
@@ -970,7 +970,7 @@ test('image follow-up: waits for the image, saves the original to Downloads, pos
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,2);assert.match(h.initialCalls[1].prompt,/^pickup-exp v02/);
  assert.equal(h.db.config.url,THIRD_URL);
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.1',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.2',extra:{}});
  assert.match(text,/画像制作の進み具合: pickup-exp v02 \/ 投稿済み・生成待ち/);
 });
 test('image follow-up: an interrupted download is retried at the next check, then stalls',async()=>{
@@ -1013,7 +1013,7 @@ test('a re-read that gave up on an automatic post is retried once by a new build
  const st={...initialState(),enabled:false,pending:'p1',reason:'RECONCILE_REQUIRED',lastAttempt:Date.now()-600000};
  const h=await harness({state:st,stored:{attemptDetails:{at:Date.now()-600000,url:config.url,prompt:'保存だけ',attempt:'p1',kind:'IMAGE_SAVE'}},alarmPresent:false});
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.equal(h.db.state.enabled,true);assert.equal(h.db.attemptDetails.recheckedBy,'0.20.1');
+ assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.equal(h.db.state.enabled,true);assert.equal(h.db.attemptDetails.recheckedBy,'0.20.2');
  await h.fireAlarm();
  assert.equal(h.db.state.pending,null);assert.equal(h.db.state.reason,'CONFIRMED_BY_EXTENSION');assert.equal(h.calls,0,'never resent');
  assert.equal(h.verifyPostedArgs[0].prompt,'保存だけ');

@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.20.1';
+const WORKER_BUILD='0.20.2';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -188,8 +188,14 @@ async function tabFor(c) {
   if(matches.length!==1) throw Error(matches.length?'MULTIPLE_TARGET_TABS':'TARGET_TAB_MISSING');
   return matches[0];
 }
+// Read-only page checks give up after READ_ONLY_TIMEOUT so a page that never
+// answers cannot hold the single-writer queue (sends keep no such limit).
+const READ_ONLY_MODES=['probe','draft-state','initial-draft-state','read-image','verify-posted','verify-initial'];
+const READ_ONLY_TIMEOUT=3*60000;
 async function invoke(c,tab,mode,attempt) {
-  const r=await chrome.scripting.executeScript({target:{tabId:tab.id},func:operate,args:[{...c,mode,attempt,ns:ns(),pushThrough:!!F().pushThrough}]});
+  const call=chrome.scripting.executeScript({target:{tabId:tab.id},func:operate,args:[{...c,mode,attempt,ns:ns(),pushThrough:!!F().pushThrough}]});
+  let timer;
+  const r=READ_ONLY_MODES.includes(mode)?await Promise.race([call,new Promise((_,no)=>{timer=setTimeout(()=>no(Error('ADAPTER_TIMEOUT')),READ_ONLY_TIMEOUT);})]).finally(()=>clearTimeout(timer)):await call;
   if(r.length!==1 || !r[0].result?.event) throw Error('ADAPTER_NO_RESULT');
   return r[0].result;
 }
@@ -1276,24 +1282,38 @@ async function recoverOrphanedRollover(){
     await toHuman(txn,tab?'USER_OR_NAVIGATION':'ROLLOVER_TAB_UNAVAILABLE');
   });
 }
-async function selfCheck(){
-  await recoverOrphanedRollover().catch(()=>{});
-  await retryRolloverChecks().catch(()=>{});
-  await retryUnknownChecks().catch(()=>{});
-  await applyLocalSetup().catch(()=>{});
+// Observed 2026-12-07 14:30-14:44 (0.20.1 after a Chrome restart): nothing was
+// written for 14 minutes; the single-writer queue most likely waited on a page
+// that never answered. The reload check now runs first, and if the queue does
+// not settle within RELOAD_QUEUE_WAIT the same stored-state gate is applied
+// outside it (every send persists its intent before touching the page).
+const RELOAD_QUEUE_WAIT=2*60000;
+async function reloadIfNewer(){
   let disk;
   try{disk=(await (await fetch(chrome.runtime.getURL('manifest.json'),{cache:'no-store'})).json()).version;}catch{return;}
   const running=chrome.runtime.getManifest?.().version;
   if(!disk||!running||disk===running)return;
-  await serial(async()=>{
+  // Only a send or handover in flight blocks the reload. One waiting for a
+  // person (or for a read-only re-check) is fully stored and survives it; so
+  // is a handover left in OPEN/WAIT longer than ROLLOVER_ORPHAN_AFTER.
+  const free=async()=>{
     const all=await chrome.storage.local.get(null);
-    // Only a send or handover in flight blocks the reload. One waiting for a
-    // person (or for a read-only re-check) is fully stored and survives it.
     for(const {id} of await listProfiles()){const n=nsOf(id),st=all[n+'state'],tx=all[n+'rollover'];
-      if(tx?['OPEN_NEW_CHAT','WAIT_NEW_CHAT'].includes(tx.phase):st?.pending)return;}
-    await chrome.storage.local.set({lastSelfReload:{at:Date.now(),from:running,to:disk}});
-    chrome.runtime.reload();
-  });
+      if(tx?['OPEN_NEW_CHAT','WAIT_NEW_CHAT'].includes(tx.phase)&&Date.now()-(tx.startedAt??0)<ROLLOVER_ORPHAN_AFTER:st?.pending)return false;}
+    return true;
+  };
+  const go=async()=>{await chrome.storage.local.set({lastSelfReload:{at:Date.now(),from:running,to:disk}});chrome.runtime.reload();};
+  let timer;
+  const stuck=await Promise.race([serial(async()=>{if(await free())await go();}).then(()=>false,()=>false),new Promise(r=>{timer=setTimeout(()=>r(true),RELOAD_QUEUE_WAIT);})]);
+  clearTimeout(timer);
+  if(stuck&&await free())await go();
+}
+async function selfCheck(){
+  await reloadIfNewer().catch(()=>{});
+  await recoverOrphanedRollover().catch(()=>{});
+  await retryRolloverChecks().catch(()=>{});
+  await retryUnknownChecks().catch(()=>{});
+  await applyLocalSetup().catch(()=>{});
 }
 // Observed 2026-12-03: re-creating the alarm at every worker start pushed it
 // back each time, so it never fired. Create it only when missing, and also
