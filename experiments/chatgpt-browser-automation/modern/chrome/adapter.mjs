@@ -15,7 +15,7 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
   // error, send again.
   // Rollover modes run on the project page (/g/<id>/project), whose composer is
   // labelled "New chat in …". Normal sends only accept "Ask ChatGPT".
-  const initial = mode === 'send-initial' || mode === 'verify-initial' || mode === 'clear-initial-draft';
+  const initial = mode === 'send-initial' || mode === 'verify-initial' || mode === 'clear-initial-draft' || mode === 'initial-draft-state';
   const fail = (reason, extra = {}) => ({event:reason,phase:'PREFLIGHT',clickAttempted:false,...detail(),...extra});
   // Diagnostics only: the visible alert wording (capped) and the length of the
   // last reply, used to tell a live stream from a dead one. No reply text kept.
@@ -230,6 +230,16 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const mentionOk = [...box.querySelectorAll('[app-mention-path]')].every(m => figma && m.getAttribute('app-mention-path') === connector);
     const foreignImage = [...box.querySelectorAll('img')].some(img => !img.closest('[app-mention-path]'));
     return {draft, foreignImage, ownDraft: !!draft && !foreignImage && (pillOnly(box) || mentionOk && expected.startsWith(draft.replace(/^@/,'')))};
+  }
+  if (mode === 'initial-draft-state') {
+    // Read-only, project page: is the text left in "New chat in …" our own
+    // unsent post? Used to find our handover tab again after a browser restart
+    // (tab ids change). A prefix of at least 20 characters of our text counts.
+    const box = composer();
+    if (!onProjectPage() || !box) return {event:'DRAFT_STATE', composer:false, ownText:false};
+    const info = draftInfo(box);
+    const typed = norm(String(box.innerText ?? box.textContent ?? '').replace(IMAGE_CHIP, ''));
+    return {event:'DRAFT_STATE', composer:true, empty:!info.draft, ownText: typed.length >= 20 && norm(prompt).startsWith(typed), attachment: info.foreignImage};
   }
   if (mode === 'draft-state') {
     // Read before any reload: a reload would discard whatever is typed.

@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.20.0';
+const WORKER_BUILD='0.20.1';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -1228,12 +1228,27 @@ async function retryRolloverChecks(){
 //  - a chat of this project: re-read it (VERIFY), never resent;
 //  - anything else (tab gone, placeholder, elsewhere): a person decides.
 const ROLLOVER_ORPHAN_AFTER=10*60000;
+async function findOwnProjectTab(c,txn,project){
+  const plainOf=u=>{try{const x=new URL(u);return x.origin+x.pathname;}catch{return null;}};
+  const look=async t=>invoke({...c,prompt:txn.text,projectPath:txn.projectPath,imageTool:!!txn.imageJob},{id:t.id},'initial-draft-state').catch(()=>null);
+  for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'})){
+    if(plainOf(t.url)!==project)continue;
+    let r=t.discarded||t.status!=='complete'?null:await look(t);
+    // A restored tab may not be loaded yet; the draft survived the restart, so a reload keeps it.
+    if(!r){await chrome.tabs.reload(t.id).catch(()=>{});await waitTabComplete(t.id).catch(()=>{});r=await look(t);}
+    if(r?.ownText)return {...t,url:project};
+  }
+  return null;
+}
 async function recoverOrphanedRollover(){
   for(const {id} of await listProfiles())await withProfile(id,async()=>{
     const {rollover:txn,config:c,state:s}=await read();
     if(!txn||!['OPEN_NEW_CHAT','WAIT_NEW_CHAT'].includes(txn.phase)||Date.now()-(txn.startedAt??0)<ROLLOVER_ORPHAN_AFTER)return;
-    const tab=txn.tabId!=null?await chrome.tabs.get(txn.tabId).catch(()=>null):null;
     const project='https://chatgpt.com'+txn.projectPath;
+    let tab=txn.tabId!=null?await chrome.tabs.get(txn.tabId).catch(()=>null):null;
+    // After a browser restart the tab comes back under a new id. A restored
+    // project page whose composer still holds our own unsent text is ours.
+    if(!tab&&txn.phase==='WAIT_NEW_CHAT')tab=await findOwnProjectTab(c,txn,project);
     let plain=null;try{const u=new URL(tab?.url??'');plain=u.origin+u.pathname;}catch{}
     if(txn.phase==='OPEN_NEW_CHAT'&&txn.tabId==null||tab&&plain===project){
       if(tab){
