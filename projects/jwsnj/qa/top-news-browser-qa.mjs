@@ -511,11 +511,13 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         } else {
           for(let i=1;i<4;i++) assert.ok(near(aboutData.cards[i].box.y-aboutData.cards[i-1].box.bottom,20,2));
         }
-        // The approved transparent Course wrapper overlaps the background
-        // by 329px PC / 242px SP, but its visible heading cannot cover cards.
+        // Course overlaps the About background by 329px PC / 242px SP.
+        // PC 114:633 ends 100px above the white panel 114:635, so the cards
+        // stay clear of that panel, not only its heading.
         assert.ok(aboutData.nextTop!==null&&aboutData.nextHeadingTop!==null,JSON.stringify(aboutData));
         assert.ok(near(aboutData.section.bottom-aboutData.nextTop,aboutData.desktop?329:242),JSON.stringify(aboutData));
         assert.ok(aboutData.cards.every(card=>card.box.bottom<=aboutData.nextHeadingTop+1),JSON.stringify(aboutData));
+        if(aboutData.desktop) assert.ok(aboutData.cards.every(card=>card.box.bottom<=aboutData.nextTop-80),JSON.stringify(aboutData));
         if(width===375||width===1380) {
           await about.screenshot({path:'form-qa-results/top-about-wp-'+engineName+'-'+width+'.png',
             style:'#global_header { visibility: hidden !important; }'});
@@ -624,17 +626,22 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await page.mouse.move(0,0);
           if (mode === 'multiple') {
             const activeText = () => notice.locator('.swiper-slide-active .jwsnj_topNotice_text').innerText();
+            const settleNotice = () => page.waitForFunction(() => {
+              const swiper = document.querySelector('#top_notice-01 [data-notice-viewport]')?.swiper;
+              return !swiper || !swiper.animating;
+            });
+            const stepNotice = async (control, needle) => {
+              await settleNotice();
+              await notice.locator(control).click();
+              await page.waitForFunction(expected => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes(expected), needle);
+              await settleNotice();
+            };
             assert.match(await activeText(), /急募/);
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('長いお知らせ'));
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('日付のないお知らせ'));
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('急募'));
-            await notice.locator('[data-notice-prev]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('日付のないお知らせ'));
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('急募'));
+            await stepNotice('[data-notice-next]', '長いお知らせ');
+            await stepNotice('[data-notice-next]', '日付のないお知らせ');
+            await stepNotice('[data-notice-next]', '急募');
+            await stepNotice('[data-notice-prev]', '日付のないお知らせ');
+            await stepNotice('[data-notice-next]', '急募');
           }
           if(width===375||width===1380) {
             await notice.screenshot({path:'form-qa-results/top-notice-wp-'+engineName+'-'+width+'-'+mode+'.png',

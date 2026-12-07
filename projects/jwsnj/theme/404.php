@@ -1,7 +1,14 @@
 <?php get_header(); ?>
 <main id="global_contents" class="global_contents" itemscope itemprop="mainContentOfPage">
   <section>
-    <?php get_template_part('template-parts/_visual'); ?>
+    <?php
+    get_template_part('template-parts/_fixed-page-visual', null, [
+      'title' => 'お探しのページは見つかりませんでした',
+      'english' => '404',
+      'image_id' => function_exists('get_field') ? (int) get_field('page_img-other', 'option') : 0,
+    ]);
+    get_template_part('template-parts/_breadCrumb');
+    ?>
     <div class="global_inner _content">
       <div class="gc_main _oneColumn">
         <div class="block-editor_wrap">

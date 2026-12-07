@@ -118,7 +118,4 @@ if ($complete) {
       </span>
     </a>
   </div>
-  <?php if ($complete) : ?>
-    <button type="button" class="jwsnj_topMv_toggle" aria-controls="jwsnj_topMv_track" hidden>写真の動きを停止</button>
-  <?php endif; ?>
 </div>

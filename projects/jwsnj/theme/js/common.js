@@ -1001,6 +1001,88 @@ window.addEventListener('resize', setVw);
 //     });
 //   };
 
+  // Parts slider: one image stays still. Two or more move only when an arrow is used.
+  const initContentSliders = function () {
+    document.querySelectorAll('[data-jwsnj-slider]').forEach(function (root) {
+      const viewport = root.querySelector('[data-jwsnj-slider-viewport]');
+      const list = root.querySelector('[data-jwsnj-slider-list]');
+      const items = Array.from(root.querySelectorAll('[data-jwsnj-slider-item]'));
+      const controls = root.querySelector('[data-jwsnj-slider-controls]');
+      if (!viewport || !list || !controls || items.length < 2 || typeof Swiper !== 'function') return;
+      const prev = controls.querySelector('[data-jwsnj-slider-prev]');
+      const next = controls.querySelector('[data-jwsnj-slider-next]');
+      if (!prev || !next || viewport.swiper) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let swiper = null;
+      let fittedWidth = 0;
+      const fitCaptions = function () {
+        const captions = Array.from(root.querySelectorAll('.jwsnj_slider_caption'));
+        const width = Math.round(viewport.getBoundingClientRect().width);
+        if (!captions.length || (width === fittedWidth && captions[0].style.minHeight)) return;
+        fittedWidth = width;
+        captions.forEach(function (caption) { caption.style.minHeight = '0px'; });
+        const tallest = captions.reduce(function (max, caption) {
+          return Math.max(max, caption.scrollHeight);
+        }, 0);
+        captions.forEach(function (caption) { caption.style.minHeight = tallest + 'px'; });
+      };
+      const start = function () {
+        if (swiper && !swiper.destroyed) {
+          swiper.params.speed = reduced.matches ? 0 : 300;
+          fittedWidth = 0;
+          fitCaptions();
+          return;
+        }
+        viewport.classList.add('swiper');
+        list.classList.add('swiper-wrapper');
+        items.forEach(function (item) { item.classList.add('swiper-slide'); });
+        root.classList.add('is-ready');
+        try {
+          swiper = new Swiper(viewport, {
+            slidesPerView: 1,
+            spaceBetween: 0,
+            loop: true,
+            watchOverflow: false,
+            speed: reduced.matches ? 0 : 300,
+            a11y: { enabled: false },
+          });
+          controls.hidden = false;
+          fitCaptions();
+          if (typeof ResizeObserver === 'function') {
+            const observer = new ResizeObserver(fitCaptions);
+            observer.observe(viewport);
+          }
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () {
+              fittedWidth = 0;
+              fitCaptions();
+            });
+          }
+        } catch (error) {
+          viewport.classList.remove('swiper');
+          list.classList.remove('swiper-wrapper');
+          items.forEach(function (item) { item.classList.remove('swiper-slide'); });
+          root.classList.remove('is-ready');
+          controls.hidden = true;
+          swiper = null;
+        }
+      };
+      const move = function (direction) {
+        if (!swiper || swiper.destroyed) return;
+        if (direction < 0) swiper.slidePrev();
+        else swiper.slideNext();
+      };
+      prev.addEventListener('click', function () { move(-1); });
+      next.addEventListener('click', function () { move(1); });
+      list.addEventListener('focusin', function (event) {
+        const index = items.indexOf(event.target.closest('[data-jwsnj-slider-item]'));
+        if (swiper && !swiper.destroyed && index >= 0 && index !== swiper.realIndex) swiper.slideToLoop(index, 0);
+      });
+      reduced.addEventListener('change', start);
+      start();
+    });
+  };
+
   // ==========================================================================
   // 実行
   // ==========================================================================
@@ -1020,6 +1102,7 @@ window.addEventListener('resize', setVw);
 //   moduleAccordion();
   // menuTextChange();
   lightboxWrap();
+  initContentSliders();
   // tab();
 //   archiveNavigation();
 })(jQuery);
