@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.20.3';
+const WORKER_BUILD='0.20.4';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -1267,7 +1267,15 @@ async function recoverOrphanedRollover(){
     let plain=null;try{const u=new URL(tab?.url??'');plain=u.origin+u.pathname;}catch{}
     if(txn.phase==='OPEN_NEW_CHAT'&&txn.tabId==null||tab&&plain===project){
       if(tab){
-        const res=await invoke({...c,prompt:txn.text,projectPath:txn.projectPath,imageTool:!!txn.imageJob},{id:tab.id},'clear-initial-draft').catch(e=>({event:e.message}));
+        // Observed 2026-12-07 15:00 (0.20.3): this clear never returned on the
+        // restored background tab and held the queue. Load the tab first, give
+        // the clear one minute, and close the tab either way (a draft left on
+        // the project page is cleared by the next handover).
+        if(tab.discarded||tab.status!=='complete'){await chrome.tabs.reload(tab.id).catch(()=>{});await waitTabComplete(tab.id).catch(()=>{});}
+        let timer;
+        const res=await Promise.race([invoke({...c,prompt:txn.text,projectPath:txn.projectPath,imageTool:!!txn.imageJob},{id:tab.id},'clear-initial-draft'),
+          new Promise((_,no)=>{timer=setTimeout(()=>no(Error('ADAPTER_TIMEOUT')),60000);})]).catch(e=>({event:e.message})).finally(()=>clearTimeout(timer));
+        await crumb({step:'CLEARED',event:res.event??null});
         await S.set({lastClearedDraft:{at:Date.now(),event:res.event,why:'ORPHANED_HANDOVER',own:!!res.ownDraft,length:res.backup?.length??0}});
         if(res.backup)await S.set({draftBackup:{at:Date.now(),why:'ORPHANED_HANDOVER',text:res.backup}});
         await closeTab(tab.id);
