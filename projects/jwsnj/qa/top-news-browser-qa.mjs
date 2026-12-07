@@ -626,17 +626,22 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           await page.mouse.move(0,0);
           if (mode === 'multiple') {
             const activeText = () => notice.locator('.swiper-slide-active .jwsnj_topNotice_text').innerText();
+            const settleNotice = () => page.waitForFunction(() => {
+              const swiper = document.querySelector('#top_notice-01 [data-notice-viewport]')?.swiper;
+              return !swiper || !swiper.animating;
+            });
+            const stepNotice = async (control, needle) => {
+              await settleNotice();
+              await notice.locator(control).click();
+              await page.waitForFunction(expected => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes(expected), needle);
+              await settleNotice();
+            };
             assert.match(await activeText(), /急募/);
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('長いお知らせ'));
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('日付のないお知らせ'));
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('急募'));
-            await notice.locator('[data-notice-prev]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('日付のないお知らせ'));
-            await notice.locator('[data-notice-next]').click();
-            await page.waitForFunction(() => document.querySelector('#top_notice-01 .swiper-slide-active .jwsnj_topNotice_text')?.textContent.includes('急募'));
+            await stepNotice('[data-notice-next]', '長いお知らせ');
+            await stepNotice('[data-notice-next]', '日付のないお知らせ');
+            await stepNotice('[data-notice-next]', '急募');
+            await stepNotice('[data-notice-prev]', '日付のないお知らせ');
+            await stepNotice('[data-notice-next]', '急募');
           }
           if(width===375||width===1380) {
             await notice.screenshot({path:'form-qa-results/top-notice-wp-'+engineName+'-'+width+'-'+mode+'.png',
