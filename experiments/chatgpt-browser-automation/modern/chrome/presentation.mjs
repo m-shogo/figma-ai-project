@@ -27,7 +27,7 @@ const messages={
  CONFIGURED:['設定を保存しました','設定を保存しただけです。メッセージは送信していません。'],
  SCHEDULED:['定期送信を予約しました','今すぐの送信はありません。次回予定からChromeだけで実行します。'],
  IMAGE_QUEUE_WAIT:['画像制作キューの更新を待っています','承認済みの未送信候補がありません。定期確認を続け、対象が追加されたら送信します。'],
- IMAGE_GENERATING:['画像の生成と保存を待っています','画像制作の投稿は確認済みです。同じチャットで画像とDriveリンクが出るまで約2分ごとに確認し、その間は次の投稿をしません。'],
+ IMAGE_GENERATING:['画像の生成と保存を待っています','画像制作の投稿は確認済みです。同じチャットで画像が出るまで約2分ごとに確認し、出たら原本をダウンロードフォルダ（vamp-pon-originals）へ保存します。その間は次の投稿をしません。'],
  IMAGE_SAVE_REQUESTED:['Driveへの保存だけを依頼しました','画像は出ましたがDriveリンクが見つからなかったため、同じチャットに保存だけを一度依頼しました。画像の再生成は頼んでいません。'],
  IMAGE_RETRY_REQUESTED:['画像生成をもう一度だけ依頼しました','返答に画像が無かったため、同じチャットで Create image を選んで一度だけ依頼し直しました。'],
  IMAGE_REFERENCE_UNAVAILABLE:['参照画像を読めませんでした（投稿なし）','作業表で指定した参照画像を GitHub から取れないか、承認された SHA-256 と一致しませんでした。投稿していません。次の回にもう一度試します。'],
@@ -38,6 +38,7 @@ const messages={
  ROLLOVER_COMPLETE:['新チャットへの引継ぎを確認しました','新しいチャットに初回投稿を確認し、送信先を切り替えました。自動の引継ぎなら定期送信は続きます（手動の引継ぎではオフのまま）。'],
  ROLLOVER_RESULT_UNKNOWN:['引継ぎの投稿を確認中です','送信ボタンは押しましたが、新チャットへの投稿をまだ確認できていません。1分ごとに最大5回、拡張が自分で読み直します。再送はしません。'],
  ROLLOVER_RECONCILE_REQUIRED:['引継ぎの確認が必要です','拡張だけでは新チャットへの投稿を確認できませんでした。「新チャットへの引継ぎ」で、投稿があればそのチャットのURLで確認し、無ければ未投稿を確認して中止してください。再送はしません。'],
+ ROLLOVER_ORPHAN_RESUMED:['止まっていた引継ぎを片付けて再開しました','新チャットへの切り替えが10分以上途中のままで、プロジェクトのページにチャットが作られていなかったため（未投稿）、入れかけの下書きを消してタブを閉じました。定期送信は続き、同じ候補をもう一度投稿します。'],
  ROLLOVER_ABANDONED:['引継ぎを中止しました（投稿なし）','新チャットへの投稿が無いことの確認を記録しました。送信先は元のチャットのままで、定期送信はオフです。'],
  ROLLOVER_IN_PROGRESS:['引継ぎの確認中は送信しません','未確定の引継ぎがあるため、通常の送信を見送りました。'],
  PROJECT_NEW_CHAT_UNAVAILABLE:['新チャットを作れません','送信先がプロジェクト内のチャット（/g/…/c/…）ではないため、同じプロジェクトに新チャットを作れません。通常チャットへの代替はしません。'],
@@ -105,7 +106,8 @@ export function report(data={}){
  if(data.imageQueueCheck){const q=data.imageQueueCheck;L.push(`画像制作キュー: ${q.status==='READY'?`${q.id} ${q.version}`:q.status==='WAITING'?'承認済みの未送信候補なし':'取得できませんでした'}（${time(q.at)}）`);}
  const delivery=data.imageDelivery;
  const originalVerified=!!delivery?.key&&data.imageQueueCheck?.verifiedOriginal?.key===delivery.key;
- if(delivery){const d=delivery;L.push(`画像制作の進み具合: ${d.id} ${d.version} / ${{POSTED:'投稿済み・生成待ち',SAVE_SENDING:'保存依頼を送信中',SAVE_REQUESTED:'保存だけを依頼済み',RETRY_SENDING:'再依頼を送信中',RETRY_REQUESTED:'生成を一度だけ再依頼済み',LINKED:originalVerified?'Drive原本の照合済み（作業表）':'Driveリンクあり（実ファイル未照合）',SAVE_UNCONFIRMED:'保存依頼後もDriveリンクなし',NO_IMAGE:'再依頼後も画像なし',REPLY_ERROR:'返答がエラーで終了',STALLED:'45分たっても終わらず打ち切り'}[d.phase]??d.phase}（${time(d.closedAt??d.lastCheckAt??d.postedAt)}）`);}
+ if(delivery){const d=delivery;L.push(`画像制作の進み具合: ${d.id} ${d.version} / ${{POSTED:'投稿済み・生成待ち',SAVE_SENDING:'保存依頼を送信中',SAVE_REQUESTED:'保存だけを依頼済み',RETRY_SENDING:'再依頼を送信中',RETRY_REQUESTED:'生成を一度だけ再依頼済み',DOWNLOADED:originalVerified?'原本を保存し作業表で照合済み':'原本をダウンロードフォルダへ保存済み（取り込み待ち）',LINKED:originalVerified?'Drive原本の照合済み（作業表）':'Driveリンクあり（実ファイル未照合）',SAVE_UNCONFIRMED:'保存依頼後もDriveリンクなし',NO_IMAGE:'再依頼後も画像なし',REPLY_ERROR:'返答がエラーで終了',STALLED:'45分たっても終わらず打ち切り'}[d.phase]??d.phase}（${time(d.closedAt??d.lastCheckAt??d.postedAt)}）`);}
+ if(delivery?.original){const o=delivery.original;L.push(`保存した原本: ダウンロード/${o.file} / ${o.width}×${o.height} / ${o.size}バイト / SHA-256 ${String(o.sha256).slice(0,12)}…`);}
  if(ob?.imageDelivery){const {image,driveLink}=ob.imageDelivery;L.push(`画像保存の観測: 画像${image?'あり':'未検出'} / Driveリンク${driveLink?'あり（実ファイル未照合）':'未検出'}`);}
  if(data.lastRollover?.keepOldTab)L.push('前チャット: 画像がありDriveリンク未検出のためタブを保持しました。');
  const cd=data.lastClearedDraft;

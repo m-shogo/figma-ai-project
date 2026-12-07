@@ -1,5 +1,6 @@
 // Runs in an isolated extension world. Reads only controls and user-turn receipts.
-// No fetch, cookies, tokens, private API, response-body collection or remote code.
+// No cookies, tokens, private API, reply-text collection or remote code. The one
+// fetch is mode read-image: the in-page image our own image job produced.
 // chrome.scripting serializes this function, so every helper must live inside it.
 export async function operate({url,connector,prompt,mode,attempt,projectPath,excludeKey,ns='',pushThrough=false,figma=true,maxEffort=false,imageTool=false,attachment=null}) {
   // imageTool (image queue only): choose "Create image" from "Add files and more"
@@ -237,6 +238,29 @@ export async function operate({url,connector,prompt,mode,attempt,projectPath,exc
     const info = draftInfo(box);
     const empty = !info.draft && !box.querySelector('[app-mention-path]') && !info.foreignImage;
     return {event:'DRAFT_STATE', composer:true, empty, ownDraft:info.ownDraft};
+  }
+  if (mode === 'read-image') {
+    // Human 2026-12-07 (image queue only): the Drive save fails (account full),
+    // so the generated image itself is read in the page. Only the one image in
+    // the exchange that follows our latest post; no reply text is read. The
+    // blob behind <img> was checked 2026-12-07 to be the exact PNG original.
+    if (location.href !== url) return {event:'WRONG_CHAT'};
+    const state = imageDelivery().imageDelivery;
+    if (!state?.image) return {event:'IMAGE_NOT_FOUND'};
+    const lastUser = [...document.querySelectorAll('[data-conversation-role="user"], [data-message-author-role="user"], .rich-text-user-turn')].at(-1)?.closest('[data-turn-key]');
+    const later = el => { const t = el.closest('[data-turn-key]'); return t && (t === lastUser || !!(lastUser.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)); };
+    const srcs = [...new Set([...document.querySelectorAll('[data-testid="generated-image-preview"] img, button[aria-label^="Generated image "] img, img[alt^="Generated image"]')]
+      .filter(img => visible(img) && later(img) && img.complete && img.naturalWidth > 0).map(img => img.currentSrc || img.src).filter(Boolean))];
+    if (srcs.length !== 1) return {event: srcs.length ? 'IMAGE_AMBIGUOUS' : 'IMAGE_NOT_LOADED', count: srcs.length};
+    let bytes;
+    try { const r = await fetch(srcs[0]); if (!r.ok) return {event:'IMAGE_READ_FAILED', status: r.status}; bytes = new Uint8Array(await r.arrayBuffer()); }
+    catch { return {event:'IMAGE_READ_FAILED'}; }
+    const PNG = [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a];
+    if (bytes.length < 33 || PNG.some((b, i) => bytes[i] !== b)) return {event:'IMAGE_NOT_PNG', size: bytes.length};
+    const width = new DataView(bytes.buffer).getUint32(16), height = new DataView(bytes.buffer).getUint32(20);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return {event:'IMAGE_READ', size: bytes.length, width, height, base64: btoa(bin)};
   }
   if (mode === 'stop-generation') {
     // Only for a stream that has not grown for a long time and survived a reload.

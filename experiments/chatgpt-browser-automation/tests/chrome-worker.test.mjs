@@ -5,18 +5,19 @@ import assert from 'node:assert/strict';
 import {CONNECTOR,initialState,validateConfig,normalizeText,normalizeChatUrl,cleanPrompt,composeMessage,recoveredDue,nextZeroOutput,nextSummaryAt,chatNumberOf,buildInitialText,DEFAULT_INITIAL_PROMPT} from '../modern/chrome/policy.mjs';
 import {report,describe} from '../modern/chrome/presentation.mjs';
 const config={version:1,url:'https://chatgpt.com/c/00000000-0000-0000-0000-000000000000',connector:CONNECTOR,prompt:'慎重に進んで',intervalMinutes:60,owner:'this-mac',exclusiveOwnerConfirmed:true};
-async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false}}={}){
+async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMPTY',verify={event:'POSTED_VERIFIED',turnKey:'k-new'},stored={},alarmPresent=state.enabled,configPatch={},granted=true,net=defaultNet(),initial=()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t-init'}),verifyInitial=()=>({event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t-init'}),extraTabs=[],draftState={event:'DRAFT_STATE',composer:true,empty:true,ownDraft:false},readImage=()=>({event:'IMAGE_NOT_FOUND'}),download=()=>'complete'}={}){
   const db={config:{...structuredClone(config),...structuredClone(configPatch)},state:structuredClone(state),...structuredClone(stored)};
   let listener,alarmListener,alarm=alarmPresent?{when:Date.now()+3600000}:null,calls=0,verifies=0,ready,release;
   const alarms={};let nextTab=100;const icons=[];let tabListener=null;
   const tabs=[{id:1,url:db.config.url,status:'complete'},...structuredClone(extraTabs)];
-  const removed=[],created=[],initialCalls=[],verifyCalls=[],reloads=[],modes=[];let probes=0,verifyPostedArgs=[];
+  const removed=[],created=[],initialCalls=[],verifyCalls=[],reloads=[],modes=[],downloads=[];let probes=0,verifyPostedArgs=[];
   const entered=new Promise(resolve=>ready=resolve);
   const hold=new Promise(resolve=>release=resolve);
   globalThis.chrome={
     // Like Chrome: only the requested keys come back.
     storage:{local:{get:async keys=>{const all=structuredClone(db);if(keys==null)return all;const list=typeof keys==='string'?[keys]:keys;return Object.fromEntries(list.filter(k=>k in all).map(k=>[k,all[k]]));},set:async values=>Object.assign(db,structuredClone(values)),remove:async k=>{for(const x of Array.isArray(k)?k:[k])delete db[x];}}},
     permissions:{contains:async()=>granted},
+    downloads:{download:async o=>{downloads.push(o);return downloads.length;},search:async({id})=>{const st=download(id);return st?[{id,state:st,error:st==='interrupted'?'FILE_FAILED':undefined}]:[];}},
     notifications:{create:async(id,o)=>{(globalThis.__notes??=[]).push({id,...o});},clear:async()=>{},onClicked:{addListener(){}}},
     action:{setBadgeText:async()=>{},setIcon:async x=>{icons.push(x.path[16]);},setTitle:async()=>{},onClicked:{addListener(){}}},
     tabs:{query:async()=>structuredClone(tabs),
@@ -31,6 +32,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
       modes.push(args[0].mode);
       if(args[0].mode==='probe'){probes++;const p=typeof probe==='function'?probe(probes):probe;return [{result:typeof p==='string'?{event:p}:p}];}
       if(args[0].mode==='draft-state')return [{result:draftState}];
+      if(args[0].mode==='read-image')return [{result:readImage()}];
       if(args[0].mode==='clear-own-draft')return [{result:{event:'CLEARED_OWN_DRAFT'}}];
       if(args[0].mode==='clear-initial-draft')return [{result:globalThis.__clearInitial??{event:'CLEARED_DRAFT',ownDraft:false,backup:'前に打った文'}}];
       if(args[0].mode==='clear-draft')return [{result:{event:'CLEARED_DRAFT',ownDraft:false,backup:'人が書いた途中の文'}}];
@@ -52,7 +54,7 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   const fireAlarm=async(name='figma-continuation')=>{alarmListener({name});await message({action:'status'});};
   // Let the listener queue its work before the status read that waits behind it.
   const tabLoaded=async tab=>{tabListener?.(tab.id,{status:'complete'},tab);await new Promise(r=>setTimeout(r,20));await message({action:'status'});};
-  return {db,net,message,fireAlarm,tabLoaded,icons,reloads,modes,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
+  return {db,net,message,fireAlarm,tabLoaded,icons,reloads,modes,downloads,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
 // In-memory Slack / GitHub. Records every request; never touches the network.
 function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
@@ -119,7 +121,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.19.2');
+ assert.equal(result.workerBuild,'0.20.0');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -781,7 +783,7 @@ test('fresh chat preserves an image tab with no Drive link and reports the obser
  assert.equal(h.db.lastRollover.keepOldTab,true);
  assert.equal(h.db.lastRollover.closedOldTabs,0);
  assert.ok(h.tabs.some(t=>t.url===OLD_URL));
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.19.2',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.0',extra:{}});
  assert.match(text,/画像あり \/ Driveリンク未検出/);
  assert.match(text,/タブを保持/);
 });
@@ -807,7 +809,7 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,0);
  assert.equal(h.db.imageQueueCheck.status,'WAITING');
- assert.match(report({...h.db,uiBuild:'0.19.2'}),/画像制作キューの更新を待っています/);
+ assert.match(report({...h.db,uiBuild:'0.20.0'}),/画像制作キューの更新を待っています/);
  assets=[{id:'stage1-background',queueStatus:'ready',activation:'human-approved-single-candidate',progress:{
   approvedRun:{count:1,version:'v02',driveFileName:'yorunoshirube-stage1-background-v02.png'}
  },generate:'夜道の地面パッチだけ。'}];
@@ -815,7 +817,7 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);
  assert.match(h.initialCalls[0].prompt,/^stage1-background v02 の候補画像を1枚だけ生成してください。夜道の地面パッチだけ。/);
- assert.match(h.initialCalls[0].prompt,/yorunoshirube-stage1-background-v02\.png/);
+ assert.match(h.initialCalls[0].prompt,/生成後は再生成や加工をしないでください。$/);
  assert.equal(h.initialCalls[0].imageTool,true,'image posts carry the Create image chip');
  assert.equal(h.db.imageDelivery.phase,'POSTED');
  assert.equal(Object.keys(h.db.imageQueueReceipts).length,1);
@@ -838,7 +840,7 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);
  assert.equal(h.db.imageQueueCheck.status,'UNAVAILABLE');
- assert.match(report({...h.db,uiBuild:'0.19.2'}),/画像制作キューを取得できませんでした/);
+ assert.match(report({...h.db,uiBuild:'0.20.0'}),/画像制作キューを取得できませんでした/);
 });
 test('local-setup.json is applied once on an update: settings change and the stopped 案件 starts',async()=>{
  const net=defaultNet();const base=net.fetch;let served=0;
@@ -897,7 +899,7 @@ test('max thinking effort is passed to every send and shown in the report',async
  await h.fireAlarm();
  assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
  const {report}=await import('../modern/chrome/presentation.mjs');
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.19.2',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.0',extra:{}});
  assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
 });
 test('a handover left for a person as "not found" is re-checked once by a new build and then continues',async()=>{
@@ -908,7 +910,7 @@ test('a handover left for a person as "not found" is re-checked once by a new bu
  assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.enabled,false);
  verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.19.2');
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.20.0');
  await h.fireAlarm('figma-rollover-verify');
  assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule continues');
  assert.equal(h.initialCalls.length,1,'never posted twice');
@@ -924,41 +926,70 @@ test('local setup blocked by an unsettled send is retried on a later check',asyn
  assert.equal(h.db.localSetupApplied.id,'s2');assert.equal(h.db.config.maxEffort,true);
 });
 
-test('image follow-up: waits for the image, asks once to save, never resends, then moves on',async()=>{
+test('image follow-up: waits for the image, saves the original to Downloads, posts nothing more, then moves on',async()=>{
+ const {createHash}=await import('node:crypto');
+ const png=Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d49484452','hex'),Buffer.from('0000046200000578','hex'),Buffer.alloc(40,7)]);
+ const sha=createHash('sha256').update(png).digest('hex');
  const net=defaultNet(),base=net.fetch;
  const row=(id,v)=>({id,queueStatus:'ready',activation:'human-approved-single-candidate',generate:'地面だけ。',progress:{approvedRun:{count:1,version:v,driveFileName:`yorunoshirube-${id}-${v}.png`}}});
  let assets=[row('stage1-background','v04')];
  net.fetch=async(url,init)=>url.includes('/contents/')?
   {status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
  let look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:false,driveLink:false}};
+ let read={event:'IMAGE_NOT_LOADED',count:0};
  const THIRD_URL=NEW_URL.replace('22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333');
  let n=0;
- const h=await harness({state:running(),net,probe:()=>look,initial:()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:++n===1?NEW_URL:THIRD_URL,turnKey:'t'+n}),configPatch:{...projectConfig,figma:false,freshChat:true,
-  github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'},
-  outcome:{event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',turnKey:'k-save'}});
+ const h=await harness({state:running(),net,probe:()=>look,readImage:()=>read,initial:()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:++n===1?NEW_URL:THIRD_URL,turnKey:'t'+n}),configPatch:{...projectConfig,figma:false,freshChat:true,
+  github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'}});
  h.tabs[0].url=OLD_URL;
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);assert.equal(h.db.config.url,NEW_URL);
+ assert.doesNotMatch(h.initialCalls[0].prompt,/Drive/,'the job no longer asks for a Drive save');
  // Generating: wait, post nothing.
  look={event:'BUSY'};h.db.state.nextDue=Date.now()-1;
  await h.fireAlarm();
  assert.equal(h.calls,0);assert.equal(h.initialCalls.length,1);assert.equal(h.db.state.reason,'IMAGE_GENERATING');
- // Image shown, no Drive link: one save-only post in the same chat, no chip.
+ // Image shown but not loaded yet: wait again, nothing posted or saved.
  look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:true,driveLink:false}};h.db.state.nextDue=Date.now()-1;
  await h.fireAlarm();
- assert.equal(h.calls,1);assert.equal(h.db.imageDelivery.phase,'SAVE_REQUESTED');
- assert.match(h.db.lastSent.prompt,/^直前に生成した stage1-background v04 の画像を再生成せず/);
- assert.equal(h.db.attemptDetails.imageTool,undefined);
- // Save reply still without a link: recorded, not asked again; the next job goes to a new chat, old tab kept.
+ assert.equal(h.calls,0);assert.equal(h.downloads.length,0);assert.equal(h.db.imageDelivery.lastEvent,'IMAGE_IMAGE_NOT_LOADED');
+ // Loaded: the original goes to Downloads/vamp-pon-originals/<file>, closed as DOWNLOADED.
+ read={event:'IMAGE_READ',size:png.length,width:1122,height:1400,base64:png.toString('base64')};h.db.state.nextDue=Date.now()-1;
+ await h.fireAlarm();
+ assert.equal(h.calls,0,'no save prompt is posted');
+ assert.equal(h.downloads.length,1);
+ assert.equal(h.downloads[0].filename,'vamp-pon-originals/yorunoshirube-stage1-background-v04.png');
+ assert.equal(h.downloads[0].url,'data:image/png;base64,'+png.toString('base64'));
+ assert.equal(h.downloads[0].saveAs,false);
+ const done=h.db.imageDeliveryHistory.at(-1);
+ assert.equal(done.phase,'DOWNLOADED');assert.equal(done.original.sha256,sha);assert.equal(done.original.size,png.length);
+ assert.equal(JSON.stringify(h.db).includes(png.toString('base64')),false,'image bytes are not stored');
+ // The next job goes to a new chat.
  assets=[row('stage1-background','v04'),row('pickup-exp','v02')];
  look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:false,driveLink:false}};h.db.state.nextDue=Date.now()-1;
  await h.fireAlarm();
- assert.equal(h.calls,1,'save-only is sent once');
- assert.equal(h.db.imageDeliveryHistory.at(-1).phase,'SAVE_UNCONFIRMED');
  assert.equal(h.initialCalls.length,2);assert.match(h.initialCalls[1].prompt,/^pickup-exp v02/);
- assert.equal(h.db.lastRollover.keepOldTab,true);assert.equal(h.db.config.url,THIRD_URL);
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.19.2',extra:{}});
+ assert.equal(h.db.config.url,THIRD_URL);
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.0',extra:{}});
  assert.match(text,/画像制作の進み具合: pickup-exp v02 \/ 投稿済み・生成待ち/);
+});
+test('image follow-up: an interrupted download is retried at the next check, then stalls',async()=>{
+ const png=Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d49484452','hex'),Buffer.alloc(24,1)]);
+ const net=defaultNet(),base=net.fetch;
+ const assets=[{id:'enemy-onbu',queueStatus:'ready',activation:'human-approved-single-candidate',generate:'敵1体。',progress:{approvedRun:{count:1,version:'v01',driveFileName:'yorunoshirube-enemy-onbu-v01.png'}}}];
+ net.fetch=async(url,init)=>url.includes('/contents/')?
+  {status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+ let state='interrupted';
+ const h=await harness({state:running(),net,probe:{event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:true,driveLink:false}},download:()=>state,
+  readImage:()=>({event:'IMAGE_READ',size:png.length,width:1,height:1,base64:png.toString('base64')}),configPatch:{...projectConfig,figma:false,freshChat:true,
+  github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'}});
+ h.tabs[0].url=OLD_URL;
+ await h.fireAlarm();
+ h.db.state.nextDue=Date.now()-1;await h.fireAlarm();
+ assert.equal(h.downloads.length,1);assert.equal(h.db.imageDelivery.phase,'POSTED');assert.equal(h.db.imageDelivery.lastEvent,'IMAGE_DOWNLOAD_INTERRUPTED');
+ state='complete';h.db.state.nextDue=Date.now()-1;await h.fireAlarm();
+ assert.equal(h.downloads.length,2);assert.equal(h.db.imageDeliveryHistory.at(-1).phase,'DOWNLOADED');
+ assert.equal(h.calls,0);
 });
 test('image follow-up: no image retries once with the chip; a Drive link closes it',async()=>{
  const net=defaultNet(),base=net.fetch;
@@ -982,7 +1013,7 @@ test('a re-read that gave up on an automatic post is retried once by a new build
  const st={...initialState(),enabled:false,pending:'p1',reason:'RECONCILE_REQUIRED',lastAttempt:Date.now()-600000};
  const h=await harness({state:st,stored:{attemptDetails:{at:Date.now()-600000,url:config.url,prompt:'保存だけ',attempt:'p1',kind:'IMAGE_SAVE'}},alarmPresent:false});
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.equal(h.db.state.enabled,true);assert.equal(h.db.attemptDetails.recheckedBy,'0.19.2');
+ assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.equal(h.db.state.enabled,true);assert.equal(h.db.attemptDetails.recheckedBy,'0.20.0');
  await h.fireAlarm();
  assert.equal(h.db.state.pending,null);assert.equal(h.db.state.reason,'CONFIRMED_BY_EXTENSION');assert.equal(h.calls,0,'never resent');
  assert.equal(h.verifyPostedArgs[0].prompt,'保存だけ');
@@ -1026,4 +1057,36 @@ test('image queue attaches the approved reference image, and holds the post when
  look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:true,driveLink:true}};
  const before=refHits;h.db.state.nextDue=Date.now()-1;await h.fireAlarm();h.db.state.nextDue=Date.now()-1;await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);assert.equal(refHits,before);
+});
+test('a handover orphaned in WAIT_NEW_CHAT on the project page is cleared and the schedule resumes; a young one is left',async()=>{
+ const PROJECT=`https://chatgpt.com/g/${GP}/project`;
+ const txn=(age)=>({attempt:'r93',trigger:'FRESH_CHAT',number:93,keepOldTab:false,imageJob:{key:'k',id:'stage1-background',version:'v08',file:'yorunoshirube-stage1-background-v08.png'},fromUrl:OLD_URL,projectPath:`/g/${GP}/project`,text:'stage1-background v08 の候補画像を1枚だけ生成してください。',startedAt:Date.now()-age,phase:'WAIT_NEW_CHAT',continueAfter:true,tabId:50,newUrl:null,verifyTries:0,cause:null});
+ const st={...running(),enabled:false,pending:'r93',reason:'ATTEMPTING',lastAttempt:Date.now()-3*3600000};
+ const young=await harness({state:st,alarmPresent:false,configPatch:projectConfig,stored:{rollover:txn(5*60000)},extraTabs:[{id:50,url:PROJECT,status:'complete'}]});
+ await young.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await young.message({action:'status'});
+ assert.equal(young.db.rollover.phase,'WAIT_NEW_CHAT');assert.equal(young.removed.length,0);
+ const h=await harness({state:st,alarmPresent:false,configPatch:projectConfig,stored:{rollover:txn(3*3600000)},extraTabs:[{id:50,url:PROJECT,status:'complete'}]});
+ await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.rollover,undefined);
+ assert.ok(h.modes.includes('clear-initial-draft'));assert.deepEqual(h.removed,[50]);
+ assert.equal(h.db.lastRollover.how,'AUTO_ORPHAN_NOT_POSTED');
+ assert.equal(h.db.state.pending,null);assert.equal(h.db.state.enabled,true);assert.equal(h.db.state.reason,'ROLLOVER_ORPHAN_RESUMED');
+ assert.ok(h.alarm,'the schedule is armed again');
+ assert.equal(Object.keys(h.db.imageQueueReceipts??{}).length,0,'the job stays open, so it is posted again');
+ assert.equal(h.initialCalls.length,0,'nothing is posted by the recovery itself');
+ // A manual stop is not undone.
+ const m=await harness({state:{...st,reason:'USER_STOP'},alarmPresent:false,configPatch:projectConfig,stored:{rollover:txn(3*3600000)},extraTabs:[{id:50,url:PROJECT,status:'complete'}]});
+ await m.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await m.message({action:'status'});
+ assert.equal(m.db.rollover,undefined);assert.equal(m.db.state.enabled,false);assert.equal(m.db.state.reason,'ROLLOVER_ABANDONED');
+});
+test('an orphaned handover whose tab reached a chat is re-read, and one whose tab is gone goes to a person',async()=>{
+ const txn={attempt:'r1',trigger:'FRESH_CHAT',number:9,keepOldTab:false,imageJob:null,fromUrl:OLD_URL,projectPath:`/g/${GP}/project`,text:'続けて',startedAt:Date.now()-3600000,phase:'WAIT_NEW_CHAT',continueAfter:true,tabId:50,newUrl:null,verifyTries:0,cause:null};
+ const st={...running(),enabled:false,pending:'r1',reason:'ATTEMPTING'};
+ const h=await harness({state:st,alarmPresent:false,configPatch:projectConfig,stored:{rollover:txn},extraTabs:[{id:50,url:NEW_URL+'?x=1',status:'complete'}]});
+ await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.newUrl,NEW_URL);assert.equal(h.removed.length,0);
+ assert.ok(h.alarms[`figma-rollover-verify`]||Object.keys(h.alarms).some(k=>k.startsWith('figma-rollover-verify')));
+ const g=await harness({state:st,alarmPresent:false,configPatch:projectConfig,stored:{rollover:txn}});
+ await g.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await g.message({action:'status'});
+ assert.equal(g.db.rollover.phase,'RECONCILE');assert.equal(g.db.rollover.cause,'ROLLOVER_TAB_UNAVAILABLE');
 });

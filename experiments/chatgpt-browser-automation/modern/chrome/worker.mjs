@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.19.2';
+const WORKER_BUILD='0.20.0';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -423,13 +423,38 @@ async function loadReference(c,ref){
   if(hex!==ref.sha256||bytes.length!==f.size)return null;
   return {name:ref.path.split('/').pop(),type:'image/png',base64:f.base64};
 }
-const imageJobText=job=>`${job.id} ${job.version} の候補画像を1枚だけ生成してください。${job.reference?`添付した参照画像（${job.reference.path.split('/').pop()}）に色・明るさ・画風を合わせてください。`:''}${job.brief} 画像に文字やIDは描き込まないでください。生成後は再生成や加工をせず、そのPNG原本をGoogle Drive接続でマイドライブに ${job.file} として保存し、リンクを返してください。同名ファイルがすでにあれば上書きせず、そのリンクを返してください。`;
-const imageSaveText=d=>`直前に生成した ${d.id} ${d.version} の画像を再生成せず、そのPNG原本をGoogle Drive接続でマイドライブに ${d.file} として保存し、リンクを返してください。同名ファイルがすでにあれば保存せず、そのリンクを返してください。`;
+// Human 2026-12-07: the Drive save fails (account storage full). The extension
+// now saves the generated PNG itself, so the job no longer asks for Drive.
+const imageJobText=job=>`${job.id} ${job.version} の候補画像を1枚だけ生成してください。${job.reference?`添付した参照画像（${job.reference.path.split('/').pop()}）に色・明るさ・画風を合わせてください。`:''}${job.brief} 画像に文字やIDは描き込まないでください。生成後は再生成や加工をしないでください。`;
 // After an image post: watch the same chat until the image and its Drive link
 // show up. A link is not proof of the file (checked outside the extension).
 // Each follow-up is sent at most once; a post whose result is unknown is
 // re-read by autoVerify, never resent.
 const IMAGE_WAIT_MAX=45*60000;
+// The generated image is read in the page (adapter mode read-image) and saved
+// to Downloads/<IMAGE_DOWNLOAD_DIR>/<file>. The Mac intake takes it from there
+// into Git. Only the one image after our own image job's post is read.
+const IMAGE_DOWNLOAD_DIR='vamp-pon-originals';
+const IMAGE_FILE=/^yorunoshirube-[a-z0-9-]+-v\d+\.png$/;
+async function downloadOriginal(c,t,d){
+  if(!IMAGE_FILE.test(d.file??''))return {event:'IMAGE_FILE_INVALID'};
+  const r=await invoke(c,t,'read-image');
+  if(r.event!=='IMAGE_READ'||typeof r.base64!=='string')return {event:r.event};
+  const bytes=Uint8Array.from(atob(r.base64),ch=>ch.charCodeAt(0));
+  if(bytes.length!==r.size)return {event:'IMAGE_SIZE_MISMATCH'};
+  const sha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const original={sha256,size:r.size,width:r.width,height:r.height,file:`${IMAGE_DOWNLOAD_DIR}/${d.file}`};
+  let id;
+  try{id=await chrome.downloads.download({url:'data:image/png;base64,'+r.base64,filename:original.file,conflictAction:'overwrite',saveAs:false});}
+  catch{return {event:'DOWNLOAD_FAILED'};}
+  for(let i=0;i<60;i++){
+    const [x]=await chrome.downloads.search({id});
+    if(x?.state==='complete')return {event:'DOWNLOADED',original:{...original,downloadId:id}};
+    if(!x||x.state==='interrupted')return {event:'DOWNLOAD_INTERRUPTED',error:x?.error??null};
+    await sleep(250);
+  }
+  return {event:'DOWNLOAD_PENDING'};
+}
 const IMAGE_OPEN=['POSTED','SAVE_SENDING','SAVE_REQUESTED','RETRY_SENDING','RETRY_REQUESTED'];
 async function closeImageDelivery(d,phase,extra={}){
   const {imageDeliveryHistory=[]}=await S.get('imageDeliveryHistory');
@@ -464,9 +489,15 @@ async function followImageDelivery(c,s,generation){
   if(d.phase==='SAVE_SENDING'||d.phase==='RETRY_SENDING')return waitMore(d.phase);
   if(seen.driveLink)return closeImageDelivery(d,'LINKED',{image:d.image||!!seen.image});
   if(d.phase==='SAVE_REQUESTED')return closeImageDelivery(d,'SAVE_UNCONFIRMED');
+  if(seen.image){
+    // Nothing is posted: the original is read and saved locally. A failed read
+    // is retried at the next check until IMAGE_WAIT_MAX.
+    const got=await downloadOriginal(c,t,d);
+    if(got.event==='DOWNLOADED')return closeImageDelivery(d,'DOWNLOADED',{image:true,original:got.original});
+    return waitMore('IMAGE_'+got.event);
+  }
   let next,prompt,imageTool=false,attachment=null;
-  if(seen.image){next='SAVE';prompt=imageSaveText(d);}
-  else if(d.phase==='POSTED'){
+  if(d.phase==='POSTED'){
     next='RETRY';prompt=d.text;imageTool=true;
     if(d.reference){
       attachment=await loadReference(c,d.reference);
@@ -508,7 +539,7 @@ function queueVerifiedOriginal(rows,delivery,source) {
     progress[`candidate${delivery.version.toUpperCase()}`],
     ...(Array.isArray(progress.additionalCandidates)?progress.additionalCandidates:[])];
   const original=candidates.find(candidate=>candidate?.version===delivery.version&&
-    candidate.storage?.provider==='google-drive'&&candidate.storage.status==='verified'&&
+    ['google-drive','git'].includes(candidate.storage?.provider)&&candidate.storage.status==='verified'&&
     candidate.storage.candidateKey===delivery.file&&
     /^[a-f0-9]{64}$/i.test(candidate.storage.sha256??''));
   return original?{key:delivery.key}:null;
@@ -1187,7 +1218,51 @@ async function retryRolloverChecks(){
     await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+5000});
   });
 }
+// Observed 2026-12-07: rollover #93 stayed in WAIT_NEW_CHAT for hours with an
+// unsent draft on the project page (the worker likely died mid-send), and it
+// also blocked the self-reload. A send runs inside the single-writer queue, so
+// a handover still in OPEN/WAIT when this check holds the queue is orphaned.
+// After ROLLOVER_ORPHAN_AFTER the tab decides, read-only first:
+//  - still the project page (no chat was opened): not posted. Our draft is
+//    cleared, the tab closed, and an automatic handover resumes its schedule;
+//  - a chat of this project: re-read it (VERIFY), never resent;
+//  - anything else (tab gone, placeholder, elsewhere): a person decides.
+const ROLLOVER_ORPHAN_AFTER=10*60000;
+async function recoverOrphanedRollover(){
+  for(const {id} of await listProfiles())await withProfile(id,async()=>{
+    const {rollover:txn,config:c,state:s}=await read();
+    if(!txn||!['OPEN_NEW_CHAT','WAIT_NEW_CHAT'].includes(txn.phase)||Date.now()-(txn.startedAt??0)<ROLLOVER_ORPHAN_AFTER)return;
+    const tab=txn.tabId!=null?await chrome.tabs.get(txn.tabId).catch(()=>null):null;
+    const project='https://chatgpt.com'+txn.projectPath;
+    let plain=null;try{const u=new URL(tab?.url??'');plain=u.origin+u.pathname;}catch{}
+    if(txn.phase==='OPEN_NEW_CHAT'&&txn.tabId==null||tab&&plain===project){
+      if(tab){
+        const res=await invoke({...c,prompt:txn.text,projectPath:txn.projectPath,imageTool:!!txn.imageJob},{id:tab.id},'clear-initial-draft').catch(e=>({event:e.message}));
+        await S.set({lastClearedDraft:{at:Date.now(),event:res.event,why:'ORPHANED_HANDOVER',own:!!res.ownDraft,length:res.backup?.length??0}});
+        if(res.backup)await S.set({draftBackup:{at:Date.now(),why:'ORPHANED_HANDOVER',text:res.backup}});
+        await closeTab(tab.id);
+      }
+      const {text:_t,...summary}=txn;
+      await S.set({lastRollover:{...summary,abandonedAt:Date.now(),how:'AUTO_ORPHAN_NOT_POSTED'}});
+      await S.remove('rollover');
+      await chrome.alarms.clear(A(ROLLOVER_ALARM));
+      const resume=txn.continueAfter&&['ATTEMPTING','INSTALLED_OR_UPDATED'].includes(s?.reason);
+      const next={...s,pending:null,enabled:!!resume,reason:resume?'ROLLOVER_ORPHAN_RESUMED':'ROLLOVER_ABANDONED',nextDue:Date.now()+SOON,lastOutputAt:Date.now()};
+      await save(next);
+      if(resume){F().halted=false;await schedule(c,next,{soon:true});}
+      await record({event:'ROLLOVER_ORPHAN_ABANDONED',number:txn.number,resumed:!!resume});
+      return;
+    }
+    if(tab&&projectPathOf(plain)===txn.projectPath&&chatIdOf(plain)&&chatIdOf(plain)!==chatIdOf(txn.fromUrl)){
+      await S.set({rollover:{...txn,tabId:tab.id,phase:'VERIFY',newUrl:plain,verifyTries:0,cause:'ORPHANED'}});
+      await chrome.alarms.create(A(ROLLOVER_ALARM),{when:Date.now()+5000});
+      return;
+    }
+    await toHuman(txn,tab?'USER_OR_NAVIGATION':'ROLLOVER_TAB_UNAVAILABLE');
+  });
+}
 async function selfCheck(){
+  await recoverOrphanedRollover().catch(()=>{});
   await retryRolloverChecks().catch(()=>{});
   await retryUnknownChecks().catch(()=>{});
   await applyLocalSetup().catch(()=>{});
