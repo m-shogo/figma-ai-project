@@ -6,7 +6,7 @@ const ALARM='figma-continuation';
 const SUMMARY_ALARM='figma-summary';
 const ROLLOVER_ALARM='figma-rollover-verify';
 const ROLLOVER_VERIFY_LIMIT=5;
-const WORKER_BUILD='0.20.2';
+const WORKER_BUILD='0.20.3';
 // Stops the human already sees on screen, or that are the human's own action.
 const HOUR_MS=3600000;
 const QUIET_STOPS=['USER_STOP','INSTALLED_OR_UPDATED','CANCELLED','STOP_BEFORE_CONFIGURE','ACTION_INVALID'];
@@ -1239,22 +1239,31 @@ async function findOwnProjectTab(c,txn,project){
   const look=async t=>invoke({...c,prompt:txn.text,projectPath:txn.projectPath,imageTool:!!txn.imageJob},{id:t.id},'initial-draft-state').catch(()=>null);
   for(const t of await chrome.tabs.query({url:'https://chatgpt.com/*'})){
     if(plainOf(t.url)!==project)continue;
+    await crumb({step:'LOOK',tab:t.id,status:t.status??null,discarded:!!t.discarded});
     let r=t.discarded||t.status!=='complete'?null:await look(t);
+    await crumb({step:'LOOKED',tab:t.id,event:r?.event??null,ownText:r?.ownText??null,composer:r?.composer??null});
     // A restored tab may not be loaded yet; the draft survived the restart, so a reload keeps it.
-    if(!r){await chrome.tabs.reload(t.id).catch(()=>{});await waitTabComplete(t.id).catch(()=>{});r=await look(t);}
+    if(!r){await chrome.tabs.reload(t.id).catch(()=>{});await waitTabComplete(t.id).catch(()=>{});r=await look(t);
+      await crumb({step:'RELOADED',tab:t.id,event:r?.event??null,ownText:r?.ownText??null,composer:r?.composer??null});}
     if(r?.ownText)return {...t,url:project};
   }
   return null;
 }
+// Breadcrumbs (no page text): where the last orphan check got to, so a stall
+// can be read from storage. Observed 2026-12-07 14:49-14:57: nothing happened.
+const crumb=step=>chrome.storage.local.set({orphanCheck:{at:Date.now(),build:WORKER_BUILD,profile:current,...step}}).catch(()=>{});
 async function recoverOrphanedRollover(){
+  await crumb({step:'START'});
   for(const {id} of await listProfiles())await withProfile(id,async()=>{
     const {rollover:txn,config:c,state:s}=await read();
     if(!txn||!['OPEN_NEW_CHAT','WAIT_NEW_CHAT'].includes(txn.phase)||Date.now()-(txn.startedAt??0)<ROLLOVER_ORPHAN_AFTER)return;
+    await crumb({step:'ORPHAN',phase:txn.phase});
     const project='https://chatgpt.com'+txn.projectPath;
     let tab=txn.tabId!=null?await chrome.tabs.get(txn.tabId).catch(()=>null):null;
     // After a browser restart the tab comes back under a new id. A restored
     // project page whose composer still holds our own unsent text is ours.
     if(!tab&&txn.phase==='WAIT_NEW_CHAT')tab=await findOwnProjectTab(c,txn,project);
+    await crumb({step:'TAB',found:!!tab,url:tab?String(tab.url).slice(0,120):null});
     let plain=null;try{const u=new URL(tab?.url??'');plain=u.origin+u.pathname;}catch{}
     if(txn.phase==='OPEN_NEW_CHAT'&&txn.tabId==null||tab&&plain===project){
       if(tab){
@@ -1310,7 +1319,7 @@ async function reloadIfNewer(){
 }
 async function selfCheck(){
   await reloadIfNewer().catch(()=>{});
-  await recoverOrphanedRollover().catch(()=>{});
+  await recoverOrphanedRollover().catch(e=>crumb({step:'ERROR',error:String(e?.message??e).slice(0,200)}));
   await retryRolloverChecks().catch(()=>{});
   await retryUnknownChecks().catch(()=>{});
   await applyLocalSetup().catch(()=>{});
