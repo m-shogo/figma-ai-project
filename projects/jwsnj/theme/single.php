@@ -62,7 +62,7 @@ if (get_post_type() === 'post') {
 <main id="global_contents" class="global_contents" itemscope itemprop="mainContentOfPage">
   <?php if (!post_password_required($post->ID)) : ?>
     <section>
-      <?php get_template_part('template-parts/_visual'); ?>
+      <?php get_template_part('template-parts/_type-archive-visual', null, ['heading' => 'p']); ?>
       <div class="global_inner _content">
         <div class="gc_main _oneColumn">
           <article itemscope itemtype="https://schema.org/NewsArticle">
@@ -140,7 +140,7 @@ if (get_post_type() === 'post') {
     </section>
   <?php else: ?>
     <section>
-      <?php get_template_part('template-parts/_visual'); ?>
+      <?php get_template_part('template-parts/_type-archive-visual', null, ['heading' => 'p']); ?>
       <div class="global_inner _content">
         <div class="module_password">
           <?php echo get_the_password_form(); ?>

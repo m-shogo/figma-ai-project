@@ -5,11 +5,13 @@ import {execFileSync} from 'node:child_process';
 const read = p => readFileSync(new URL('../theme/'+p,import.meta.url),'utf8');
 const archive = read('template-parts/_news-archive.php');
 const css = read('css/project/news_archive.css');
-test('home fallback and category share archive owner, other queries retain original path',()=>{
+test('post archives share the news owner, and other types use the type visual',()=>{
   for(const file of ['archive.php','index.php']){
     const s=read(file);
-    assert.match(s,/is_home\(\) \|\| is_category\(\)/);
+    assert.match(s,/is_home\(\) \|\| is_category\(\) \|\| is_tag\(\) \|\| is_date\(\) \|\| is_author\(\)/);
     assert.match(s,/get_template_part\('template-parts\/_news-archive'\)/);
+    assert.match(s,/_type-archive-visual/);
+    assert.doesNotMatch(s,/_visual'/);
     assert.match(s,/get_sidebar\('archive'\)/);
   }
   assert.ok(archive.indexOf('_breadCrumb')>archive.indexOf('_list-news'));
@@ -26,6 +28,8 @@ test('Figma layout uses natural wrap and scoped responsive rows',()=>{
   assert.match(css,/gap:\s*calc\(40 \* var\(--to-rem-func\)\)/);
   assert.match(css,/overflow-wrap:\s*anywhere/);
   assert.match(css,/:focus-visible/);
+  assert.match(css,/body\.blog,\s*body\.category,\s*body\.tag,\s*body\.date,\s*body\.author \{/);
+  assert.match(css,/\.has-image \{[\s\S]*\.jwsnj_newsArchive_heroTitle \.jwsnj_newsArchive_heroEnglish \.jwsnj_newsArchive_heroBubble/);
   assert.doesNotMatch(css,/white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
   assert.ok(readFileSync(new URL('../theme/images/common/ico_blossom.svg',import.meta.url)).length>0);
 });

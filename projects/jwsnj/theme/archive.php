@@ -1,10 +1,10 @@
 <?php get_header(); ?>
 <main id="global_contents" class="global_contents" itemscope itemprop="mainContentOfPage">
-  <?php if (is_home() || is_category()) : ?>
+  <?php if (is_home() || is_category() || is_tag() || is_date() || is_author()) : ?>
     <?php get_template_part('template-parts/_news-archive'); ?>
   <?php else : ?>
     <section>
-      <?php get_template_part('template-parts/_visual'); ?>
+      <?php get_template_part('template-parts/_type-archive-visual'); ?>
       <div class="global_inner _column">
         <div class="gc_main">
           <?php get_template_part('template-parts/_list-news'); ?>

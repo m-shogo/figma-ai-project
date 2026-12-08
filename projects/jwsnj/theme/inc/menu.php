@@ -4,6 +4,7 @@ add_action('after_setup_theme', function () {
     // 例 'メニューの位置を示す固有名称' => 'このメニューの位置の名称'
     'global-nav' => 'グローバルメニュー',
     'sp-nav' => 'SPハンバーガーメニュー',
+    'sp-lower-nav' => 'SPハンバーガー下部',
     'sub-nav' => 'サブメニュー',
     'footer-nav' => 'フッターメニュー',
     'sidebar-nav' => 'サイドバーメニュー',

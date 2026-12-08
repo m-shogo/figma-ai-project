@@ -14,6 +14,7 @@ function the_row() { global $i; ++$i; }
 function get_sub_field($key) { global $rows, $i; return $rows[$i][$key] ?? ''; }
 function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function esc_url($s) { return preg_match('/^javascript:/i', $s) ? '' : esc_html($s); }
+function get_theme_file_uri($path) { return '/theme/' . $path; }
 function wp_kses_post($s) { return strip_tags($s, '<img>'); }
 function get_post_meta($id, $key, $single) { return $id === 101 ? 'QA image' : ($id === 102 ? "\u{3000}\u{00a0}" : ''); }
 function wp_get_attachment_image($id, $size, $icon, $attrs) {
@@ -43,6 +44,9 @@ test('blank rows do not change surrounding valid card output or native link sema
   assert.match(mixed, /href="#qa-target" target="_blank" rel="noopener noreferrer"/);
   assert.match(mixed, /<a class="module_navigationCard">/);
   assert.match(mixed, /&lt;初等部&gt;/);
+  assert.match(mixed, /module_navigationCard_dummy/);
+  assert.match(mixed, /img_njws-logo\.svg/);
+  assert.doesNotMatch(render([{ image: 101, url: '#qa-image' }]), /module_navigationCard_dummy/);
   assert.doesNotMatch(mixed, /javascript:|#qa-unused|href=""/);
 });
 

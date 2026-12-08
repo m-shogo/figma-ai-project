@@ -53,13 +53,17 @@ test('small navigation long labels cannot force their flex row beyond its grid t
   assert.match(css, /width:\s*min\(calc\(180 \* var\(--to-rem-func\)\), 48%\)/);
   assert.doesNotMatch(small, /white-space:\s*nowrap/);
 });
-test('small navigation handles absent URLs, images and empty rows without sample placeholders', () => {
+test('small navigation uses the logo dummy when the image is empty', () => {
   assert.match(smallTemplate, /\$url = esc_url\(\(string\) get_sub_field\('url'\)\)/);
   assert.match(smallTemplate, /\$has_link = \$url !== '' && \$has_text/);
   assert.match(smallTemplate, /if \(!\$image_thumb && !\$has_text\) \{\s*continue;/);
   assert.match(smallTemplate, /<a<\?php if \(\$has_link\) : \?> href="<\?php echo \$url; \?>".*target="_blank" rel="noopener".*class="is-disabled"/);
+  assert.match(smallTemplate, /get_template_part\('template-parts\/_image-dummy'\)/);
+  assert.match(readFileSync(new URL('../theme/template-parts/_image-dummy.php', import.meta.url), 'utf8'), /img_njws-logo\.svg/);
   assert.doesNotMatch(smallTemplate, /noimage\.webp|href=""/);
   assert.match(smallTemplate, /alt=""/);
+  assert.match(css, /\.module_navigationCard_dummy/);
+  assert.match(css, /--jwsnj-color-base-lightgreen/);
 });
 
 

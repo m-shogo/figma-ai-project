@@ -3,7 +3,10 @@
 /* CODIA's 1280px body minimum is not the responsive archive contract.
    Keep other, unapproved templates unchanged until their layout review. */
 body.blog,
-body.category {
+body.category,
+body.tag,
+body.date,
+body.author {
   min-width: 0;
 }
 .global_contents > section.jwsnj_newsArchive,
@@ -546,7 +549,7 @@ body.category {
         height: calc(84 * var(--to-rem-func));
       }
     }
-    .jwsnj_newsArchive_heroBubble {
+    .jwsnj_newsArchive_heroTitle .jwsnj_newsArchive_heroEnglish .jwsnj_newsArchive_heroBubble {
       @media (calc(768 * (1 / 16 * 1rem)) <= width) {
         display: block;
         position: absolute;

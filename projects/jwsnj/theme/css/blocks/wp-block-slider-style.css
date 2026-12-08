@@ -7,7 +7,8 @@
 // ------------------------------ */
 .block-editor_wrap,
 .editor-styles-wrapper {
-  .wp-block-acf-slider {
+  .wp-block-acf-slider,
+  > .jwsnj_slider {
     margin-top: var(--wp-block-margin);
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
       margin-top: var(--wp-block-margin-large);
