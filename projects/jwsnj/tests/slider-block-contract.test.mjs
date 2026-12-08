@@ -92,6 +92,7 @@ test('slider frame follows the parts catalog and the arrows follow TOP', () => {
   assert.match(css, /&\[hidden\] \{ display: none; \}/);
   assert.match(css, /opacity: 0\.72/);
   assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /> \.jwsnj_slider \{/);
   assert.match(css, /\.jwsnj_slider_prev \{ transform: translateX\(-50%\); \}/);
   assert.match(css, /\.jwsnj_slider_next \{ transform: translateX\(50%\); \}/);
   assert.match(sliderJs, /loop: true/);

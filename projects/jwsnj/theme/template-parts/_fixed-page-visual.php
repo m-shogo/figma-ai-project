@@ -10,6 +10,7 @@ if (array_key_exists('english', $jwsnj_visual_args)) {
   $jwsnj_visual_english = rawurldecode((string) get_post_field('post_name', get_the_ID()));
 }
 $jwsnj_visual_english = trim($jwsnj_visual_english);
+$jwsnj_visual_heading = (($jwsnj_visual_args['heading'] ?? '') === 'p') ? 'p' : 'h1';
 if (array_key_exists('image_id', $jwsnj_visual_args)) {
   $jwsnj_visual_image_id = (int) $jwsnj_visual_args['image_id'];
 } else {
@@ -24,7 +25,7 @@ $image = $jwsnj_visual_image_id ? wp_get_attachment_image($jwsnj_visual_image_id
 ?>
 <header class="jwsnj_newsArchive_hero jwsnj_fixedPage_hero<?php if ($image) : ?> has-image<?php endif; ?>">
   <div class="jwsnj_newsArchive_heroTitle">
-    <h1><?php echo esc_html($jwsnj_visual_title); ?></h1>
+    <<?php echo $jwsnj_visual_heading; ?><?php if ($jwsnj_visual_heading === 'p') : ?> class="jwsnj_newsArchive_sectionTitle"<?php endif; ?>><?php echo esc_html($jwsnj_visual_title); ?></<?php echo $jwsnj_visual_heading; ?>>
     <?php if ($jwsnj_visual_english !== '') : ?>
       <p class="jwsnj_newsArchive_heroEnglish" lang="en"><?php echo esc_html($jwsnj_visual_english); ?><?php if ($image) : ?><img class="jwsnj_newsArchive_heroBubble" src="<?php echo esc_url(get_theme_file_uri('images/common/img_hero-bubble.svg')); ?>" width="16" height="14" alt=""><?php endif; ?></p>
     <?php endif; ?>

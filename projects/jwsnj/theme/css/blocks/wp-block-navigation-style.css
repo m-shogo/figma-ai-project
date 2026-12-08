@@ -43,7 +43,7 @@
           }
         }
         @media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
-          &:hover .image img {
+          &:hover .image img:not(.module_navigationCard_dummy) {
             transform: scale(1.05);
           }
         }
@@ -76,6 +76,16 @@
             @media (prefers-reduced-motion: reduce) {
               transition: none;
             }
+          }
+          &:has(.module_navigationCard_dummy) {
+            display: grid;
+            place-items: center;
+            background: var(--jwsnj-color-base-lightgreen);
+          }
+          img.module_navigationCard_dummy {
+            width: calc(40 * var(--to-rem-func));
+            height: calc(38 * var(--to-rem-func));
+            object-fit: contain;
           }
         }
         .content {
@@ -134,6 +144,11 @@
             width: min(calc(120 * var(--to-rem-func)), 42%);
             aspect-ratio: 1 / 1;
             border: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+            &:has(.module_navigationCard_dummy) {
+              border: 0;
+              border-radius: calc(5 * var(--to-rem-func));
+              background: var(--jwsnj-color-base-lightgreen);
+            }
             @media (calc(768 * (1 / 16 * 1rem)) <= width) {
               border: unset;
               width: min(calc(180 * var(--to-rem-func)), 48%);
@@ -199,7 +214,7 @@
     }
   }
   @media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
-    &[href]:hover .module_navigationCard_crop img {
+    &[href]:hover .module_navigationCard_crop img:not(.module_navigationCard_dummy) {
       transform: scale(var(--_card-hover-scale));
     }
   }
@@ -223,6 +238,11 @@
   overflow: hidden;
   aspect-ratio: 3 / 2;
   border-radius: calc(5 * var(--to-rem-func));
+  &:has(.module_navigationCard_dummy) {
+    display: grid;
+    place-items: center;
+    background: var(--jwsnj-color-base-lightgreen);
+  }
   img {
     display: block;
     width: 100%;
@@ -232,6 +252,11 @@
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
+  }
+  img.module_navigationCard_dummy {
+    width: calc(40 * var(--to-rem-func));
+    height: calc(38 * var(--to-rem-func));
+    object-fit: contain;
   }
 }
 .module_navigationCard_arrow {

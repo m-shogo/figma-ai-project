@@ -31,6 +31,15 @@ test('fixed page visual uses the page slug and the ACF visual image',()=>{
   assert.match(search,/page_img-other/);
   assert.match(search,/_fixed-page-visual/);
   assert.doesNotMatch(search,/_visual'/);
+  for (const file of ['templates/template-form.php','templates/template-oneColumn.php','templates/template-oneColumnWide.php']) {
+    const page = read(file);
+    assert.equal((page.match(/_fixed-page-visual/g) || []).length, 2);
+    assert.match(page,/jwsnj_page' => true/);
+    assert.doesNotMatch(page,/_visual'/);
+  }
+  assert.match(read('template-parts/_type-archive-visual.php'),/page_img-' \. \$jwsnj_type/);
+  assert.match(read('single.php'),/_type-archive-visual', null, \['heading' => 'p'\]/);
+  assert.doesNotMatch(read('single.php'),/_visual'/);
   for(const id of [0,7]){
     const stub='function get_the_ID(){return 5;} function get_post_field($f,$id){return "parts";} function get_field($a,$b){return '+id+';} function wp_get_attachment_image($id,$size,$icon,$attrs){return "<img src=\\\"/media/page.webp\\\">";} function get_the_title(){return "A & B";} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_theme_file_uri($s){return "/theme/".$s;} ?>';
     const html=execFileSync('php',['-r',stub+v],{encoding:'utf8'});

@@ -16,6 +16,11 @@
     if (!$image_html && trim($title) === '' && trim($text) === '') {
       continue;
     }
+    if (!$image_html) {
+      ob_start();
+      get_template_part('template-parts/_image-dummy', null, []);
+      $image_html = ob_get_clean();
+    }
     if (!$has_navigation_cards) {
       echo '<ul class="module_navigation --large">';
       $has_navigation_cards = true;

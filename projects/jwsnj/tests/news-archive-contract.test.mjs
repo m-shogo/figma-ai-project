@@ -5,11 +5,14 @@ import {execFileSync} from 'node:child_process';
 const read = p => readFileSync(new URL('../theme/'+p,import.meta.url),'utf8');
 const archive = read('template-parts/_news-archive.php');
 const css = read('css/project/news_archive.css');
-test('home fallback and category share archive owner, other queries retain original path',()=>{
+test('post archives share the news owner, and other types use the type visual',()=>{
   for(const file of ['archive.php','index.php']){
     const s=read(file);
-    assert.match(s,/is_home\(\) \|\| is_category\(\)/);
+    assert.match(s,/is_home\(\) \|\| is_category\(\) \|\| is_tag\(\) \|\| is_author\(\) \|\| \(is_date\(\) && !\$jwsnj_fiscal_year\)/);
+    assert.match(s,/get_query_var\('is_fiscal_year'\)/);
     assert.match(s,/get_template_part\('template-parts\/_news-archive'\)/);
+    assert.match(s,/get_template_part\('template-parts\/_visual'\)/);
+    assert.match(s,/_type-archive-visual/);
     assert.match(s,/get_sidebar\('archive'\)/);
   }
   assert.ok(archive.indexOf('_breadCrumb')>archive.indexOf('_list-news'));
@@ -26,6 +29,8 @@ test('Figma layout uses natural wrap and scoped responsive rows',()=>{
   assert.match(css,/gap:\s*calc\(40 \* var\(--to-rem-func\)\)/);
   assert.match(css,/overflow-wrap:\s*anywhere/);
   assert.match(css,/:focus-visible/);
+  assert.match(css,/body\.blog,\s*body\.category,\s*body\.tag,\s*body\.date,\s*body\.author \{/);
+  assert.match(css,/\.has-image \{[\s\S]*\.jwsnj_newsArchive_heroTitle \.jwsnj_newsArchive_heroEnglish \.jwsnj_newsArchive_heroBubble/);
   assert.doesNotMatch(css,/white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
   assert.ok(readFileSync(new URL('../theme/images/common/ico_blossom.svg',import.meta.url)).length>0);
 });
@@ -61,7 +66,7 @@ test('archive hero preserves CMS image ownership and no sample fallback',()=>{
   assert.match(hero,/wp_get_attachment_image\(\$image_id, 'full'/);
   assert.match(hero,/<h1>/);
   assert.doesNotMatch(hero,/noimage|figma\.com\/api\/mcp\/asset/);
-  assert.match(css,/body\.blog,\s*body\.category\s*\{\s*min-width:\s*0/);
+  assert.match(css,/body\.blog,\s*body\.category,\s*body\.tag,\s*body\.date,\s*body\.author\s*\{\s*min-width:\s*0/);
   assert.match(css,/aspect-ratio:\s*335 \/ 146/);
   assert.match(css,/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 2fr\)/);
   assert.match(css,/min-height:\s*calc\(400 \* var\(--to-rem-func\)\)/);
@@ -258,7 +263,7 @@ test('front-page routes latest-posts settings to the existing index owner and pr
   const front=read('front-page.php');
   const indexPath=new URL('../theme/index.php',import.meta.url).pathname;
   const render=home=>{
-    const stub='function is_home(){return '+(home?'true':'false')+';} function is_category(){return false;} function get_header(){echo "[header]";} function get_footer(){echo "[footer]";} function get_theme_file_uri($p){return "/theme/".$p;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_template_part($p,$name=null,$args=[]){if($p==="template-parts/_top-about-intro" && count($args["items"]??[])!==4){throw new RuntimeException("expected four About items");} if($p==="index"){include '+JSON.stringify(indexPath)+';}else{echo "[".$p."]";}} ?>';
+    const stub='function is_home(){return '+(home?'true':'false')+';} function is_category(){return false;} function is_tag(){return false;} function is_author(){return false;} function is_date(){return false;} function get_query_var($name){return false;} function get_header(){echo "[header]";} function get_footer(){echo "[footer]";} function get_theme_file_uri($p){return "/theme/".$p;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_template_part($p,$name=null,$args=[]){if($p==="template-parts/_top-about-intro" && count($args["items"]??[])!==4){throw new RuntimeException("expected four About items");} if($p==="index"){include '+JSON.stringify(indexPath)+';}else{echo "[".$p."]";}} ?>';
     return execFileSync('php',['-r',stub+front],{encoding:'utf8'});
   };
   const posts=render(true);

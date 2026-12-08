@@ -26,11 +26,13 @@
     ?>
     <li class="navigation">
       <a<?php if ($has_link) : ?> href="<?php echo $url; ?>"<?php if ($target) : ?> target="_blank" rel="noopener"<?php endif; ?><?php else : ?> class="is-disabled"<?php endif; ?>>
-        <?php if ($image_thumb) : ?>
-          <div class="image">
+        <div class="image">
+          <?php if ($image_thumb) : ?>
             <img src="<?php echo esc_url($image_thumb); ?>" alt="" width="120" height="120">
-          </div>
-        <?php endif; ?>
+          <?php else : ?>
+            <?php get_template_part('template-parts/_image-dummy', null, []); ?>
+          <?php endif; ?>
+        </div>
         <?php if ($has_text) : ?>
         <div class="content">
           <?php if ($title !== '') : ?>
