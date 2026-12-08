@@ -30,7 +30,7 @@
           <?php if ($image_thumb) : ?>
             <img src="<?php echo esc_url($image_thumb); ?>" alt="" width="120" height="120">
           <?php else : ?>
-            <?php get_template_part('template-parts/_image-dummy'); ?>
+            <?php get_template_part('template-parts/_image-dummy', null, []); ?>
           <?php endif; ?>
         </div>
         <?php if ($has_text) : ?>

@@ -96,7 +96,7 @@
         </div>
       </div>
       <div class="gn_search">
-        <button type="button" class="gn_close" id="gn_close" aria-label="メニューを閉じる"><span>閉じる</span></button>
+        <button type="button" class="gn_close" id="gn_close" tabindex="-1" aria-hidden="true"><span>閉じる</span></button>
       </div>
     </nav>
   </div>

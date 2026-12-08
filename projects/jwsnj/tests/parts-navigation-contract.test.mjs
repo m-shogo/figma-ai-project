@@ -58,7 +58,7 @@ test('small navigation uses the logo dummy when the image is empty', () => {
   assert.match(smallTemplate, /\$has_link = \$url !== '' && \$has_text/);
   assert.match(smallTemplate, /if \(!\$image_thumb && !\$has_text\) \{\s*continue;/);
   assert.match(smallTemplate, /<a<\?php if \(\$has_link\) : \?> href="<\?php echo \$url; \?>".*target="_blank" rel="noopener".*class="is-disabled"/);
-  assert.match(smallTemplate, /get_template_part\('template-parts\/_image-dummy'\)/);
+  assert.match(smallTemplate, /get_template_part\('template-parts\/_image-dummy', null, \[\]\)/);
   assert.match(readFileSync(new URL('../theme/template-parts/_image-dummy.php', import.meta.url), 'utf8'), /img_njws-logo\.svg/);
   assert.doesNotMatch(smallTemplate, /noimage\.webp|href=""/);
   assert.match(smallTemplate, /alt=""/);

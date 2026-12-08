@@ -18,7 +18,7 @@
     }
     if (!$image_html) {
       ob_start();
-      get_template_part('template-parts/_image-dummy');
+      get_template_part('template-parts/_image-dummy', null, []);
       $image_html = ob_get_clean();
     }
     if (!$has_navigation_cards) {

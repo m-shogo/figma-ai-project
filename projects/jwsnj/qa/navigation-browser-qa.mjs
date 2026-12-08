@@ -305,7 +305,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     await page.waitForFunction(y => Math.abs(window.scrollY - y) <= 2, scroll);
     await hamburger.click();
     await waitState(true);
-    await page.locator('#gn_close').click();
+    await hamburger.click();
     await waitState(false);
     // Cross the actual CSS/JS breakpoint with the SP submenu explicitly collapsed.
     await hamburger.click();
