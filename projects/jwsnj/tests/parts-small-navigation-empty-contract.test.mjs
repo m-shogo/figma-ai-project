@@ -11,6 +11,8 @@ function get_sub_field($key) { global $rows, $i; return $rows[$i][$key] ?? ''; }
 function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function esc_url($s) { return preg_match('/^javascript:/i', $s) ? '' : esc_html($s); }
 function wp_get_attachment_image_url($id, $size) { return in_array($id, [101, 102], true) ? '/fixture.webp' : false; }
+function get_theme_file_uri($path) { return '/theme/' . $path; }
+function get_template_part($path, $name = null, $args = []) { include dirname($GLOBALS['argv'][2], 3) . '/' . $path . '.php'; }
 include $argv[2];
 `;
 const render = rows => execFileSync('php', ['-r', stub, Buffer.from(JSON.stringify(rows)).toString('base64'), template], { encoding: 'utf8' }).trim();
@@ -40,6 +42,8 @@ test('small navigation preserves valid cards, long text, disabled links and esca
 
 test('small navigation keeps zero labels and suppresses whitespace-only sibling elements', () => {
   const titleOnly = render([{ title: '0', text: ' \n ', url: '#qa-zero' }]);
+  assert.match(titleOnly, /module_navigationCard_dummy/);
+  assert.match(titleOnly, /img_njws-logo\.svg/);
   assert.match(titleOnly, /href="#qa-zero"/);
   assert.match(titleOnly, /<h2 class="title">0<\/h2>/);
   assert.doesNotMatch(titleOnly, /class="text"/);
