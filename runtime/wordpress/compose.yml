@@ -44,6 +44,8 @@ services:
       - ./wp-dropins/local-runtime-recover.php:/var/www/html/wp-content/local-runtime-recover.php:ro
       - ./mu-plugins/00-local-runtime-guard.php:/var/www/html/wp-content/mu-plugins/00-local-runtime-guard.php:ro
       - ./mu-plugins/10-local-hot-reload.php:/var/www/html/wp-content/mu-plugins/10-local-hot-reload.php:ro
+      - ./mu-plugins/20-local-menu-io.php:/var/www/html/wp-content/mu-plugins/20-local-menu-io.php:ro
+      - ./plugins/menu-only-import-export:/var/www/html/wp-content/plugins/menu-only-import-export:ro
       - ./apache/conf.d/00-local-nocache.conf:/etc/apache2/conf-enabled/00-local-nocache.conf:ro
 
   cli:
@@ -67,6 +69,8 @@ services:
       - ./wp-dropins/local-runtime-recover.php:/var/www/html/wp-content/local-runtime-recover.php:ro
       - ./mu-plugins/00-local-runtime-guard.php:/var/www/html/wp-content/mu-plugins/00-local-runtime-guard.php:ro
       - ./mu-plugins/10-local-hot-reload.php:/var/www/html/wp-content/mu-plugins/10-local-hot-reload.php:ro
+      - ./mu-plugins/20-local-menu-io.php:/var/www/html/wp-content/mu-plugins/20-local-menu-io.php:ro
+      - ./plugins/menu-only-import-export:/var/www/html/wp-content/plugins/menu-only-import-export:ro
     working_dir: /var/www/html
     entrypoint: ["wp"]
 

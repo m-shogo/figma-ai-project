@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: メニューのみ インポート/エクスポート
- * Description: 外観 → メニューだけを JSON で書き出し・読み込みします。WordPress 公式のメニュー API / Importer と同じ手順です。
- * Version: 1.2.0
+ * Plugin Name: メニューとパターンのインポート/エクスポート
+ * Description: 外観 → メニューと、管理画面で作ったパターンを JSON で書き出し・読み込みします。パターンの slug とカテゴリも編集できます。
+ * Version: 1.3.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  */
@@ -10,6 +10,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/pattern-io.php';
 
 const MENU_ONLY_IO_CAP            = 'edit_theme_options';
 const MENU_ONLY_IO_FORMAT         = 'menu-only-import-export';
