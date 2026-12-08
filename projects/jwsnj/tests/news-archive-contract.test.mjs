@@ -8,10 +8,11 @@ const css = read('css/project/news_archive.css');
 test('post archives share the news owner, and other types use the type visual',()=>{
   for(const file of ['archive.php','index.php']){
     const s=read(file);
-    assert.match(s,/is_home\(\) \|\| is_category\(\) \|\| is_tag\(\) \|\| is_date\(\) \|\| is_author\(\)/);
+    assert.match(s,/is_home\(\) \|\| is_category\(\) \|\| is_tag\(\) \|\| is_author\(\) \|\| \(is_date\(\) && !\$jwsnj_fiscal_year\)/);
+    assert.match(s,/get_query_var\('is_fiscal_year'\)/);
     assert.match(s,/get_template_part\('template-parts\/_news-archive'\)/);
+    assert.match(s,/get_template_part\('template-parts\/_visual'\)/);
     assert.match(s,/_type-archive-visual/);
-    assert.doesNotMatch(s,/_visual'/);
     assert.match(s,/get_sidebar\('archive'\)/);
   }
   assert.ok(archive.indexOf('_breadCrumb')>archive.indexOf('_list-news'));
