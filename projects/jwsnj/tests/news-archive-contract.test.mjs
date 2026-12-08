@@ -65,7 +65,7 @@ test('archive hero preserves CMS image ownership and no sample fallback',()=>{
   assert.match(hero,/wp_get_attachment_image\(\$image_id, 'full'/);
   assert.match(hero,/<h1>/);
   assert.doesNotMatch(hero,/noimage|figma\.com\/api\/mcp\/asset/);
-  assert.match(css,/body\.blog,\s*body\.category\s*\{\s*min-width:\s*0/);
+  assert.match(css,/body\.blog,\s*body\.category,\s*body\.tag,\s*body\.date,\s*body\.author\s*\{\s*min-width:\s*0/);
   assert.match(css,/aspect-ratio:\s*335 \/ 146/);
   assert.match(css,/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 2fr\)/);
   assert.match(css,/min-height:\s*calc\(400 \* var\(--to-rem-func\)\)/);
