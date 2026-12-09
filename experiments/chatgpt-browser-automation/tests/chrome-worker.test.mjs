@@ -57,6 +57,11 @@ async function harness({outcome='CONFIRMED',state=initialState(),probe='IDLE_EMP
   return {db,net,message,fireAlarm,tabLoaded,icons,reloads,modes,downloads,verifyPostedArgs,get probes(){return probes;},tabs,removed,created,initialCalls,verifyCalls,alarms,get alarm(){return alarm;},get calls(){return calls;},get verifies(){return verifies;},entered,release,rejects:sender=>listener({action:'once'},sender,()=>{throw Error('Unexpected reply');})===false};
 }
 // In-memory Slack / GitHub. Records every request; never touches the network.
+// Like the GitHub contents API: base64 wrapped every 60 characters, with the byte size.
+function queueBody(assets,extra={}){
+ const bytes=Buffer.from(JSON.stringify({executionScope:'candidate-only',assets,...extra}));
+ return {encoding:'base64',size:bytes.length,content:bytes.toString('base64').replace(/(.{60})/g,'$1\n')};
+}
 function defaultNet({sha=()=>'a'.repeat(40),merged=false,slack='ok'}={}){
   const net={requests:[],sha,merged,slack};
   net.fetch=async(url,init={})=>{
@@ -121,7 +126,7 @@ test('legacy pending failure is preserved when startup requires reconciliation',
  assert.equal(h.db.lastFailure.reason,'UI_TIMEOUT');
  assert.equal(h.db.state.reason,'RECONCILE_REQUIRED');
  const result=await h.message({action:'status'});
- assert.equal(result.workerBuild,'0.20.4');
+ assert.equal(result.workerBuild,'0.20.5');
  assert.equal(h.calls,0);
 });
 test('human reconciliation matches the attempt and releases only its unsent cooldown without sending',async()=>{
@@ -783,7 +788,7 @@ test('fresh chat preserves an image tab with no Drive link and reports the obser
  assert.equal(h.db.lastRollover.keepOldTab,true);
  assert.equal(h.db.lastRollover.closedOldTabs,0);
  assert.ok(h.tabs.some(t=>t.url===OLD_URL));
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.4',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.5',extra:{}});
  assert.match(text,/画像あり \/ Driveリンク未検出/);
  assert.match(text,/タブを保持/);
 });
@@ -802,14 +807,14 @@ test('image queue waits when empty and posts an approved candidate only once',as
  const net=defaultNet(),base=net.fetch;
  let assets=[],httpStatus=200;
  net.fetch=async(url,init)=>url.includes('/contents/')?
-  {status:httpStatus,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+  {status:httpStatus,json:async()=>queueBody(assets)}:base(url,init);
  const h=await harness({state:running(),net,configPatch:{...projectConfig,figma:false,freshChat:true,
   github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'}});
  h.tabs[0].url=OLD_URL;
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,0);
  assert.equal(h.db.imageQueueCheck.status,'WAITING');
- assert.match(report({...h.db,uiBuild:'0.20.4'}),/画像制作キューの更新を待っています/);
+ assert.match(report({...h.db,uiBuild:'0.20.5'}),/画像制作キューの更新を待っています/);
  assets=[{id:'stage1-background',queueStatus:'ready',activation:'human-approved-single-candidate',progress:{
   approvedRun:{count:1,version:'v02',driveFileName:'yorunoshirube-stage1-background-v02.png'}
  },generate:'夜道の地面パッチだけ。'}];
@@ -840,7 +845,23 @@ test('image queue waits when empty and posts an approved candidate only once',as
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,1);
  assert.equal(h.db.imageQueueCheck.status,'UNAVAILABLE');
- assert.match(report({...h.db,uiBuild:'0.20.4'}),/画像制作キューを取得できませんでした/);
+ assert.match(report({...h.db,uiBuild:'0.20.5'}),/画像制作キューを取得できませんでした/);
+});
+test('image queue: a queue past the old 150000-character base64 cap is still read and its job is sent',async()=>{
+ const net=defaultNet(),base=net.fetch;
+ const row={id:'char-asa-design-sheet-04',queueStatus:'ready',activation:'human-approved-single-candidate',generate:'地面だけ。',
+  progress:{approvedRun:{count:1,version:'v01',driveFileName:'yorunoshirube-char-asa-design-sheet-04-v01.png'}}};
+ const body=queueBody([row],{notes:'あ'.repeat(40000)});
+ assert.ok(body.content.length>150000&&body.size<1000000,'fixture is past the old cap and inside the API inline limit');
+ net.fetch=async(url,init)=>url.includes('/contents/')?{status:200,json:async()=>body}:base(url,init);
+ const h=await harness({state:running(),net,probe:()=>({event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:false,driveLink:false}}),
+  initial:()=>({event:'CONFIRMED',clickAttempted:true,phase:'VERIFY_RECEIPT',newUrl:NEW_URL,turnKey:'t1'}),configPatch:{...projectConfig,figma:false,freshChat:true,
+  github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'}});
+ h.tabs[0].url=OLD_URL;
+ await h.fireAlarm();
+ assert.notEqual(h.db.imageQueueCheck?.status,'UNAVAILABLE');
+ assert.equal(h.initialCalls.length,1);
+ assert.match(h.initialCalls[0].prompt,/char-asa-design-sheet-04 v01/);
 });
 test('local-setup.json is applied once on an update: settings change and the stopped 案件 starts',async()=>{
  const net=defaultNet();const base=net.fetch;let served=0;
@@ -899,7 +920,7 @@ test('max thinking effort is passed to every send and shown in the report',async
  await h.fireAlarm();
  assert.equal(h.db.state.sent,1);assert.equal(h.db.attemptDetails.outcome.effort.after,'High');
  const {report}=await import('../modern/chrome/presentation.mjs');
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.4',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.5',extra:{}});
  assert.match(text,/思考の強さ: 毎回最大 \/ 最後の送信: 最大にした（Instant → High）/);
 });
 test('a handover left for a person as "not found" is re-checked once by a new build and then continues',async()=>{
@@ -910,7 +931,7 @@ test('a handover left for a person as "not found" is re-checked once by a new bu
  assert.equal(h.db.rollover.phase,'RECONCILE');assert.equal(h.db.state.enabled,false);
  verifyResult={event:'INITIAL_VERIFIED',newUrl:NEW_URL,turnKey:'t9'};
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.20.4');
+ assert.equal(h.db.rollover.phase,'VERIFY');assert.equal(h.db.rollover.recheckedBy,'0.20.5');
  await h.fireAlarm('figma-rollover-verify');
  assert.equal(h.db.rollover,undefined);assert.equal(h.db.config.url,NEW_URL);assert.equal(h.db.state.enabled,true,'the schedule continues');
  assert.equal(h.initialCalls.length,1,'never posted twice');
@@ -934,7 +955,7 @@ test('image follow-up: waits for the image, saves the original to Downloads, pos
  const row=(id,v)=>({id,queueStatus:'ready',activation:'human-approved-single-candidate',generate:'地面だけ。',progress:{approvedRun:{count:1,version:v,driveFileName:`yorunoshirube-${id}-${v}.png`}}});
  let assets=[row('stage1-background','v04')];
  net.fetch=async(url,init)=>url.includes('/contents/')?
-  {status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+  {status:200,json:async()=>queueBody(assets)}:base(url,init);
  let look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:false,driveLink:false}};
  let read={event:'IMAGE_NOT_LOADED',count:0};
  const THIRD_URL=NEW_URL.replace('22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333');
@@ -970,7 +991,7 @@ test('image follow-up: waits for the image, saves the original to Downloads, pos
  await h.fireAlarm();
  assert.equal(h.initialCalls.length,2);assert.match(h.initialCalls[1].prompt,/^pickup-exp v02/);
  assert.equal(h.db.config.url,THIRD_URL);
- const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.4',extra:{}});
+ const text=report({...(await h.message({action:'status'})),uiBuild:'0.20.5',extra:{}});
  assert.match(text,/画像制作の進み具合: pickup-exp v02 \/ 投稿済み・生成待ち/);
 });
 test('image follow-up: an interrupted download is retried at the next check, then stalls',async()=>{
@@ -978,7 +999,7 @@ test('image follow-up: an interrupted download is retried at the next check, the
  const net=defaultNet(),base=net.fetch;
  const assets=[{id:'enemy-onbu',queueStatus:'ready',activation:'human-approved-single-candidate',generate:'敵1体。',progress:{approvedRun:{count:1,version:'v01',driveFileName:'yorunoshirube-enemy-onbu-v01.png'}}}];
  net.fetch=async(url,init)=>url.includes('/contents/')?
-  {status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+  {status:200,json:async()=>queueBody(assets)}:base(url,init);
  let state='interrupted';
  const h=await harness({state:running(),net,probe:{event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:true,driveLink:false}},download:()=>state,
   readImage:()=>({event:'IMAGE_READ',size:png.length,width:1,height:1,base64:png.toString('base64')}),configPatch:{...projectConfig,figma:false,freshChat:true,
@@ -995,7 +1016,7 @@ test('image follow-up: no image retries once with the chip; a Drive link closes 
  const net=defaultNet(),base=net.fetch;
  const assets=[{id:'enemy-onbu',queueStatus:'ready',activation:'human-approved-single-candidate',generate:'敵1体。',progress:{approvedRun:{count:1,version:'v01',driveFileName:'yorunoshirube-enemy-onbu-v01.png'}}}];
  net.fetch=async(url,init)=>url.includes('/contents/')?
-  {status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+  {status:200,json:async()=>queueBody(assets)}:base(url,init);
  let look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:false,driveLink:false}};
  const h=await harness({state:running(),net,probe:()=>look,configPatch:{...projectConfig,figma:false,freshChat:true,
   github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'},
@@ -1013,7 +1034,7 @@ test('a re-read that gave up on an automatic post is retried once by a new build
  const st={...initialState(),enabled:false,pending:'p1',reason:'RECONCILE_REQUIRED',lastAttempt:Date.now()-600000};
  const h=await harness({state:st,stored:{attemptDetails:{at:Date.now()-600000,url:config.url,prompt:'保存だけ',attempt:'p1',kind:'IMAGE_SAVE'}},alarmPresent:false});
  await h.fireAlarm('figma-self-check');await new Promise(r=>setTimeout(r,30));await h.message({action:'status'});
- assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.equal(h.db.state.enabled,true);assert.equal(h.db.attemptDetails.recheckedBy,'0.20.4');
+ assert.equal(h.db.state.reason,'RESULT_UNKNOWN_AUTO');assert.equal(h.db.state.enabled,true);assert.equal(h.db.attemptDetails.recheckedBy,'0.20.5');
  await h.fireAlarm();
  assert.equal(h.db.state.pending,null);assert.equal(h.db.state.reason,'CONFIRMED_BY_EXTENSION');assert.equal(h.calls,0,'never resent');
  assert.equal(h.verifyPostedArgs[0].prompt,'保存だけ');
@@ -1029,7 +1050,7 @@ test('image queue attaches the approved reference image, and holds the post when
  const row=ref=>({id:'stage1-background',queueStatus:'ready',activation:'human-approved-single-candidate',generate:'地面だけ。',progress:{approvedRun:{count:1,version:'v06',driveFileName:'yorunoshirube-stage1-background-v06.png',referenceImage:ref}}});
  let assets=[row({path:'docs/agent-work/refs/ground.png',sha256:'0'.repeat(64)})],refHits=0;
  net.fetch=async(url,init)=>url.includes('/contents/docs/agent-work/refs/')?(refHits++,{status:200,json:async()=>({type:'file',encoding:'base64',size:png.length,content:png.toString('base64').replace(/(.{8})/g,'$1\n')})}):
-  url.includes('/contents/')?{status:200,json:async()=>({encoding:'base64',content:Buffer.from(JSON.stringify({executionScope:'candidate-only',assets})).toString('base64')})}:base(url,init);
+  url.includes('/contents/')?{status:200,json:async()=>queueBody(assets)}:base(url,init);
  let look={event:'IDLE_EMPTY',replyState:'DONE',imageDelivery:{image:false,driveLink:false}};
  const h=await harness({state:running(),net,probe:()=>look,configPatch:{...projectConfig,figma:false,freshChat:true,
   github:{repo:'o/r',branch:'main',stopOnPr:null},imageQueuePath:'docs/jobs.json'},

@@ -56,8 +56,10 @@ export async function fetchImageQueue({repo, branch}, path) {
   if (!await chrome.permissions.contains({origins: [GITHUB_ORIGIN]})) return null;
   try {
     const {status, body} = await gh(`/repos/${segment(repo)}/contents/${segment(path)}?ref=${encodeURIComponent(branch)}`);
-    if (status !== 200 || body?.encoding !== 'base64' || typeof body.content !== 'string' || body.content.length > 150000) return null;
-    const bytes = Uint8Array.from(atob(body.content), char => char.charCodeAt(0));
+    // The contents API inlines files up to 1 MB. The old 150000-character cap on
+    // the base64 text silently turned a grown queue into "unavailable" (2026-12-09).
+    if (status !== 200 || body?.encoding !== 'base64' || typeof body.content !== 'string' || !(body.size > 0) || body.size > 1000000) return null;
+    const bytes = Uint8Array.from(atob(body.content.replace(/\s/g, '')), char => char.charCodeAt(0));
     const queue = JSON.parse(new TextDecoder().decode(bytes));
     return queue.executionScope === 'candidate-only' && Array.isArray(queue.assets) ? queue.assets : null;
   } catch {
