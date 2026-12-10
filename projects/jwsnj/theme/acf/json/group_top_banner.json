@@ -3,6 +3,31 @@
     "title": "トップ_バナー",
     "fields": [
         {
+            "key": "field_jwsnj_top_banner_image",
+            "label": "フッター手前の画像",
+            "name": "top_banner_image",
+            "aria-label": "",
+            "type": "image",
+            "instructions": "入れると、フッター手前の画像をこの画像に差し替えます。空のときは既存のバナー行を出し、行も空なら画像は出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "return_format": "id",
+            "preview_size": "medium",
+            "library": "all",
+            "min_width": "",
+            "min_height": "",
+            "min_size": "",
+            "max_width": "",
+            "max_height": "",
+            "max_size": "",
+            "mime_types": ""
+        },
+        {
             "key": "field_5d5cb8c6b61f8",
             "label": "バナー",
             "name": "top_banner-01",

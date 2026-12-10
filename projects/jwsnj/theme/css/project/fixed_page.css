@@ -14,6 +14,9 @@ body:has(.jwsnj_fixedPageMain) { min-width: 0; }
 }
 .jwsnj_fixedPage_hero .jwsnj_newsArchive_heroImage .jwsnj_newsArchive_heroPhoto {
   object-position: center bottom;
+  &.is-dummy {
+    object-position: center;
+  }
 }
 .jwsnj_fixedPage_inner {
   padding-block: calc(56 * var(--to-rem-func)) calc(64 * var(--to-rem-func));

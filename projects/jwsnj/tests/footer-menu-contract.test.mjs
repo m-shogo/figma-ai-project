@@ -311,10 +311,11 @@ test('footer hover color ownership excludes colored-strip and unresolved links',
   assert.match(privacy, /\&\[href\]\s*\{[\s\S]*?\&:hover\s*\{\s*opacity:\s*var\(--opacity-hover\)/);
 });
 
-test('footer SNS only reverses color for linked anchors and respects reduced motion', () => {
+test('footer SNS inverts fill and icon on hover while the rest border stays', () => {
   const sns = css.slice(css.indexOf('.gf_sns-link {'), css.indexOf('.gf_sns-icon {'));
-  assert.match(sns, /@media \(any-hover: hover\)\s*\{\s*&:where\(\[href\]\):hover\s*\{/);
-  assert.doesNotMatch(sns, /&:hover\s*\{/);
+  assert.match(sns, /border:\s*1px solid var\(--color-primary\);/);
+  assert.match(sns, /@media \(any-hover: hover\)\s*\{\s*&:hover\s*\{\s*color:\s*var\(--color-primary\);\s*background-color:\s*var\(--color-secondary\);\s*border-color:\s*var\(--color-primary\);/);
+  assert.doesNotMatch(sns, /border-width\s*:/);
   assert.match(sns, /&\[href\]\s*\{\s*&:focus-visible\s*\{/);
   assert.match(sns, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition-duration: 0s;/);
   assert.match(sns, /transition: color var\(--transition-duration\), background-color var\(--transition-duration\);/);

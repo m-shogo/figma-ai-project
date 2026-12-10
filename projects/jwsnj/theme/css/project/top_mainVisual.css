@@ -4,21 +4,31 @@
 .jwsnj_topMv {
   --jwsnj-mv-gap: calc(11 * var(--to-rem-func));
   position: relative;
+  height: calc(386 * var(--to-rem-func));
   background: var(--jwsnj-color-base-lightgreen);
-  padding-block-end: calc(11 * var(--to-rem-func));
+  padding-block-end: 0;
   .jwsnj_topMv_grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(160 * var(--to-rem-func))), 1fr));
+    flex: 0 0 auto;
+    width: calc(375 * var(--to-rem-func));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--jwsnj-mv-gap);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .jwsnj_topMv_stage,
+  .jwsnj_topMv_viewport,
+  .jwsnj_topMv_track,
+  .jwsnj_topMv_grid {
+    height: 100%;
+    min-height: 0;
+  }
   .jwsnj_topMv_item {
     position: relative;
     min-width: 0;
     min-height: 0;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: auto;
     overflow: hidden;
     border-radius: calc(3 * var(--to-rem-func));
     picture {
@@ -39,38 +49,38 @@
       }
     }
   }
-  .jwsnj_topMv_grid.is-complete {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .jwsnj_topMv_grid {
+    height: 100%;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
     grid-template-areas: "a c" "b c" "f f";
-    .jwsnj_topMv_item {
-      &:nth-child(1) { grid-area: a; border-start-start-radius: 0; border-end-start-radius: 0; }
-      &:nth-child(2) { grid-area: b; border-start-start-radius: 0; border-end-start-radius: 0; }
-      &:nth-child(3) { grid-area: c; aspect-ratio: auto; }
-      &:nth-child(4), &:nth-child(5) { display: none; }
-      &:nth-child(6) { grid-area: f; aspect-ratio: 34 / 11; border-start-end-radius: 0; border-end-end-radius: 0; }
-      &:nth-child(4) {
-        @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-          display: block;
-          grid-area: d;
-        }
-      }
-      &:nth-child(5) {
-        @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-          display: block;
-          grid-area: e;
-          border-start-end-radius: 0;
-          border-end-end-radius: 0;
-        }
-      }
-    }
+    .is-pc { display: none; }
+    .is-sp-1 { grid-area: a; border-start-start-radius: 0; border-end-start-radius: 0; }
+    .is-sp-2 { grid-area: b; border-start-start-radius: 0; border-end-start-radius: 0; }
+    .is-sp-3 { grid-area: c; }
+    .is-sp-4 { grid-area: f; border-start-end-radius: 0; border-end-end-radius: 0; }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-template-areas: "a c d e" "b c f f";
+      width: calc(680 * var(--to-rem-func));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      .is-sp { display: none; }
+      .is-pc { display: block; }
+      &.is-layout-a {
+        grid-template-areas: "a c" "b c";
+        .is-pc-1 { grid-area: a; border-start-start-radius: 0; border-end-start-radius: 0; }
+        .is-pc-2 { grid-area: b; border-start-start-radius: 0; border-end-start-radius: 0; }
+        .is-pc-3 { grid-area: c; }
+      }
+      &.is-layout-b {
+        grid-template-areas: "d e" "f f";
+        .is-pc-1 { grid-area: d; }
+        .is-pc-2 { grid-area: e; border-start-end-radius: 0; border-end-end-radius: 0; }
+        .is-pc-3 { grid-area: f; border-start-end-radius: 0; border-end-end-radius: 0; }
+      }
     }
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     --jwsnj-mv-gap: calc(20 * var(--to-rem-func));
-    padding-block-end: calc(18 * var(--to-rem-func));
+    height: calc(480 * var(--to-rem-func));
+    padding-block-end: 0;
   }
 }
 
@@ -80,16 +90,24 @@
   /* Anchor the visit badge to the photo stage, never the optional control row. */
   .jwsnj_topMv_stage { position: relative; }
   .jwsnj_topMv_viewport { overflow: hidden; }
-  .jwsnj_topMv_track { min-width: 0; }
+  .jwsnj_topMv_track {
+    display: flex;
+    gap: var(--jwsnj-mv-gap);
+    min-width: 0;
+  }
   &.is-swiper-prepared .jwsnj_topMv_track {
     display: flex;
+    gap: 0;
     width: 100%;
     transition-timing-function: linear;
     > .jwsnj_topMv_grid {
       flex-shrink: 0;
-      width: 100%;
-      height: auto;
+      width: calc(375 * var(--to-rem-func));
+      height: 100%;
       min-width: 0;
+      @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+        width: calc(680 * var(--to-rem-func));
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       transition-duration: 0ms !important;
@@ -98,6 +116,7 @@
   .jwsnj_topMv_visit {
     --_face-inset: calc(10 * var(--to-rem-func));
     --_face-hover-inset: calc(8 * var(--to-rem-func));
+    --_face-paint-inset: var(--_face-inset);
     --_face-color: var(--color-text);
     position: absolute;
     z-index: 2;
@@ -119,19 +138,22 @@
       width: calc(180 * var(--to-rem-func));
     }
     /* PC Figma 294:1142 / 294:1083: 160 → 170px and green label.
-       Keep the existing SP hover size, but not sticky touch-only hover. */
+       The white disc grows. The content box stays at the rest size so the
+       label does not reflow while the width transition runs. */
     @media (any-hover: hover) {
       &:hover {
-        --_face-inset: var(--_face-hover-inset);
+        --_face-paint-inset: var(--_face-hover-inset);
         --_face-color: var(--color-primary);
       }
     }
     &:focus-visible {
-      --_face-inset: var(--_face-hover-inset);
+      --_face-paint-inset: var(--_face-hover-inset);
       --_face-color: var(--color-primary);
     }
   }
   .jwsnj_topMv_visitFace {
+    position: relative;
+    isolation: isolate;
     display: grid;
     justify-items: center;
     align-content: center;
@@ -139,10 +161,27 @@
     width: calc(100% - var(--_face-inset));
     aspect-ratio: 1;
     border-radius: 50%;
-    background: var(--color-secondary);
+    background: transparent;
     color: var(--_face-color);
     text-align: center;
-    transition: width var(--transition-duration), color var(--transition-duration);
+    transition: color var(--transition-duration);
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 0;
+      left: 50%;
+      top: 50%;
+      width: calc(100% + var(--_face-inset) - var(--_face-paint-inset));
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--color-secondary);
+      transform: translate(-50%, -50%);
+      transition: width var(--transition-duration);
+    }
+    > * {
+      position: relative;
+      z-index: 1;
+    }
     img {
       display: block;
       width: calc(36 * var(--to-rem-func));
@@ -155,6 +194,9 @@
     }
     @media (prefers-reduced-motion: reduce) {
       transition: none;
+      &::before {
+        transition: none;
+      }
     }
   }
   .jwsnj_topMv_visitLabel {

@@ -21,7 +21,7 @@ const url='http://127.0.0.1:'+server.address().port;
 // This is a CSS/markup integration check, not a WordPress runtime or ACF test.
 const fixedTopMarkup = ['_top-catchphrase.php', '_top-applicants.php'].map(file => {
   const path = resolve(root, 'template-parts', file);
-  const stub = 'function get_theme_file_uri($path) { return "/" . ltrim($path, "/"); } function esc_url($url) { return htmlspecialchars($url, ENT_QUOTES, "UTF-8"); } ';
+  const stub = 'function get_theme_file_uri($path) { return "/" . ltrim($path, "/"); } function esc_url($url) { return htmlspecialchars($url, ENT_QUOTES, "UTF-8"); } function esc_html($text) { return htmlspecialchars($text, ENT_QUOTES, "UTF-8"); } ';
   return execFileSync('php', ['-r', stub + 'include ' + JSON.stringify(path) + ';'], {encoding: 'utf8'});
 }).join('\n');
 // Exercise the already-approved About fixture through the real views; URL and
@@ -62,9 +62,9 @@ const renderBanner=rows=>{
 };
 // Temporary #869 branch only: this is not approval to publish the watermarked file.
 const provisionalBanner=renderBanner([]);
-assert.match(provisionalBanner,/class="top_banner-01 is-standin"/);
-assert.match(provisionalBanner,/<img[^>]*src="\/images\/top\/img_banner\.webp"/);
-assert.doesNotMatch(provisionalBanner,/<a[\s>]|https?:\/\//);
+assert.equal(provisionalBanner,'');
+assert.doesNotMatch(provisionalBanner,/img_banner\.webp|<a[\s>]|https?:\/\//);
+const standinMarkup='<div id="top_banner-01" class="top_banner-01 is-standin"><img src="/images/top/img_banner.webp" alt="" width="1380" height="340" decoding="async"></div>';
 assert.ok(readFileSync(resolve(root,'images/top/img_banner.webp')).length>0);
 assert.equal(renderBanner([{img:false},{img:[],title:''},{img:-1}]),'');
 const bannerMarkup=[renderBanner([bannerRows[2]]),renderBanner(bannerRows)];
@@ -78,7 +78,7 @@ const ctaMarkup=renderCta(false)+renderCta(true);
  // The photos keep moving. There is no stop control.
  const mvPath=resolve(root,'template-parts/_top-mv-grid.php');
 const mvMarkup=execFileSync('php',['-r',
-  'function get_theme_file_uri($s){return "/".ltrim($s,"/");} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} include '+JSON.stringify(mvPath)+';'
+  'function get_theme_file_uri($s){return "/".ltrim($s,"/");} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} include '+JSON.stringify(mvPath)+';'
 ],{encoding:'utf8'});
 const report=[];
 const resizeFailures=[];
@@ -121,7 +121,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      assert.equal(rest.toggle,null);
      assert.ok(near(rest.badge.width,rest.desktop?180:140)&&near(rest.badge.height,rest.badge.width),JSON.stringify(rest));
      assert.ok(near(rest.photo.right-rest.badge.right,rest.desktop?48:20)&&near(rest.badge.bottom-rest.photo.bottom,rest.desktop?14:11),JSON.stringify(rest));
-     assert.ok(rest.fits&&rest.after.y>=rest.badge.bottom-1&&rest.visiblePhotos.length===(rest.desktop?6:4)&&rest.visiblePhotos.every(x=>x.loaded),JSON.stringify(rest));
+     assert.ok(rest.fits&&rest.after.y>=rest.badge.bottom-1&&rest.visiblePhotos.length===(rest.desktop?6:8)&&rest.visiblePhotos.every(x=>x.loaded),JSON.stringify(rest));
      assert.ok(rest.labelFits&&near(rest.label.height,2*rest.labelLineHeight)&&rest.label.x>=rest.face.x&&rest.label.right<=rest.face.right+1,JSON.stringify(rest));
      const bus=rest.visiblePhotos.filter(x=>x.file==='img_mv-06.webp');
      assert.equal(bus.length,1);
@@ -150,10 +150,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      const box=n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,right:b.right,bottom:b.bottom,width:b.width,height:b.height};};
      const color=value=>{const n=document.createElement('span');n.style.color=value;el.append(n);const c=getComputedStyle(n).color;n.remove();return c;};
      return {face:box(face),label:box(label),icon:box(icon),arrow:box(arrow),
+       disc:parseFloat(getComputedStyle(face,'::before').width),
        source:icon.getAttribute('src'),decoded:icon.naturalWidth>0,
        glyphSize:parseFloat(getComputedStyle(arrow,'::before').fontSize),
        color:getComputedStyle(face).color,normal:color('var(--color-text)'),primary:color('var(--color-primary)'),
-       duration:getComputedStyle(face).transitionDuration,hover:matchMedia('(any-hover: hover)').matches,
+       duration:getComputedStyle(face).transitionDuration,discDuration:getComputedStyle(face,'::before').transitionDuration,hover:matchMedia('(any-hover: hover)').matches,
        focus:el.matches(':focus-visible'),desktop:matchMedia('(min-width: 67.5rem)').matches};
    });
    for(const width of [320,375,767,768,1079,1080,1380]){
@@ -174,7 +175,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        if(normal.hover){
          await visit.hover();
          const hover=await visitState();
-         assert.ok(near(hover.face.width,hoverWidth)&&hover.color===hover.primary,JSON.stringify(hover));
+         assert.ok(near(hover.disc,hoverWidth)&&near(hover.face.width,faceWidth)&&hover.color===hover.primary,JSON.stringify(hover));
+         assert.ok(['label','icon','arrow'].every(key=>near(hover[key].x,normal[key].x)&&near(hover[key].y,normal[key].y)&&near(hover[key].width,normal[key].width)),JSON.stringify({normal,hover}));
          await visit.screenshot({path:out+'/mv-visit-hover-'+name+'-'+width+'.png'});
          await mvPage.mouse.move(0,0);
          const leave=await visitState();
@@ -194,12 +196,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        await mvPage.keyboard.press('Shift+Tab');
        await visit.focus();
        const focus=await visitState();
-       assert.ok(focus.focus&&near(focus.face.width,hoverWidth)&&focus.color===focus.primary,JSON.stringify(focus));
+       assert.ok(focus.focus&&near(focus.disc,hoverWidth)&&near(focus.face.width,faceWidth)&&focus.color===focus.primary,JSON.stringify(focus));
        await visit.screenshot({path:out+'/mv-visit-focus-'+name+'-'+width+'.png'});
        await visit.evaluate(el=>{el.blur();el.removeAttribute('href');document.querySelector('#mv-qa-before').remove();document.querySelector('#mv-qa-after').remove();});
        await mvPage.emulateMedia({reducedMotion:'no-preference'});
-       const duration=(await visitState()).duration.split(',').map(s=>parseFloat(s));
-       assert.ok(duration.length===2&&duration.every(v=>v===0.3),JSON.stringify(duration));
+       const motion=await visitState();
+       const duration=motion.duration.split(',').map(s=>parseFloat(s));
+       const discDuration=motion.discDuration.split(',').map(s=>parseFloat(s));
+       assert.ok(duration.length===1&&duration[0]===0.3&&discDuration.length===1&&discDuration[0]===0.3,JSON.stringify(motion));
      }
      console.log(JSON.stringify({mvVisitDetail:'PASS',engine:name,width,normal}));
    }
@@ -1675,6 +1679,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
       const hoverCapable = await page.evaluate(()=>matchMedia('(any-hover: hover)').matches);
       if(hoverCapable){
         await snsLink.hover();
+        const hovered = await snsState();
+        assert.deepEqual(colors(hovered),snsReverse);
+        assert.ok(hovered.size.every(n=>Math.abs(n-32)<=1), JSON.stringify(hovered));
+        await page.mouse.move(1,1);
         assert.deepEqual(colors(await snsState()),snsNormal);
       }
       await page.mouse.move(1,1);
@@ -2572,7 +2580,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    await bannerPage.goto(url);
    await bannerPage.evaluate(markup=>{
      document.body.innerHTML='<main class="global_contents">'+markup+'</main><div id="banner-after">次のコンテンツ</div>';
-   },provisionalBanner);
+   },standinMarkup);
    const standin=bannerPage.locator('.top_banner-01.is-standin');
    const image=standin.locator('img');
    assert.equal(await standin.locator('a,button,[tabindex]').count(),0);

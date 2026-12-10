@@ -30,7 +30,7 @@ foreach (is_array($rows) ? $rows : [] as $row) {
     'image_html' => $image,
   ];
 }
-if (!$items) {
+if (!$items && !function_exists('get_field')) {
   // Figma sample copy and the five stored course photos. Editor rows replace them.
   $samples = [
     ['img_course-preschool.webp', '幼児部', '行事や活動を通して、日本語や日本の文化に親しみます。'],

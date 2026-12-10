@@ -1,5 +1,19 @@
 <?php
-// Existing editor-managed banner list. An empty field shows the watermarked stand-in.
+// Existing editor-managed banner list. An empty field does not show the watermarked stand-in.
+$banner_image_id = function_exists('get_field') ? get_field('top_banner_image') : 0;
+$banner_image_id = (is_int($banner_image_id) || is_string($banner_image_id))
+  ? filter_var($banner_image_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+  : 0;
+if ($banner_image_id && function_exists('wp_attachment_is_image') && wp_attachment_is_image($banner_image_id)) {
+  $banner_photo = wp_get_attachment_image($banner_image_id, 'full', false, ['loading' => 'lazy', 'decoding' => 'async']);
+  if ($banner_photo !== '') {
+    $banner_file = (string) get_post_meta($banner_image_id, '_wp_attached_file', true);
+    $banner_base = wp_basename($banner_file);
+    $banner_class = preg_match('/^img_banner(?:-\d+)?(?:-scaled)?\.webp$/i', $banner_base) ? 'is-standin' : 'is-photo';
+    echo '<div id="top_banner-01" class="top_banner-01 ' . esc_attr($banner_class) . '">' . $banner_photo . '</div>';
+    return;
+  }
+}
 $banner_rows = function_exists('get_field') ? get_field('top_banner-01') : [];
 $banner_field_empty = !is_array($banner_rows) || $banner_rows === [];
 $banner_items = [];
@@ -32,7 +46,7 @@ foreach (is_array($banner_rows) ? $banner_rows : [] as $row) {
   ];
 }
 if (!$banner_items) {
-  if (!$banner_field_empty) {
+  if (!$banner_field_empty || function_exists('get_field')) {
     return;
   }
   // Human 2026-12-01: show the watermarked photo until the licensed file replaces it.

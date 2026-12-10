@@ -14,7 +14,8 @@ test('fixed page preserves CMS body, password gate and existing sidebar ownershi
   assert.match(s,/new Custom_Sidebar_Walker_Nav_Menu/);
   assert.match(s,/'fallback_cb' => false/);
   assert.match(v,/get_field\('page_img', get_the_ID\(\)\)/);
-  assert.doesNotMatch(v,/noimage|figma\.com\/api\/mcp\/asset/);
+  assert.match(v,/img_hero-dummy-logo\.svg/);
+  assert.doesNotMatch(v,/noimage\.webp|figma\.com\/api\/mcp\/asset/);
   for(const file of ['page.php','sidebar.php','template-parts/_fixed-page-visual.php','template-parts/_breadCrumb.php']){
     execFileSync('php',['-l',new URL('../theme/'+file,import.meta.url).pathname]);
   }
@@ -45,15 +46,16 @@ test('fixed page visual uses the page slug and the ACF visual image',()=>{
     const html=execFileSync('php',['-r',stub+v],{encoding:'utf8'});
     assert.match(html,/<h1>A &amp; B<\/h1>/);
     assert.match(html,/lang="en">parts/);
-    assert.equal(html.includes('has-image'),!!id);
-    assert.equal(html.includes('img_hero-bubble.svg'),!!id);
-    assert.equal(html.includes('<img'),!!id);
+    assert.match(html,/has-image/);
+    assert.match(html,/img_hero-bubble\.svg/);
+    assert.equal(html.includes('/media/page.webp'),!!id);
+    assert.equal(html.includes('img_hero-dummy-logo.svg'),!id);
   }
-  const passed='$args=["title"=>"Missing","english"=>"404","image_id"=>0]; function get_field(){throw new Exception("default field");} function get_the_title(){throw new Exception("default title");} function get_post_field(){throw new Exception("default slug");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+  const passed='$args=["title"=>"Missing","english"=>"404","image_id"=>0]; function get_field(){throw new Exception("default field");} function get_the_title(){throw new Exception("default title");} function get_post_field(){throw new Exception("default slug");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_theme_file_uri($s){return "/theme/".$s;} ?>';
   const forced=execFileSync('php',['-r',passed+v],{encoding:'utf8'});
   assert.match(forced,/<h1>Missing<\/h1>/);
   assert.match(forced,/lang="en">404/);
-  assert.doesNotMatch(forced,/has-image|<img/);
+  assert.match(forced,/has-image[\s\S]*img_hero-dummy-logo\.svg/);
 });
 test('empty sidebar emits no landmark and actual menu is reused',()=>{
   const s=read('sidebar.php');

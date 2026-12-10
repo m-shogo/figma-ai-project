@@ -22,6 +22,9 @@ $image = $jwsnj_visual_image_id ? wp_get_attachment_image($jwsnj_visual_image_id
   'decoding' => 'async',
   'sizes' => '(min-width: 768px) 67vw, 100vw',
 ]) : '';
+if (!$image) {
+  $image = '<img class="jwsnj_newsArchive_heroPhoto is-dummy" src="' . esc_url(get_theme_file_uri('images/common/img_hero-dummy-logo.svg')) . '" alt="" width="64" height="60" loading="eager" decoding="async">';
+}
 ?>
 <header class="jwsnj_newsArchive_hero jwsnj_fixedPage_hero<?php if ($image) : ?> has-image<?php endif; ?>">
   <div class="jwsnj_newsArchive_heroTitle">

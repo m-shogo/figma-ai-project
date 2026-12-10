@@ -94,24 +94,29 @@
       width: calc(40 * var(--to-rem-func));
       aspect-ratio: 1;
       padding: 0;
-      border: 0;
+      border: 1px solid var(--color-accent);
       border-radius: 50%;
       color: var(--color-secondary);
       background: var(--color-accent);
       pointer-events: auto;
       cursor: pointer;
-      transition: opacity var(--transition-duration);
+      transition: color var(--transition-duration), background-color var(--transition-duration);
       &::before {
         content: '\f061' / '';
         font: 400 calc(14 * var(--to-rem-func))/1 var(--font-awesome);
       }
       &:focus-visible {
+        color: var(--color-accent);
+        background: var(--color-secondary);
+        border-color: var(--color-accent);
         outline: 2px solid var(--color-primary);
         outline-offset: 2px;
       }
-      &:hover:not(:focus-visible) {
-        @media (any-hover: hover) {
-          opacity: 0.72;
+      @media (any-hover: hover) {
+        &:hover:not(:disabled, [aria-disabled='true']) {
+          color: var(--color-accent);
+          background: var(--color-secondary);
+          border-color: var(--color-accent);
         }
       }
       @media (prefers-reduced-motion: reduce) {

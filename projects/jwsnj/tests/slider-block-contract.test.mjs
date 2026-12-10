@@ -90,7 +90,9 @@ test('slider frame follows the parts catalog and the arrows follow TOP', () => {
   assert.match(css, /content: '\\f061'/);
   assert.match(css, /\.jwsnj_slider_prev::before \{ transform: rotate\(180deg\); \}/);
   assert.match(css, /&\[hidden\] \{ display: none; \}/);
-  assert.match(css, /opacity: 0\.72/);
+  assert.match(css, /border: 1px solid var\(--color-accent\)/);
+  assert.match(css, /&:hover:not\(:disabled, \[aria-disabled='true'\]\) \{\s*color: var\(--color-accent\);\s*background: var\(--color-secondary\);\s*border-color: var\(--color-accent\);/);
+  assert.doesNotMatch(css, /opacity: 0\.72/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /> \.jwsnj_slider \{/);
   assert.match(css, /\.jwsnj_slider_prev \{ transform: translateX\(-50%\); \}/);

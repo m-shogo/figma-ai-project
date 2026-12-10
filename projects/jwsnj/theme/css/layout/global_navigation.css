@@ -208,6 +208,12 @@
       overflow-wrap: anywhere;
       word-break: normal;
       line-break: strict;
+      /* URLが未確定の項目は span のまま、隣の項目と同じ文字色にする。 */
+      &:is(span) {
+        color: var(--color-text);
+        cursor: default;
+        text-decoration-line: none;
+      }
       &::after {
         content: none;
       }
@@ -402,6 +408,7 @@
     &.menu {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
+      /* Figma SP 512:2520: full-width rows, 16px between the bordered lines. */
       gap: calc(16 * var(--to-rem-func));
       @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
         display: flex;
@@ -418,7 +425,12 @@
       }
       a {
         display: block;
+        width: 100%;
+        box-sizing: border-box;
         overflow-wrap: anywhere;
+        &:not([href]) {
+          cursor: default;
+        }
         @media (width < calc(1080 * (1 / 16 * 1rem))) {
           padding-block-end: calc(16 * var(--to-rem-func));
           font-family: var(--font-jwsnj-ja);
@@ -477,9 +489,10 @@
     text-decoration: none;
     transition: color var(--transition-duration), background-color var(--transition-duration);
     @media (any-hover: hover) {
-      &:where([href]):hover {
+      &:hover {
         color: var(--color-primary);
         background-color: var(--color-secondary);
+        border-color: var(--color-primary);
       }
     }
     &[href]:focus-visible {

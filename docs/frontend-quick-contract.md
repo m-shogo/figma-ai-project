@@ -51,7 +51,7 @@ Flow / Flex / Grid / relational overlap / intentional absolute・fixed・sticky 
 
 順番や使用件数をKPIにしない。
 
-`gap` は並びの**あいだ**だけに入る。先頭の上、末尾の下、すでに padding がある辺には入らない。`justify-content` / `align-content` の余りも、Figma がその側に空きを置いていないなら配らない。空きの所有者を Figma で見てから、間は `gap`、端や片側だけは `padding` / `margin`。入れたあと、意図しない辺に空きが増えていないか実測する。Human 2026-10-01。この取り違えは多い。
+`gap` は並びの**あいだ**だけに入る。先頭の上、末尾の下、すでに padding がある辺には入らない。`justify-content` / `align-content` の余りも、Figma がその側に空きを置いていないなら配らない。空きの所有者を Figma で見てから、間は `gap`、端や片側だけは `padding` / `margin`。入れたあと、意図しない辺に空きが増えていないか実測する。Human 2026-10-01。この取り違えは多い。`gap` を消すときも同じで、現行 Figma の行の高さと行間を先に見る。「枠いっぱい」は幅の指示であり、Figma にある行間まで消さない（Human 2026-12-10）。
 
 ### 3.1 デザイン実装の基本は指摘前に自分で確認する（Human 2026-11-25）
 
