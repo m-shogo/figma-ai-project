@@ -7,6 +7,7 @@
   height: calc(386 * var(--to-rem-func));
   background: var(--jwsnj-color-base-lightgreen);
   padding-block-end: 0;
+  margin-block-end: calc(11 * var(--to-rem-func));
   .jwsnj_topMv_grid {
     display: grid;
     flex: 0 0 auto;
@@ -81,6 +82,7 @@
     --jwsnj-mv-gap: calc(20 * var(--to-rem-func));
     height: calc(480 * var(--to-rem-func));
     padding-block-end: 0;
+    margin-block-end: calc(14 * var(--to-rem-func));
   }
 }
 

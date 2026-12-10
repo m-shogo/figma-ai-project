@@ -405,10 +405,10 @@
   }
   .gn_links-02 {
     pointer-events: auto;
+    /* Figma SP 512:2520: full-width rows, 16px between the bordered lines. */
     &.menu {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      /* Figma SP 512:2520: full-width rows, 16px between the bordered lines. */
       gap: calc(16 * var(--to-rem-func));
       @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
         display: flex;
