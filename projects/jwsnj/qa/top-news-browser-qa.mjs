@@ -44,11 +44,15 @@ async function prepareTopCapture(page, engine, width, variant) {
   assert.ok(evidence.length > 0 && evidence.every(img => img.complete && img.error === null &&
     img.natural.every(value => value > 0) && img.source), JSON.stringify(evidence));
   for (const file of ['img_applicants.webp', 'img_instagram.svg']) {
-    assert.equal(evidence.filter(img => new URL(img.source, base).pathname.endsWith('/images/top/'+file)).length,
-      1, JSON.stringify(evidence));
+    assert.equal(evidence.filter(img => {
+      const path = new URL(img.source, base).pathname;
+      return file === 'img_applicants.webp'
+        ? /\/img_applicants(?:-scaled)?\.webp$/.test(path)
+        : path.endsWith('/images/top/'+file);
+    }).length, 1, JSON.stringify(evidence));
   }
   if (variant === 'about') {
-    assert.ok(evidence.some(img => new URL(img.source, base).pathname.endsWith('/images/top/img_about-overview.webp')));
+    assert.ok(evidence.some(img => /\/img_about-overview(?:-scaled)?\.webp$/.test(new URL(img.source, base).pathname)));
   }
   console.log(JSON.stringify({topCaptureAssets:'PASS',engine,width,variant,count:evidence.length}));
 }
@@ -91,7 +95,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             index: card.hasAttribute('data-swiper-slide-index') ? Number(card.dataset.swiperSlideIndex) : i
           })).sort((a, b) => a.index - b.index));
           assert.deepEqual(actual.map(item => item.title), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
-          assert.deepEqual(actual.map(item => item.src.split('/').pop()), [
+          assert.deepEqual(actual.map(item => item.src.split('/').pop().replace(/-scaled(?=\.webp$)/, '')), [
             'img_course-preschool.webp', 'img_course-elementary.webp', 'img_course-junior.webp',
             'img_course-high.webp', 'img_course-international.webp'
           ]);
@@ -386,7 +390,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(f.titleFont, fixed.desktop?'46px':'36px');
         assert.deepEqual(f.padding, fixed.desktop?[100,100]:[64,64]);
         assert.equal(f.gap, fixed.desktop?90:40);
-        assert.ok(f.photoPath.endsWith('/images/top/img_applicants.webp')&&f.assets.length===4&&
+        assert.ok(/\/img_applicants(?:-scaled)?\.webp$/.test(f.photoPath)&&f.assets.length===4&&
           f.assets.every(asset=>asset.natural.every(n=>n>0)&&asset.rect.width>0&&asset.rect.height>0),JSON.stringify(f));
         assert.ok(near(f.image.width,f.photo.width*0.9302,2)&&near(f.image.height,f.image.width*1.25,2)&&
           near(f.photo.bottom-f.image.bottom,f.photo.width*0.0698,2)&&near(f.shadow[0],f.image.width,2)&&
@@ -436,7 +440,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             pressed:card.querySelector('[data-about-select]').getAttribute('aria-pressed'),
             links:card.querySelectorAll('a[href]').length
           })));
-          assert.deepEqual(actual.map(({title,file})=>[title,file]),[
+          assert.deepEqual(actual.map(({title,file})=>[title,file.replace(/-scaled(?=\.webp$)/, '')]),[
             ['学校概要','img_about-overview.webp'],['教育環境','img_mv-05.webp'],
             ['教育内容','img_about-education.webp'],['交通アクセス','img_mv-06.webp']
           ]);
@@ -498,7 +502,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         ];
         for(const [i,card] of aboutData.cards.entries()) {
           const expected=expectedCrops[i],crop=aboutData.desktop?expected.pc:expected.sp;
-          assert.ok(card.source.endsWith('/images/top/'+expected.file),JSON.stringify(card));
+          assert.ok(card.source.split('/').pop().replace(/-scaled(?=\.webp$)/, '')===expected.file,JSON.stringify(card));
           assert.deepEqual(card.natural,expected.natural);
           assert.ok(card.fit==='fill'&&card.overflow==='hidden'&&card.fits&&card.pressed==='false'&&near(card.arrow,24),JSON.stringify(card));
           assert.ok(card.crop.every((value,index)=>near(value,crop[index],0.002)),JSON.stringify({card,crop}));

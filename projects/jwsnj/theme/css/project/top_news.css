@@ -168,7 +168,7 @@
           font-weight: 700;
           line-height: 1.3;
           letter-spacing: 0.05em;
-          white-space: nowrap;
+          overflow-wrap: anywhere;
           text-align: center;
         }
       }

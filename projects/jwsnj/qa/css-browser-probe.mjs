@@ -129,7 +129,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      assert.ok(Math.abs(parseFloat(bus[0].position.split(' ')[1])-38.5809)<0.02,JSON.stringify(bus));
      assert.ok(rest.visiblePhotos.filter(x=>x.file!=='img_mv-06.webp').every(x=>x.position==='50% 100%'),JSON.stringify(rest.visiblePhotos));
      if(width===375||width===1380){
-       await mv.locator('.jwsnj_topMv_item:nth-child(6)').screenshot({path:out+'/mv-bus-crop-'+name+'-'+width+'.png'});
+       await mv.locator('.jwsnj_topMv_item:has(img.is-still-bus)').first().screenshot({path:out+'/mv-bus-crop-'+name+'-'+width+'.png'});
      }
     await mvPage.emulateMedia({reducedMotion:'no-preference'});
     await mvPage.waitForFunction(()=>document.querySelector('.jwsnj_topMv').classList.contains('is-swiper-ready'));
