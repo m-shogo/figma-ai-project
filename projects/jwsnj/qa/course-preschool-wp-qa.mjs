@@ -144,6 +144,12 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               featureTitles:[...e.querySelectorAll('.jwsnj_courseFeatures_title')].map(t=>parseFloat(getComputedStyle(t).fontSize)),
               featureCards:box('.jwsnj_courseFeatures_cards'),
               badge:box('.jwsnj_courseFeatures_number img'),
+              scheduleTimes:[...e.querySelectorAll('.jwsnj_courseSchedule_entry')].map(row=>{
+                const time=row.querySelector('.jwsnj_courseSchedule_time'), dot=row.querySelector('.jwsnj_courseSchedule_dot'), copy=row.querySelector('.jwsnj_courseSchedule_entryContent');
+                const r=time.getBoundingClientRect(), d=dot.getBoundingClientRect(), c=copy.getBoundingClientRect(), entry=row.getBoundingClientRect();
+                const style=getComputedStyle(time);
+                return {text:time.textContent.trim(),height:r.height,line:parseFloat(style.lineHeight),width:r.width,rail:d.left+d.width/2-entry.left,copyStart:c.left-entry.left,clearance:d.left-r.right,scrollFits:time.scrollWidth<=time.clientWidth+1};
+              }),
               scheduleEntryFonts:[...e.querySelectorAll('.jwsnj_courseSchedule_entryContent')].map(row=>{
                 const title=row.querySelector('.jwsnj_courseSchedule_entryTitle'), body=row.querySelector('.jwsnj_courseSchedule_entryText');
                 return [title ? parseFloat(getComputedStyle(title).fontSize) : null, body ? parseFloat(getComputedStyle(body).fontSize) : null];
@@ -193,6 +199,12 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           }
           assert.deepEqual(metrics.ctaButtons.map(b=>b.background),['rgb(42, 170, 181)','rgb(236, 107, 97)']);
           assert.deepEqual(metrics.ctaButtons.map(b=>b.border),['rgb(107, 210, 206)','rgb(236, 107, 97)']);
+          assert.equal(metrics.scheduleTimes.length,8);
+          for (const time of metrics.scheduleTimes) {
+            assert.ok(time.height<=time.line+1 && time.scrollFits && time.clearance>=0,JSON.stringify(time));
+            assert.ok(Math.abs(time.rail-(metrics.desktop?122:77.5)*(originalSize * scale / 16))<=1,JSON.stringify(time));
+            assert.ok(Math.abs(time.copyStart-(metrics.desktop?160:95)*(originalSize * scale / 16))<=1,JSON.stringify(time));
+          }
           assert.equal(metrics.schedulePhotos.length,4);
           if (!metrics.desktop) {
             const [first, second, third, fourth] = metrics.schedulePhotos;

@@ -170,6 +170,12 @@ try {
               annualLabelFonts:[...document.querySelectorAll('.jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
               annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
               annualLabelInsets:[...document.querySelectorAll('.jwsnj_courseAnnual_event .jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).marginTop)),
+              scheduleTimes:[...document.querySelectorAll('.jwsnj_courseSchedule_entry')].map(row=>{
+                const time=row.querySelector('.jwsnj_courseSchedule_time'), dot=row.querySelector('.jwsnj_courseSchedule_dot'), copy=row.querySelector('.jwsnj_courseSchedule_entryContent');
+                const r=time.getBoundingClientRect(), d=dot.getBoundingClientRect(), c=copy.getBoundingClientRect(), entry=row.getBoundingClientRect();
+                const style=getComputedStyle(time);
+                return {text:time.textContent.trim(),height:r.height,line:parseFloat(style.lineHeight),width:r.width,rail:d.left+d.width/2-entry.left,copyStart:c.left-entry.left,clearance:d.left-r.right,scrollFits:time.scrollWidth<=time.clientWidth+1};
+              }),
               scheduleEntryFonts:[...document.querySelectorAll('.jwsnj_courseSchedule_entryContent')].map(row=>{
                 const title=row.querySelector('.jwsnj_courseSchedule_entryTitle'), body=row.querySelector('.jwsnj_courseSchedule_entryText');
                 return [title ? parseFloat(getComputedStyle(title).fontSize) : null, body ? parseFloat(getComputedStyle(body).fontSize) : null];
@@ -202,6 +208,12 @@ try {
           assert.equal(metrics.bodyMin, '0px');
           assert.ok(metrics.scrollWidth <= metrics.viewport + 1, JSON.stringify(metrics));
           assert.deepEqual(metrics.overflow, []);
+          assert.equal(metrics.scheduleTimes.length,8);
+          for (const time of metrics.scheduleTimes) {
+            assert.ok(time.height<=time.line+1 && time.scrollFits && time.clearance>=0,JSON.stringify(time));
+            assert.ok(Math.abs(time.rail-(metrics.desktop?122:77.5)*(fontSize / 16))<=1,JSON.stringify(time));
+            assert.ok(Math.abs(time.copyStart-(metrics.desktop?160:95)*(fontSize / 16))<=1,JSON.stringify(time));
+          }
           const bg = metrics.ctaBackground, cta = metrics.ctaSection;
           assert.ok(bg.x<=cta.x+1 && bg.right>=cta.right-1 && bg.y<=cta.y+1 && bg.bottom>=cta.bottom-1, JSON.stringify({bg,cta}));
           if (metrics.desktop) {

@@ -5,6 +5,7 @@
   --_row-gap: calc(24 * var(--to-rem-func));
   --_column-gap: calc(13 * var(--to-rem-func));
   --_time-width: calc(60 * var(--to-rem-func));
+  --_time-gap: var(--_column-gap);
   --_dot-width: calc(9 * var(--to-rem-func));
   --_dot-rail: calc(19 * var(--to-rem-func));
   display: grid;
@@ -17,7 +18,10 @@
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     --_row-gap: calc(56 * var(--to-rem-func));
     --_column-gap: calc(30.5 * var(--to-rem-func));
-    --_time-width: calc(84 * var(--to-rem-func));
+    /* The full-width colon can use a fallback glyph wider than the design font.
+       Give the time 8px extra, keeping the rail and description at their design positions. */
+    --_time-width: calc(92 * var(--to-rem-func));
+    --_time-gap: calc(22.5 * var(--to-rem-func));
     --_dot-width: calc(15 * var(--to-rem-func));
     --_dot-rail: calc(28 * var(--to-rem-func));
     gap: calc(56 * var(--to-rem-func));
@@ -74,15 +78,22 @@
 .jwsnj_courseSchedule_entry {
   position: relative;
   display: grid;
-  grid-template-columns: var(--_time-width) var(--_dot-width) minmax(0, 1fr);
-  column-gap: var(--_column-gap);
+  /* Keep the original second gap; only the time-to-dot gap absorbs the extra width. */
+  grid-template-columns: var(--_time-width) var(--_time-gap) var(--_dot-width) var(--_column-gap) minmax(0, 1fr);
+  column-gap: 0;
+  > .jwsnj_courseSchedule_dot {
+    grid-column: 3;
+  }
+  > .jwsnj_courseSchedule_entryContent {
+    grid-column: 5;
+  }
   align-items: start;
   margin: 0;
   min-width: 0;
   &:not(:last-child)::before {
     content: '';
     position: absolute;
-    inset-inline-start: calc(var(--_time-width) + var(--_column-gap) + var(--_dot-width) / 2);
+    inset-inline-start: calc(var(--_time-width) + var(--_time-gap) + var(--_dot-width) / 2);
     inset-block-start: calc(var(--_dot-rail) / 2);
     inset-block-end: calc(-1 * (var(--_row-gap) + var(--_dot-rail) / 2));
     width: 1px;
