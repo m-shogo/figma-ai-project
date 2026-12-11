@@ -63,15 +63,28 @@ if (isset($args['items']) && is_array($args['items'])) {
         <span class="jwsnj_topAbout_ja"><img src="<?php echo esc_url(get_theme_file_uri('images/common/ico_blossom.svg')); ?>" width="12" height="12" alt="">ニュージャージー補習授業校とは</span>
       </h2>
       <?php if ($about_lead === '' && !function_exists('get_field')) : ?>
-        <p class="jwsnj_topAbout_lead"><span class="jwsnj_topAbout_first">すべての生徒が、</span><span class="jwsnj_topAbout_accent">自分らしく</span>輝けるように</p>
+        <p class="jwsnj_topAbout_lead"><span class="jwsnj_topAbout_first">すべての生徒が、</span>自分らしく輝けるように</p>
       <?php elseif ($about_lead !== '') : ?>
         <p class="jwsnj_topAbout_lead"><?php
-          $lead_html = nl2br(esc_html($about_lead), false);
-          $lead_html = str_replace('自分らしく', '<span class="jwsnj_topAbout_accent">自分らしく</span>', $lead_html);
+          $lead_parts = preg_split('~<span(?:\s+[^<>]*)?>([^<>]*)</span\s*>~i', $about_lead, -1, PREG_SPLIT_DELIM_CAPTURE);
+          $lead_html = '';
+          foreach ($lead_parts as $index => $part) {
+            if ($index % 2 === 0) {
+              $lead_html .= esc_html($part);
+              continue;
+            }
+            $characters = preg_replace_callback('/\X/u', static function ($match) {
+              $text = esc_html($match[0]);
+              return preg_match('/^\s+$/u', $match[0])
+                ? $text
+                : '<span class="jwsnj_topAbout_accentChar">' . $text . '</span>';
+            }, html_entity_decode($part, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $lead_html .= '<span class="jwsnj_topAbout_accent">' . ($characters ?? esc_html($part)) . '</span>';
+          }
           if (str_starts_with($about_lead, 'すべての生徒が、')) {
             $lead_html = preg_replace('/^すべての生徒が、/u', '<span class="jwsnj_topAbout_first">すべての生徒が、</span>', $lead_html, 1);
           }
-          echo $lead_html;
+          echo nl2br($lead_html, false);
         ?></p>
       <?php endif; ?>
       <?php if ($about_description === '' && !function_exists('get_field')) : ?>
