@@ -78,6 +78,10 @@
   > * {
     grid-area: 1 / 1;
   }
+  > img {
+    width: calc(32 * var(--to-rem-func));
+    height: auto;
+  }
 }
 .jwsnj_courseFeatures_titleText {
   min-width: 0;
