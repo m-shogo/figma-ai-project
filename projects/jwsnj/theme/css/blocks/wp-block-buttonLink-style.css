@@ -14,7 +14,8 @@
     & + & {
       margin-top: calc(20 * var(--to-rem-func));
     }
-    &:not(.small) + &.small {
+    &:not(.small):where(:not(:has(> .is-style-jwsnj-small-button)), :has(> .wp-block-button:not(.is-style-jwsnj-small-button)))
+      + &:is(.small, :where(:has(> .is-style-jwsnj-small-button):not(:has(> .wp-block-button:not(.is-style-jwsnj-small-button))))) {
       margin-top: calc(40 * var(--to-rem-func));
     }
     .wp-block-button {
@@ -132,20 +133,23 @@
     }
     /* ///////// 個別設定 /////////　*/
     /* ボタン小 */
-    &.small {
+    &:is(.small, :where(:has(> .is-style-jwsnj-small-button):not(:has(> .wp-block-button:not(.is-style-jwsnj-small-button))))) {
       /* PC 344:969: 30px horizontal, 20px between rows. */
       gap: calc(20 * var(--to-rem-func)) calc(30 * var(--to-rem-func));
       @media (width < calc(768 * (1 / 16 * 1rem))) {
         flex-direction: column;
         align-items: flex-start;
       }
-      .wp-block-button {
+    }
+  }
+
+  .wp-block-button:is(.wp-block-buttons.small *, .is-style-jwsnj-small-button) {
         width: fit-content;
         min-width: 0;
         max-width: 100%;
-      }
-      .wp-block-button .wp-block-button__link {
+    .wp-block-button__link {
         --_small-icon-color: var(--color-secondary);
+      position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: flex-start;
@@ -182,6 +186,7 @@
         }
         &::after {
           content: '\f061';
+        position: absolute;
           display: block;
           left: calc(15 * var(--to-rem-func));
           right: auto;
@@ -243,14 +248,12 @@
           }
         }
       }
-      .wp-block-button.is-style-outline .wp-block-button__link {
+    &.is-style-outline .wp-block-button__link {
         color: var(--color-text);
         background: none;
       }
     }
-
   }
-}
 
 .block-editor_wrap {
   /* ホバー時のスタイル */
@@ -271,7 +274,7 @@
       }
     }
   }
-  .wp-block-buttons.small .wp-block-button {
+  .wp-block-button:is(.wp-block-buttons.small *, .is-style-jwsnj-small-button) {
     @media (any-hover: hover) {
       .wp-block-button__link:hover:where([href], :not(a)) {
         background: none;
