@@ -4,24 +4,24 @@
 
 - Current Figma: `GDdZXhlpKbjkcC2uRQjQah` only. PC `664:4816`, SP `825:3917`. No use of superseded file.
 - Source base: `ce2931a7ebea20548cbeb91593821d3d1a270198`, includes latest 12/11 Codex theme commit `240521584dfb00cc8536d097ec187c388192dfd9` and both authority decisions. #924 is not merged into so; its CI must be resolved independently.
-- Original page presentation first. No new ACF field, schema, URL, post type, production dummy or automatic fixed-page assignment. Existing shared Gutenberg heading/FAQ and legacy course template are untouched.
+- Original page presentation first. No new ACF field, schema, URL, post type, production dummy or automatic fixed-page assignment. Existing shared Gutenberg heading/FAQ/button/grade CSS and JS owners and legacy course template are untouched.
 
 ## Section inventory
 
 | Section | PC node | SP node | Status |
 |---|---|---|---|
-| Intro | 842:1953 / 664:4819 | 842:3360 / 826:4452 | Pending |
-| Features | 664:4889 | 825:4227 | Pending |
-| Schedule | 685:5614 | 836:4524 | Partial source |
-| Annual events / timetable | 664:5089 | 839:4691 | Pending |
-| FAQ | 664:5123 | 839:4753 | Pending |
-| Applicants CTA | 689:5796 | 839:4904 | Pending |
+| Intro | 842:1953 / 664:4819 | 842:3360 / 825:4212 | Source assembled; image/icons pending |
+| Features | 664:4889 | 825:4227 | Source assembled; artwork/badge pending |
+| Schedule | 685:5614 | 836:4524 | Source assembled; photos pending |
+| Annual events / timetable | 664:5089 | 839:4691 | Source assembled; photos pending |
+| FAQ | 664:5123 | 839:4753 | Source assembled; 5 answers absent |
+| Applicants CTA | 689:5796 | 839:4904 | Source assembled; background/URLs pending |
 
 ## Schedule section
 
 High-fidelity context and screenshot of both PC/SP reviewed. PC max content 960, timeline 400, photos 480, column gap 80, heading to content 56, section padding block 100. SP content 335 at 375, time/dot/text widths 60/9/240 at reference, row gap 24, heading gap 40, section padding block 72, note to photos 48. Color #f0fffe / #2aaab5. PC four staggered images with decoration; SP 2x2. Text is in normal grid flow, line segments are decorative and follow intrinsic row heights. Design time typography PC 24 / SP 16, text PC 16 / SP 15; normal text line heights >=1.3, no nowrap or fixed text height. Heading line-height 1.4 is an implementation choice; verify actual font metrics. Photo 3 exact crop geometry and narrow/intermediate widths need render review.
 
-The component accepts explicit entries, photos, note. No caller is wired yet; existing production course page unchanged. A later page-level caller owns approved Figma content and image references, with ACF deferred. Test fixture only uses design text and a fake URL; it is not used by theme. The timeline line/dot are CSS primitives (not fabricated pictorial artwork).
+The component accepts explicit entries, photos, note. The new opt-in original-page template calls all six renderers. Existing course template and assigned pages remain unchanged; no automatic assignment. The page-level data file contains approved Figma text, with image references and ACF deferred. Test fixture only uses design text and a fake URL; it is not used by theme. The timeline line/dot are CSS primitives (not fabricated pictorial artwork).
 
 Asset downloads via the provided Figma URL failed DNS (curl error 6). Exact four photos (PC nodes 803:2803, 803:2800, 803:2797, 803:2794; SP nodes 836:4603, 836:4600, 836:4597, 836:4594) remain unverified/unavailable; no short-lived URL or production placeholder committed. Confirm original bytes and crop before visual acceptance. Section is not visually complete; no actual WordPress or browser pass claimed.
 
@@ -29,4 +29,13 @@ Asset downloads via the provided Figma URL failed DNS (curl error 6). Exact four
 
 - PHP lint and isolated render contract via `node --test projects/jwsnj/tests/parts-course-schedule-contract.test.mjs`.
 - Actual WP preview: all 8 entries, no malformed rows, four real photos; long copy, one/zero photos, PC/SP/mid-widths and 1080 boundary. Check real font, dot/line alignment, crop/offset, no unintended horizontal scroll, full-page section transitions.
-- Complete all other sections with new PC/SP evidence before page-level assembly. Human reviews the page before ACF fields are decided. #523/#524 remain open. Do not merge while #924 or relevant checks fail.
+- Page-level source assembly is complete but asset, runtime and visual acceptance remain pending. Human reviews the page before ACF fields are decided. #523/#524 remain open. Do not merge while #924 or relevant checks fail.
+
+## 2026-12-11 follow-up — source assembly and scoped fixes
+
+- PR #925 on `jwsnj/course-preschool-new-design-20261211` retains the latest Codex theme base. #924 static CI passed after isolating fixture variable names, but its original commit still fails Guard for CSS indentation churn and missing ACF approval metadata. A clean-history attempt created an unattached tree/commit, then a tool restriction prevented completing it; no branch ref was rewritten or force-pushed. #924 and #925 remain unmerged.
+- Figma high-fidelity context and rendered screenshot reviewed for all six sections. Features SP max 300 / PC 1040 with 3 columns (320 + 40 gap), illustrations 200×156 within 4:3 card, original art and blossom badge required. FAQ same 32px left inset open/closed on PC/SP, 24px card gap, heading gap SP40/PC48. Reuses `custom_render_details_block`, existing native details motion and group styles. Five closed FAQ answers were not exposed by Figma; their exact questions are retained in data but not rendered as empty interactive controls. Only the visible answer is currently rendered/open; this is not final content.
+- Annual PC width840, 2×400 cards, gap40/48; SP 32px inset, vertical cards; label overlay and flexible timetable rows, 2 photo slots. Intro mobile heading and lead then photo then description; PC 520/440 columns, 80 gap, marker follows highlighted phrase, grades reuse native group styles. CTA PC960 / SP315 inner, 32 gap, shared large button owner with local teal/coral variants and conditional href; background crop values taken from Figma, source image still absent. No fabricated illustrations, image paths, URL or answers.
+- New explicit `templates/template-course-preschool.php` calls six template parts using `template-parts/course/preschool-content.php`. No automatic assignment, slug, new ACF JSON or old course template change. Protected pages retain password form.
+- Local isolated PHP lint passed on exact Git-blob-matched schedule (80a7b2c), FAQ (4483594), features (4c6d449). 12 targeted isolated PHP checks passed (valid/invalid input, empty output, escaping, shared details callback, initial open state, missing artwork). Not full WP/browser QA. New annual, intro, CTA, data and page template lint/runtime acceptance remain to be checked separately. New parts test files added; no full CI pass claim. #925 originally passed Guard/Audit only; latest head needs recheck.
+- Next: get actual Figma exports and compare local asset bytes/crop, complete 5 FAQ answers when supplied, check real WP template assignment, all six sections at SP375, narrow/intermediate widths, 1080 boundary, PC1380 and actual browser, text stress, keyboard/hover/reduced motion. Verify shared cascade, overall spacing, 1 H1, mobile/desktop layout and no fake links. Review complete page with Human before any ACF changes.
