@@ -88,6 +88,9 @@ try {
               },
               intro:rect(select('.jwsnj_courseIntro_inner')),
               badge:rect(number),
+              introLinkFont:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).fontSize),
+              introLinkTracking:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).letterSpacing),
+              breadcrumbBorder:parseFloat(getComputedStyle(select('.jwsnj_courseIntro > .module_breadCrumb')).borderTopWidth),
               questionInset:parseFloat(getComputedStyle(summary).paddingInlineStart),
               answerInset:parseFloat(getComputedStyle(content).paddingInlineStart),
               breadcrumbColor:getComputedStyle(select('.module_breadCrumb a')).color,
@@ -115,6 +118,9 @@ try {
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
             assert.equal(metrics.columns.cta, metrics.desktop ? 2 : 1);
             assert.ok(Math.abs(metrics.badge.width - 32) <= 1);
+            assert.equal(metrics.introLinkFont, metrics.desktop ? 16 : 12);
+            assert.ok(Math.abs(metrics.introLinkTracking - metrics.introLinkFont * .05) < .1);
+            if (metrics.desktop) assert.equal(metrics.breadcrumbBorder, 0);
           }
           const first = page.locator('.jwsnj_courseFaq details').first();
           const summary = first.locator('summary');

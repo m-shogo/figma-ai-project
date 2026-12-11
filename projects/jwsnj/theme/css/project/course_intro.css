@@ -15,6 +15,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
     padding-block: calc(20 * var(--to-rem-func));
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
       padding-block: calc(40 * var(--to-rem-func)) 0;
+      border-top: 0;
     }
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
@@ -81,7 +82,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   > strong {
     color: var(--color-accent);
     font-weight: 700;
-    background: linear-gradient(transparent calc(100% - .5em), #ffebb3 0);
+    background: linear-gradient(transparent calc(100% - 10 * var(--to-rem-func)), #ffebb3 0);
     box-decoration-break: clone;
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
@@ -176,9 +177,10 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   border-radius: 3em;
   background-color: var(--color-secondary);
   color: var(--color-text);
-  font-size: calc(13 * var(--to-rem-func));
+  font-size: calc(12 * var(--to-rem-func));
   font-weight: 500;
   line-height: 1.5;
+  letter-spacing: .05em;
   text-decoration: none;
   transition: background-color var(--transition-duration), color var(--transition-duration);
   > img {
