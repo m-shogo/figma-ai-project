@@ -194,12 +194,25 @@
     display: inline;
   }
 }
-.global_contents > .jwsnj_topAbout .jwsnj_topAbout_accent {
-  display: inline-block;
-  max-width: 100%;
-  background: url('../../images/top/img_about-underline.svg') center top / 88% auto no-repeat;
-  padding-top: 0.16em;
-  line-height: 1.5;
+.global_contents > .jwsnj_topAbout .jwsnj_topAbout_accentChar {
+  /* Figma SP 279:2329 / PC 162:36. */
+  --_about-dot-size: calc(4 * var(--to-rem-func));
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    width: var(--_about-dot-size);
+    height: var(--_about-dot-size);
+    border-radius: 50%;
+    background-color: var(--color-accent);
+    pointer-events: none;
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    --_about-dot-size: calc(6 * var(--to-rem-func));
+  }
 }
 .global_contents > .jwsnj_topAbout .jwsnj_topAbout_description {
   margin: 0;

@@ -32,7 +32,7 @@ test('long button text wraps and icon variants keep working', () => {
 });
 
 test('external large button uses official SVG and excludes PDF/file glyph variants', () => {
-  const large = button.slice(0, button.indexOf('    &.small {'));
+  const large = button.split('/* ボタン小 */')[0];
   const external = large.match(/&\[target='_blank'\]:where\(:not\(([^)]+)\)\)[^{]+\{\s*&::after\s*\{([^}]+)\}/);
   assert.ok(external);
   for (const ext of ['pdf','doc','docx','docm','xls','xlsx','xlsm','png','jpg','jpeg','gif','webp']) {
@@ -49,11 +49,11 @@ test('external large button uses official SVG and excludes PDF/file glyph varian
 test('large button groups share 20px spacing and a 40px transition to small buttons', () => {
   assert.match(button, /flex-wrap:\s*wrap;[\s\S]*?gap:\s*calc\(20 \* var\(--to-rem-func\)\);/);
   assert.match(button, /& \+ &\s*\{\s*margin-top:\s*calc\(20 \* var\(--to-rem-func\)\)/);
-  assert.match(button, /&:not\(\.small\) \+ &\.small\s*\{\s*margin-top:\s*calc\(40 \* var\(--to-rem-func\)\)/);
+  assert.match(button, /&:not\(\.small\)[^{]+\+\s*&:is\(\.small,[^{]+is-style-jwsnj-small-button[^{]+\{\s*margin-top:\s*calc\(40 \* var\(--to-rem-func\)\)/);
 });
 
 test('large button glyph metrics do not inherit label tracking; attachments use the authored plain file glyph', () => {
-  const large=button.slice(0,button.indexOf('    &.small {'));
+  const large = button.split('/* ボタン小 */')[0];
   assert.match(large,/letter-spacing:\s*0/);
   assert.match(large,/text-box-trim:\s*none/);
   assert.match(large,/content:\s*'\\f15b'/);

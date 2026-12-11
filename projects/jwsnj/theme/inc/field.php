@@ -68,6 +68,28 @@ add_filter('acf/settings/load_json', function ($paths) {
     return $paths;
 });
 
+// Seed each device's editor from the former paired repeater until it is saved.
+function jwsnj_load_legacy_top_mv_rows($value, $post_id, $field)
+{
+  if (!is_numeric($post_id) || metadata_exists('post', (int) $post_id, $field['name'])) {
+    return $value;
+  }
+
+  $post_id = (int) $post_id;
+  $count = (int) get_post_meta($post_id, 'top_slider-01', true);
+  $rows = [];
+  for ($index = 0; $index < $count; $index++) {
+    $row = [];
+    foreach ($field['sub_fields'] as $image) {
+      $row[$image['key']] = get_post_meta($post_id, 'top_slider-01_' . $index . '_' . $image['name'], true);
+    }
+    $rows[] = $row;
+  }
+  return $rows;
+}
+add_filter('acf/load_value/key=field_jwsnj_mv_pc_blocks', 'jwsnj_load_legacy_top_mv_rows', 10, 3);
+add_filter('acf/load_value/key=field_jwsnj_mv_sp_blocks', 'jwsnj_load_legacy_top_mv_rows', 10, 3);
+
 // ==========================================================================
 // カスタムフィールドオプションページ追加
 // ==========================================================================
@@ -173,7 +195,7 @@ add_action('acf/init', function () {
       'category'          => 'layout',
       'icon'              => 'images-alt2',
       'keywords'          => array('slider', 'スライダー', '画像', 'キャプション'),
-      'mode'              => 'preview',
+      'mode'              => 'edit',
       'supports'          => array('align' => false, 'anchor' => true, 'jsx' => false),
     ));
 
@@ -407,6 +429,7 @@ function custom_allowed_block_types_all($allowed_block_types, $block_editor_cont
     'acf/in-page-link',           // ACF ページ内リンク
     'acf/navigation-large',       // ACF ナビゲーション（大）
     'acf/navigation-small',       // ACF ナビゲーション（小）
+    'acf/slider',                 // ACF スライダー
     'acf/custom-post-list',       // ACF 投稿の出力
     // ※ タブボタンはACFフィールドで実装するためブロックとしては不要
   );

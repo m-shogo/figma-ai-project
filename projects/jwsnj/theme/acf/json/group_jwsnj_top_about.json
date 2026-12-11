@@ -8,7 +8,7 @@
             "name": "top_about_lead",
             "aria-label": "",
             "type": "textarea",
-            "instructions": "",
+            "instructions": "&lt;span&gt; と &lt;/span&gt; で囲んだ文字の上に1文字ずつ点が付きます。例：&lt;span&gt;自分らしく&lt;/span&gt;",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {
@@ -178,5 +178,6 @@
     "active": true,
     "description": "",
     "show_in_rest": false,
-    "display_title": ""
+    "display_title": "",
+    "modified": 1796965721
 }
