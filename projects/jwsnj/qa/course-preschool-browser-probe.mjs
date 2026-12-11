@@ -102,6 +102,20 @@ try {
               ctaBackground:rect(select('.jwsnj_courseApplicants_background img')),
               ctaSection:rect(select('.jwsnj_courseApplicants')),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
+              ctaButtons:[...document.querySelectorAll('.jwsnj_courseApplicants_button a')].map(a=>{
+                const s=getComputedStyle(a), icon=getComputedStyle(a,'::after');
+                const range=document.createRange();
+                range.selectNodeContents(a);
+                const r=a.getBoundingClientRect(), textRects=[...range.getClientRects()];
+                return {
+                  height:r.height, minHeight:parseFloat(s.minHeight),
+                  font:parseFloat(s.fontSize), background:s.backgroundColor,
+                  border:s.borderTopColor, color:s.color,
+                  iconFont:parseFloat(icon.fontSize), iconRight:parseFloat(icon.right),
+                  textFits:textRects.every(t=>t.left>=r.left-1 && t.right<=r.right-parseFloat(s.paddingRight)+1),
+                  scrollFits:a.scrollWidth<=a.clientWidth+1
+                };
+              }),
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
               annualIntroColor:getComputedStyle(select('.jwsnj_courseAnnual_description')).color,
               annualRows:[...document.querySelectorAll('.jwsnj_courseAnnual_row')].map(row=>{
@@ -171,7 +185,20 @@ try {
             assert.ok(Math.abs(first.width - second.width) <= 1 && Math.abs(first.width - fourth.width) <= 1);
             assert.ok(Math.abs(first.width - third.width - 1.737 * fontSize / 16) <= 1, JSON.stringify(metrics.schedulePhotos));
           }
+          assert.equal(metrics.ctaButtons.length,2);
+          for (const button of metrics.ctaButtons) {
+            assert.ok(button.height+1>=button.minHeight && button.textFits && button.scrollFits,JSON.stringify(button));
+            assert.equal(button.color,'rgb(255, 255, 255)');
+          }
+          assert.deepEqual(metrics.ctaButtons.map(b=>b.background),['rgb(42, 170, 181)','rgb(236, 107, 97)']);
+          assert.deepEqual(metrics.ctaButtons.map(b=>b.border),['rgb(107, 210, 206)','rgb(236, 107, 97)']);
           if (fontSize === 16) {
+            for (const button of metrics.ctaButtons) {
+              assert.equal(button.minHeight,metrics.desktop?60:50);
+              assert.equal(button.font,metrics.desktop?18:16);
+              assert.equal(button.iconFont,14);
+              assert.equal(button.iconRight,20);
+            }
             assert.ok(Math.abs(metrics.questionInset - 32) <= 1);
             assert.equal(metrics.faqHeadingFont,metrics.desktop?32:24);
             assert.ok(metrics.faqHeading.height>=45.9);
@@ -231,15 +258,28 @@ try {
             assert.ok(Math.abs(metrics.introLinkTracking - metrics.introLinkFont * .05) < .1);
             if (metrics.desktop) assert.equal(metrics.breadcrumbBorder, 0);
           }
-          const contact = page.locator('.jwsnj_courseApplicants_button.is-contact a[href]');
-          await contact.focus();
-          const outline = await contact.evaluate(e => getComputedStyle(e).outlineStyle);
-          assert.notEqual(outline, 'none');
-          assert.equal(await contact.getAttribute('href'), '/qa/contact');
-          await contact.hover();
-          if (await page.evaluate(() => matchMedia('(any-hover: hover)').matches)) {
-            assert.equal(await contact.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(255, 255, 255)');
-            assert.equal(await contact.evaluate(e => getComputedStyle(e).color), 'rgb(42, 170, 181)');
+          for (const [variant,href,fill] of [
+            ['contact','/qa/contact','rgb(42, 170, 181)'],
+            ['admission','/qa/admission','rgb(236, 107, 97)'],
+          ]) {
+            const link=page.locator('.jwsnj_courseApplicants_button.is-'+variant+' a[href]');
+            await page.mouse.move(0,0);
+            await link.focus();
+            assert.equal(await link.evaluate(e=>e===document.activeElement),true);
+            assert.notEqual(await link.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
+            assert.equal(await link.getAttribute('href'),href);
+            // Exercise native Enter activation without leaving the fixture.
+            await link.evaluate(e=>e.addEventListener('click',event=>{
+              event.preventDefault();
+              e.dataset.qaActivated='yes';
+            },{once:true}));
+            await page.keyboard.press('Enter');
+            assert.equal(await link.getAttribute('data-qa-activated'),'yes');
+            await link.hover();
+            if (await page.evaluate(()=>matchMedia('(any-hover: hover)').matches)) {
+              assert.equal(await link.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+              assert.equal(await link.evaluate(e=>getComputedStyle(e).color),fill);
+            }
           }
           await page.mouse.move(0,0);
           const first = page.locator('.jwsnj_courseFaq details').first();

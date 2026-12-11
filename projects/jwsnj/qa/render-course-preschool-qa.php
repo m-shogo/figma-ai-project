@@ -53,6 +53,7 @@ function get_template_part($name, $variant = null, $args = []) {
       unset($item);
     } elseif ($name === 'template-parts/course/_cta') {
       $args['links'][0]['href'] = '/qa/contact';
+      $args['links'][1]['href'] = '/qa/admission';
     }
     if (in_array('--long', $_SERVER['argv'], true)) {
       $long = str_repeat('長文確認 LongEditableTextWithoutSpaces1234567890 ', 3);
@@ -63,6 +64,10 @@ function get_template_part($name, $variant = null, $args = []) {
       } elseif ($name === 'template-parts/course/_faq') {
         $args['items'][0]['question'] .= $long;
         $args['items'][0]['answer'] .= $long;
+      } elseif ($name === 'template-parts/course/_cta') {
+        $args['heading'] .= $long;
+        $args['description'] .= $long;
+        $args['links'][1]['label'] .= $long;
       }
     }
   }

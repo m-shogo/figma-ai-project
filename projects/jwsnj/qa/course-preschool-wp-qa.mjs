@@ -31,6 +31,9 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         assert.equal(await root.locator('.jwsnj_coursePreschool_content > section').count(),6);
         assert.equal(await root.locator('details').count(),1);
         assert.equal(await root.locator('a[href=""], img[src=""], img[src*="__course-qa-image"], img[src*="figma.com/api/mcp/asset"]').count(),0);
+        // Formal CTA destinations are not approved; the normal template must not fabricate them.
+        assert.equal(await root.locator('.jwsnj_courseApplicants_button a').count(),2);
+        assert.equal(await root.locator('.jwsnj_courseApplicants_button a[href], .jwsnj_courseApplicants_button a[tabindex]').count(),0);
         const icons = root.locator('.jwsnj_courseIntro_link > img');
         assert.equal(await icons.count(),2);
         const iconMetrics = await icons.evaluateAll(async list => {
@@ -149,6 +152,20 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
                 const {width,height}=img.getBoundingClientRect();
                 return {width,height};
               }),
+              ctaButtons:[...e.querySelectorAll('.jwsnj_courseApplicants_button a')].map(a=>{
+                const s=getComputedStyle(a), icon=getComputedStyle(a,'::after');
+                const range=document.createRange();
+                range.selectNodeContents(a);
+                const r=a.getBoundingClientRect(), textRects=[...range.getClientRects()];
+                return {
+                  height:r.height, minHeight:parseFloat(s.minHeight),
+                  font:parseFloat(s.fontSize), background:s.backgroundColor,
+                  border:s.borderTopColor, color:s.color,
+                  iconFont:parseFloat(icon.fontSize), iconRight:parseFloat(icon.right),
+                  textFits:textRects.every(t=>t.left>=r.left-1 && t.right<=r.right-parseFloat(s.paddingRight)+1),
+                  scrollFits:a.scrollWidth<=a.clientWidth+1
+                };
+              }),
               background:box('.jwsnj_courseApplicants_background img'),
               cta:box('.jwsnj_courseApplicants'),
             };
@@ -169,6 +186,13 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
             assert.ok(metrics.lead.bottom<=metrics.hero.top+1);
             assert.ok(metrics.hero.bottom<=metrics.description.top+1);
           }
+          assert.equal(metrics.ctaButtons.length,2);
+          for (const button of metrics.ctaButtons) {
+            assert.ok(button.height+1>=button.minHeight && button.textFits && button.scrollFits,JSON.stringify(button));
+            assert.equal(button.color,'rgb(255, 255, 255)');
+          }
+          assert.deepEqual(metrics.ctaButtons.map(b=>b.background),['rgb(42, 170, 181)','rgb(236, 107, 97)']);
+          assert.deepEqual(metrics.ctaButtons.map(b=>b.border),['rgb(107, 210, 206)','rgb(236, 107, 97)']);
           assert.equal(metrics.schedulePhotos.length,4);
           if (!metrics.desktop) {
             const [first, second, third, fourth] = metrics.schedulePhotos;
@@ -178,6 +202,12 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           const heroRatio = metrics.desktop ? 440/460 : 335/240;
           assert.ok(Math.abs(metrics.hero.height-metrics.hero.width/heroRatio)<=1,JSON.stringify(metrics.hero));
           if (scale===1) {
+            for (const button of metrics.ctaButtons) {
+              assert.equal(button.minHeight,metrics.desktop?60:50);
+              assert.equal(button.font,metrics.desktop?18:16);
+              assert.equal(button.iconFont,14);
+              assert.equal(button.iconRight,20);
+            }
             assert.ok(metrics.featureHeading.height>=45.9);
             assert.equal(metrics.featureHeadingFont,metrics.desktop?32:24);
             assert.equal(metrics.annualIntroColor,'rgb(0, 0, 0)');
