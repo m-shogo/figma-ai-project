@@ -1,5 +1,6 @@
 @charset "utf-8";
 /* New course first view PC 664:4819 / SP 825:4212. */
+body:has(.jwsnj_coursePreschool) { min-width: 0; }
 .jwsnj_courseIntro {
   display: grid;
   gap: calc(20 * var(--to-rem-func));
@@ -10,6 +11,7 @@
   overflow-wrap: anywhere;
   > .module_breadCrumb {
     margin: 0;
+    min-height: 0;
     padding-block: calc(20 * var(--to-rem-func));
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
       padding-block: calc(40 * var(--to-rem-func)) 0;

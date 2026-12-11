@@ -18,7 +18,7 @@
     margin-bottom: calc(24 * var(--to-rem-func));
   }
 }
-.jwsnj_courseFaq .wp-block-details.is-style-jwsnj-course-faq {
+.jwsnj_courseFaq.block-editor_wrap .wp-block-details.is-style-jwsnj-course-faq {
   /* Both new-design viewports use 32px in both states. */
   > summary.wp-block-details__summary {
     padding-inline-start: min(calc(32 * var(--to-rem-func)), 10%);
