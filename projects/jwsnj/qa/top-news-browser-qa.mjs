@@ -149,7 +149,12 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                 gap: w.rowGap, columnGap: w.columnGap, padding: [w.paddingTop, w.paddingBottom], display: w.display,
                 dateText: date.textContent.trim(), dateFont: getComputedStyle(date).fontSize, labelStyle: [l.fontSize, l.fontWeight, l.lineHeight],
                 titleFont: getComputedStyle(title).fontSize, border: getComputedStyle(row).borderBottomWidth,
-                fits: [row, wrapper, head, body, title, label].every(fits) };
+                // Firefox reports clientWidth 0 for an inline title, so judge that box by its painted lines.
+                fits: [row, wrapper, head, body, label].every(fits) && (fits(title) || (
+                  getComputedStyle(title).display === 'inline' && title.getClientRects().length > 0 &&
+                  [...title.getClientRects()].every(box => box.left >= body.getBoundingClientRect().left - 1 &&
+                    box.right <= body.getBoundingClientRect().right + 1)
+                )) };
             })
           };
         });

@@ -259,15 +259,16 @@ body.author {
           letter-spacing: 0.05em;
         }
         .category {
-          width: max-content;
+          width: auto;
           max-width: 100%;
+          min-width: 0;
           .label {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             width: max-content;
             max-width: 100%;
-            min-width: calc(80 * var(--to-rem-func));
+            min-width: min(100%, calc(80 * var(--to-rem-func)));
             padding: calc(3 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
             border-radius: 999px;
             font-size: calc(11 * var(--to-rem-func));
