@@ -36,8 +36,14 @@
   align-items: flex-start;
   gap: calc(16 * var(--to-rem-func));
   margin: 0;
+  > h2.wp-block-heading {
+    font-size: calc(24 * var(--to-rem-func));
+  }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     gap: calc(20 * var(--to-rem-func));
+    > h2.wp-block-heading {
+      font-size: calc(32 * var(--to-rem-func));
+    }
   }
 }
 .jwsnj_courseAnnual_description {
@@ -120,6 +126,9 @@
   line-height: 1.4;
   letter-spacing: .05em;
   text-align: center;
+  &.is-large {
+    font-size: calc(15 * var(--to-rem-func));
+  }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     font-size: calc(15 * var(--to-rem-func));
   }

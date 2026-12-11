@@ -101,6 +101,8 @@ try {
               featureCards:rect(select('.jwsnj_courseFeatures_cards')),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
+              annualHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_heading h2')).fontSize),
+              annualLabelFonts:[...document.querySelectorAll('.jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
               annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
               annualLabelInsets:[...document.querySelectorAll('.jwsnj_courseAnnual_event .jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).marginTop)),
               schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
@@ -154,6 +156,8 @@ try {
             assert.deepEqual(metrics.featureTitles,metrics.desktop?[18,18,18]:[16,18,16]);
             assert.ok(Math.abs(metrics.featureCards.y-metrics.featureHeading.bottom-(metrics.desktop?48:24))<=1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
+            assert.equal(metrics.annualHeadingFont,metrics.desktop?32:24);
+            assert.deepEqual(metrics.annualLabelFonts,metrics.desktop?[15,15,15,15]:[13,13,15,13]);
             assert.equal(metrics.annualTimetableGap, metrics.desktop ? 32 : 24);
             const expectedInsets = metrics.desktop ? [17.39,20,17.39,20] : [17.39,20,14.57,16.75];
             assert.equal(metrics.annualLabelInsets.length, expectedInsets.length);

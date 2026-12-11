@@ -21,6 +21,8 @@ test('all six actual preschool parts render with isolated QA-only missing data',
   assert.equal(count(html, /class="jwsnj_courseSchedule_entry"/g), 8);
   assert.equal(count(html, /class="jwsnj_courseAnnual_event"/g), 4);
   assert.equal(count(html, /class="jwsnj_courseAnnual_row"/g), 5);
+  assert.equal(count(html, /class="jwsnj_courseAnnual_label is-large"/g), 1);
+  assert.match(html, /class="jwsnj_courseAnnual_label is-large">秋祭り<\/h3>/);
   assert.equal(count(html, /class="jwsnj_courseFeatures_card wp-block-group"/g), 3);
   assert.equal(count(html, /class="jwsnj_courseSchedule_photo"/g), 4);
   assert.match(html, /href="\/qa\/admission"/);

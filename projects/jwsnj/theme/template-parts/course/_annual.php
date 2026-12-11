@@ -40,7 +40,7 @@ if (!$events && !$timetable) {
               <?php if ($src !== '') : ?>
                 <img src="<?php echo $src; ?>" alt="<?php echo esc_attr(is_string($event['alt'] ?? null) ? $event['alt'] : ''); ?>" loading="lazy" decoding="async">
               <?php endif; ?>
-              <h3 class="jwsnj_courseAnnual_label"><?php echo esc_html($event['title']); ?></h3>
+              <h3 class="jwsnj_courseAnnual_label<?php echo ($event['label_size'] ?? null) === 'large' ? ' is-large' : ''; ?>"><?php echo esc_html($event['title']); ?></h3>
             </div>
             <p class="jwsnj_courseAnnual_eventText"><?php echo nl2br(esc_html($event['text']), false); ?></p>
           </article>
