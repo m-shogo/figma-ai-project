@@ -66,6 +66,8 @@
 @import './project/course_faq.css';
 @import './project/course_features.css';
 @import './project/course_annual.css';
+@import './project/course_intro.css';
+@import './project/course_applicants.css';
 @import './project/top_banner.css';
 
 @import './wordpress/form.css';
