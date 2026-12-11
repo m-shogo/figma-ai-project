@@ -1,26 +1,18 @@
 # Update Radar — Latest Official Source Scan
 
-Generated: `2026-12-10T18:20:17+00:00`
+Generated: `2026-12-11T19:40:26+00:00`
 
 Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, FRONTEND_TOOLING, MCP, WEB_PLATFORM, WORDPRESS_ACF
 
 ## Summary
 
 - Sources checked: 37
-- Changed since previous snapshot: 12
+- Changed since previous snapshot: 8
 - First observations: 0
 - Fetch errors: 1
-- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_LAYOUT_GENERATION, FIGMA_MCP, INPUT_CAPABILITY, LAYOUT, PARALLEL_EXECUTION, PERFORMANCE_TOOLING, SCROLL, TYPOGRAPHY_RUNTIME, VARIABLE_MODE_RUNTIME, VISUAL_QA_TOOLING, WORDPRESS_ACF
+- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_LAYOUT_GENERATION, FIGMA_MCP, INPUT_CAPABILITY, LAYOUT, PARALLEL_EXECUTION, VARIABLE_MODE_RUNTIME, VIEWPORT_SAFE_AREA, VISUAL_QA_TOOLING
 
 ## Changed sources
-
-### figma-release-notes
-
-- Lane: `FIGMA`
-- Latest title: Figma product news and release notes
-- Impacts: FIGMA_STRUCTURE, FIGMA_TO_CODE, CODE_TO_FIGMA, DESIGN_HANDOFF, VISUAL_FIDELITY
-- RETEST: INPUT_CAPABILITY, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT
-- Source: https://www.figma.com/release-notes/
 
 ### mcp-spec-latest
 
@@ -35,7 +27,7 @@ Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, 
 - Lane: `CODEX`
 - Latest title: Release Notes | OpenAI
 - Impacts: AGENT_CAPABILITY, VISUAL_BROWSER_TOOLING, PARALLEL_EXECUTION, CONTEXT_HANDLING
-- RETEST: AGENT_CONTEXT
+- RETEST: INPUT_CAPABILITY, ACCESSIBILITY, VISUAL_QA_TOOLING, PARALLEL_EXECUTION
 - Source: https://openai.com/products/release-notes/
 
 ### openai-codex-changelog
@@ -49,42 +41,34 @@ Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, 
 ### claude-code-releases
 
 - Lane: `CLAUDE_CODE`
-- Latest title: v2.1.341
+- Latest title: v2.1.345
 - Impacts: AGENT_CAPABILITY, MCP, PARALLEL_EXECUTION, CONTEXT_HANDLING
-- RETEST: INPUT_CAPABILITY, SCROLL, ASSET_FIDELITY, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
+- RETEST: ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
 - Source: https://api.github.com/repos/anthropics/claude-code/releases?per_page=12
 
 ### claude-code-feed
 
 - Lane: `CLAUDE_CODE`
-- Latest title: Claude Code v2.1.341
+- Latest title: Claude Code v2.1.345
 - Impacts: AGENT_CAPABILITY, MCP, CONTEXT_HANDLING
-- RETEST: INPUT_CAPABILITY, SCROLL, ASSET_FIDELITY, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
+- RETEST: ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
 - Source: https://raw.githubusercontent.com/anthropics/claude-code/main/feed.xml
+
+### playwright-releases
+
+- Lane: `FRONTEND_TOOLING`
+- Latest title: v1.66.0
+- Impacts: VISUAL_BROWSER_TOOLING, VISUAL_FIDELITY, RUNTIME_QA, ACCESSIBILITY, DEBUGGING
+- RETEST: ASSET_FIDELITY, ACCESSIBILITY, VISUAL_QA_TOOLING, AGENT_CONTEXT, PARALLEL_EXECUTION
+- Source: https://api.github.com/repos/microsoft/playwright/releases?per_page=12
 
 ### storybook-releases
 
 - Lane: `FRONTEND_TOOLING`
-- Latest title: v11.0.4
+- Latest title: v11.0.5
 - Impacts: DESIGN_SYSTEM, COMPONENT_REUSE, VISUAL_FIDELITY, ACCESSIBILITY, QA
-- RETEST: CSS_RESET, ANIMATION, FIGMA_LAYOUT_GENERATION, ASSET_FIDELITY, VARIABLE_MODE_RUNTIME, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, CSS_TOOLING, AGENT_CONTEXT
+- RETEST: CSS_RESET, VIEWPORT_SAFE_AREA, ANIMATION, FIGMA_LAYOUT_GENERATION, ASSET_FIDELITY, VARIABLE_MODE_RUNTIME, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, CSS_TOOLING, AGENT_CONTEXT
 - Source: https://api.github.com/repos/storybookjs/storybook/releases?per_page=12
-
-### lighthouse-ci-releases
-
-- Lane: `FRONTEND_TOOLING`
-- Latest title: v0.17.0
-- Impacts: PERFORMANCE, QA, CI
-- RETEST: CSS_RESET, ASSET_FIDELITY, PERFORMANCE_TOOLING, AGENT_CONTEXT
-- Source: https://api.github.com/repos/GoogleChrome/lighthouse-ci/releases?per_page=12
-
-### web-features-releases
-
-- Lane: `WEB_PLATFORM`
-- Latest title: v3.50.0
-- Impacts: CSS, WEB_PLATFORM, BROWSER_SUPPORT, FEATURE_ADOPTION
-- RETEST: SCROLL, ANIMATION, LAYOUT, FIGMA_LAYOUT_GENERATION, TYPOGRAPHY_RUNTIME, ASSET_FIDELITY, ACCESSIBILITY, AGENT_CONTEXT, PARALLEL_EXECUTION
-- Source: https://api.github.com/repos/web-platform-dx/web-features/releases?per_page=12
 
 ### mdn-browser-compat-data-releases
 
@@ -93,22 +77,6 @@ Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, 
 - Impacts: CSS, BROWSER_SUPPORT, FEATURE_DETECTION
 - RETEST: CSS_RESET, ACCESSIBILITY
 - Source: https://api.github.com/repos/mdn/browser-compat-data/releases?per_page=12
-
-### acf-releases
-
-- Lane: `WORDPRESS_ACF`
-- Latest title: Advanced Custom Fields v6.8.13
-- Impacts: ACF, WORDPRESS, CMS, BLOCKS
-- RETEST: LAYOUT, FIGMA_LAYOUT_GENERATION, AGENT_CONTEXT, WORDPRESS_ACF
-- Source: https://api.github.com/repos/AdvancedCustomFields/acf/releases?per_page=12
-
-### acf-changelog
-
-- Lane: `WORDPRESS_ACF`
-- Latest title: ACF | Changelog
-- Impacts: ACF, WORDPRESS, CMS, BLOCKS, IMAGES
-- RETEST: LAYOUT, AGENT_CONTEXT, WORDPRESS_ACF
-- Source: https://www.advancedcustomfields.com/changelog/
 
 ## Fetch errors
 
