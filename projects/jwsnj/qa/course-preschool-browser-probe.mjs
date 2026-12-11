@@ -96,6 +96,7 @@ try {
               introDescriptionBreak:getComputedStyle(select('.jwsnj_courseIntro_descriptionBreak')).display,
               scheduleNoteFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteText')).fontSize),
               scheduleNoteMarkFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteMark')).fontSize),
+              introIcons:[...document.querySelectorAll('.jwsnj_courseIntro_link > img')].map(e=>({box:rect(e),naturalWidth:e.naturalWidth,naturalHeight:e.naturalHeight,fit:getComputedStyle(e).objectFit,src:e.getAttribute('src')})),
               introLinkFont:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).fontSize),
               introLinkTracking:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).letterSpacing),
               breadcrumbBorder:parseFloat(getComputedStyle(select('.jwsnj_courseIntro > .module_breadCrumb')).borderTopWidth),
@@ -136,6 +137,14 @@ try {
             assert.equal(metrics.ctaButtonFont, metrics.desktop ? 18 : 16);
             assert.ok(Math.abs(metrics.badge.width - 32) <= 1);
             assert.equal(metrics.introLinkFont, metrics.desktop ? 16 : 12);
+            assert.equal(metrics.introIcons.length, 2);
+            for (const [i, icon] of metrics.introIcons.entries()) {
+              assert.ok(icon.src.endsWith(i===0 ? '/ico_flow.svg' : '/ico_fee.svg'));
+              assert.equal(icon.fit, 'contain');
+              assert.ok(icon.naturalWidth>0 && icon.naturalHeight>0);
+              const size = metrics.desktop ? 24 : 20;
+              assert.ok(Math.abs(icon.box.width-size)<=1 && Math.abs(icon.box.height-size)<=1, JSON.stringify(icon));
+            }
             assert.equal(metrics.introDescriptionBreak === 'none', !metrics.desktop);
             assert.equal(metrics.scheduleNoteFont, 14);
             assert.equal(metrics.scheduleNoteMarkFont, 16);

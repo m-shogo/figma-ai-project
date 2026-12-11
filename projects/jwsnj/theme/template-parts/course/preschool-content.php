@@ -1,6 +1,6 @@
 <?php
 /**
- * Design-authorized copy only; eventual ACF field mapping is deferred.
+ * Design-authorized copy and verified existing theme icons; ACF is deferred.
  * Missing image bytes, link destinations and FAQ answers are intentionally absent.
  */
 defined('ABSPATH') || exit;
@@ -14,8 +14,8 @@ return [
     'description_pc_tail' => 'ことばの力と豊かな心を育みます。',
     'grades' => ['年中組（満4歳以上）', '年長組（満5歳以上）'],
     'links' => [
-      ['label' => '入学・編入案内'],
-      ['label' => '学費'],
+      ['label' => '入学・編入案内', 'icon' => get_theme_file_uri('images/top/ico_flow.svg')],
+      ['label' => '学費', 'icon' => get_theme_file_uri('images/top/ico_fee.svg')],
     ],
   ],
   'features' => [

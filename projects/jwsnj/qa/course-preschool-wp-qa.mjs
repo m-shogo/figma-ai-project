@@ -31,6 +31,15 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         assert.equal(await root.locator('.jwsnj_coursePreschool_content > section').count(),6);
         assert.equal(await root.locator('details').count(),1);
         assert.equal(await root.locator('a[href=""], img[src=""], img[src*="__course-qa-image"], img[src*="figma.com/api/mcp/asset"]').count(),0);
+        const icons = root.locator('.jwsnj_courseIntro_link > img');
+        assert.equal(await icons.count(),2);
+        const iconMetrics = await icons.evaluateAll(async list => {
+          await Promise.all(list.map(img => img.decode()));
+          return list.map(img => ({src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight}));
+        });
+        assert.ok(iconMetrics[0].src.endsWith('/images/top/ico_flow.svg'));
+        assert.ok(iconMetrics[1].src.endsWith('/images/top/ico_fee.svg'));
+        assert.ok(iconMetrics.every(img=>img.width>0 && img.height>0));
         const originalSize = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
         for (const scale of ([375,1380].includes(width) ? [1,1.5,2] : [1])) {
           const id = [engine,width,scale].join('-');

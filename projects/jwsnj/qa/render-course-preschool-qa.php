@@ -14,6 +14,7 @@ function esc_url($s) {
   return is_string($s) && preg_match('~^(?:https?://|/(?!/))~i', $s) ? esc_attr($s) : '';
 }
 function get_theme_file_path($path) { return COURSE_QA_THEME . '/' . $path; }
+function get_theme_file_uri($path) { return '/' . $path; }
 function get_header() {
   echo '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/all.min.css"><link rel="stylesheet" href="/css/style.css"></head><body class="page"><div id="global_wrapper" class="global_wrapper">';
 }
@@ -35,10 +36,6 @@ function get_template_part($name, $variant = null, $args = []) {
     $dummy = '/__course-qa-image.svg';
     if ($name === 'template-parts/course/_intro') {
       $args['photo'] = $dummy;
-      foreach ($args['links'] as &$link) {
-        $link['icon'] = $dummy;
-      }
-      unset($link);
       $args['links'][0]['href'] = '/qa/admission';
     } elseif ($name === 'template-parts/course/_features') {
       $args['badge'] = $dummy;

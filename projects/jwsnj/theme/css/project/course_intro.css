@@ -193,7 +193,9 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   > img {
     flex: none;
     width: calc(20 * var(--to-rem-func));
+    aspect-ratio: 1;
     height: auto;
+    object-fit: contain;
   }
   &:focus-visible {
     outline: calc(2 * var(--to-rem-func)) solid var(--color-accent);

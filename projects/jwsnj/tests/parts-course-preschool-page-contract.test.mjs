@@ -29,6 +29,10 @@ test('all six actual preschool parts render with isolated QA-only missing data',
 test('official-only data contains no QA assets, links or invented answers and honors password gate', () => {
   const html = render('--official-only');
   assert.equal(count(html, /<details\b/g), 1);
+  for (const name of ['ico_flow.svg', 'ico_fee.svg']) {
+    assert.ok(readFileSync(project('theme/images/top/' + name)).length > 0);
+    assert.ok(html.includes('src="/images/top/' + name + '"'));
+  }
   assert.doesNotMatch(html, /__course-qa-image|表示検証専用|href="\/qa\/(?:admission|contact)"|href=""/);
   const protectedHtml = render('--password');
   assert.equal(count(protectedHtml, /<h1\b/g), 1);
