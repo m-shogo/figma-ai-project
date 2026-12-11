@@ -88,6 +88,8 @@ try {
               },
               intro:rect(select('.jwsnj_courseIntro_inner')),
               badge:rect(number),
+              annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
+              annualLabelInsets:[...document.querySelectorAll('.jwsnj_courseAnnual_event .jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).marginTop)),
               schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
               introLinkFont:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).fontSize),
               introLinkTracking:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).letterSpacing),
@@ -117,6 +119,12 @@ try {
             assert.equal(metrics.columns.intro, metrics.desktop ? 2 : 1);
             assert.equal(metrics.columns.features, metrics.desktop ? 3 : 1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
+            assert.equal(metrics.annualTimetableGap, metrics.desktop ? 32 : 24);
+            const expectedInsets = metrics.desktop ? [17.39,20,17.39,20] : [17.39,20,14.57,16.75];
+            assert.equal(metrics.annualLabelInsets.length, expectedInsets.length);
+            for (const [i, inset] of metrics.annualLabelInsets.entries()) {
+              assert.ok(Math.abs(inset - expectedInsets[i]) < .1, JSON.stringify({i,inset,expected:expectedInsets[i]}));
+            }
             assert.equal(metrics.columns.cta, metrics.desktop ? 2 : 1);
             assert.ok(Math.abs(metrics.badge.width - 32) <= 1);
             assert.equal(metrics.introLinkFont, metrics.desktop ? 16 : 12);

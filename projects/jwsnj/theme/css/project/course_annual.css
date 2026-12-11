@@ -81,7 +81,26 @@
   }
   &.has-photo > .jwsnj_courseAnnual_label {
     grid-area: 1 / 1;
-    margin-top: calc(20 * var(--to-rem-func));
+    margin-top: calc(var(--_event-label-inset, 20) * var(--to-rem-func));
+  }
+}
+/* Insets in the four approved event slots; retain natural text height. */
+.jwsnj_courseAnnual_event:nth-child(1) {
+  --_event-label-inset: 17.39;
+  .jwsnj_courseAnnual_visual > img {
+    object-position: center top;
+  }
+}
+.jwsnj_courseAnnual_event:nth-child(3) {
+  --_event-label-inset: 14.57;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    --_event-label-inset: 17.39;
+  }
+}
+.jwsnj_courseAnnual_event:nth-child(4) {
+  --_event-label-inset: 16.75;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    --_event-label-inset: 20;
   }
 }
 .jwsnj_courseAnnual_label {
@@ -117,7 +136,10 @@
 }
 .jwsnj_courseAnnual_timetable {
   display: grid;
-  gap: calc(32 * var(--to-rem-func));
+  gap: calc(24 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(32 * var(--to-rem-func));
+  }
 }
 .jwsnj_courseAnnual_timetableHeading {
   margin: 0;
