@@ -88,6 +88,7 @@ try {
               },
               intro:rect(select('.jwsnj_courseIntro_inner')),
               badge:rect(number),
+              schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
               introLinkFont:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).fontSize),
               introLinkTracking:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).letterSpacing),
               breadcrumbBorder:parseFloat(getComputedStyle(select('.jwsnj_courseIntro > .module_breadCrumb')).borderTopWidth),
@@ -119,6 +120,11 @@ try {
             assert.equal(metrics.columns.cta, metrics.desktop ? 2 : 1);
             assert.ok(Math.abs(metrics.badge.width - 32) <= 1);
             assert.equal(metrics.introLinkFont, metrics.desktop ? 16 : 12);
+            assert.equal(metrics.schedulePhotos.length, 4);
+            for (const [i, photo] of metrics.schedulePhotos.entries()) {
+              const expected = i === 2 ? (metrics.desktop ? 240 / 157 : 148.263 / 96.988) : 3 / 2;
+              assert.ok(Math.abs(photo.height - photo.width / expected) <= 1, JSON.stringify({i, photo, expected}));
+            }
             assert.ok(Math.abs(metrics.introLinkTracking - metrics.introLinkFont * .05) < .1);
             if (metrics.desktop) assert.equal(metrics.breadcrumbBorder, 0);
           }
