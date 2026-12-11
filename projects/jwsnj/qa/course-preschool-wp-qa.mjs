@@ -105,6 +105,13 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               desktop:matchMedia('(min-width: 67.5rem)').matches,
               overflow:[...e.querySelectorAll('.jwsnj_coursePreschool_content > section')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.className),
               hero:box('.jwsnj_courseIntro_photo img'),
+              copy:box('.jwsnj_courseIntro_copy'),
+              copyDisplay:getComputedStyle(e.querySelector('.jwsnj_courseIntro_copy')).display,
+              heading:box('.jwsnj_courseIntro_heading'),
+              lead:box('.jwsnj_courseIntro_lead'),
+              description:box('.jwsnj_courseIntro_description'),
+              grades:box('.jwsnj_courseIntro_grades'),
+              links:box('.jwsnj_courseIntro_links'),
               feature:box('.jwsnj_courseFeatures_illustration img'),
               badge:box('.jwsnj_courseFeatures_number img'),
               background:box('.jwsnj_courseApplicants_background img'),
@@ -114,6 +121,19 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           assert.ok(metrics.scroll<=metrics.width+1,JSON.stringify(metrics));
           assert.deepEqual(metrics.overflow,[]);
           assert.ok(metrics.hero.width>0 && metrics.hero.height>0);
+          if (metrics.desktop) {
+            assert.equal(metrics.copyDisplay,'grid');
+            const midpoint = box => (box.top+box.bottom)/2;
+            assert.ok(Math.abs(midpoint(metrics.copy)-midpoint(metrics.hero))<=1,JSON.stringify(metrics));
+            if (scale===1) {
+              const gaps=[metrics.lead.top-metrics.heading.bottom,metrics.description.top-metrics.lead.bottom,metrics.grades.top-metrics.description.bottom,metrics.links.top-metrics.grades.bottom];
+              for (const [i,gap] of gaps.entries()) assert.ok(Math.abs(gap-[32,24,40,40][i])<=1,JSON.stringify(gaps));
+            }
+          } else {
+            assert.equal(metrics.copyDisplay,'contents');
+            assert.ok(metrics.lead.bottom<=metrics.hero.top+1);
+            assert.ok(metrics.hero.bottom<=metrics.description.top+1);
+          }
           const heroRatio = metrics.desktop ? 440/460 : 335/240;
           assert.ok(Math.abs(metrics.hero.height-metrics.hero.width/heroRatio)<=1,JSON.stringify(metrics.hero));
           if (scale===1 && width>=375) {

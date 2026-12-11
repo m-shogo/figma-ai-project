@@ -72,6 +72,12 @@ on:
       - 'projects/jwsnj/theme/css/layout/global_navigation.css'
       - 'projects/jwsnj/theme/css/layout/global_header.css'
       - 'projects/jwsnj/theme/css/layout/global_footer.css'
+      - 'projects/jwsnj/theme/templates/template-course-preschool.php'
+      - 'projects/jwsnj/theme/template-parts/course/**'
+      - 'projects/jwsnj/theme/css/project/course_*.css'
+      - 'projects/jwsnj/qa/course-preschool*'
+      - 'projects/jwsnj/qa/course-preschool-preview/**'
+      - 'projects/jwsnj/qa/seed-course-preschool-qa.php'
       - '.github/workflows/jwsnj-formidable-runtime.yml'
   workflow_dispatch:
 permissions:
