@@ -80,15 +80,16 @@ CSS を保存すると、開いているフロントが約 1 秒で再読込さ�
 - `max_input_vars`: 10000
 - `WP_MEMORY_LIMIT` 256M / `WP_MAX_MEMORY_LIMIT` 512M（`compose.yml` の `WORDPRESS_CONFIG_EXTRA`）
 
-## メニューとパターンのインポート/エクスポート
+## メニュー・パターン・固定ページのインポート/エクスポート
 
 共通 runtime の全案件へ、読み取り専用で同じプラグインを載せる。案件の Theme や DB には入れない。
 
 - ソース: `plugins/menu-only-import-export/`
 - compose が `wp-content/plugins/menu-only-import-export` へ mount する
 - `mu-plugins/20-local-menu-io.php` が `WP_ENVIRONMENT_TYPE=local` のときだけ、その案件の DB で一度有効化する
-- 管理画面: **ツール → メニューの書き出し** と **ツール → パターンの書き出し**
+- 管理画面: **ツール → メニューの書き出し**、**ツール → パターンの書き出し**、**ツール → 固定ページの書き出し**
 - パターンは管理画面で作ったもの。slug とカテゴリを編集してから JSON にできる。テーマの `patterns` フォルダは対象外
+- 固定ページはパスで照合して上書きまたは作成する。JSON に無いページは残す。画像とファイルも JSON に含められる
 
 compose を変えたあとは、ボリュームを消さずに取り直す。
 
