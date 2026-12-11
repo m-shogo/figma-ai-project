@@ -24,6 +24,7 @@ test('all six actual preschool parts render with isolated QA-only missing data',
   assert.equal(count(html, /class="jwsnj_courseSchedule_photo"/g), 4);
   assert.match(html, /href="\/qa\/admission"/);
   assert.match(html, /aria-current="page"/);
+  assert.match(html, /楽しみながら、<br class="jwsnj_courseIntro_descriptionBreak">ことばの力と豊かな心を育みます。/);
 });
 test('official-only data contains no QA assets, links or invented answers and honors password gate', () => {
   const html = render('--official-only');

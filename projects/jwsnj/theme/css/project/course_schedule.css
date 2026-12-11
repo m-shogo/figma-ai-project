@@ -154,13 +154,20 @@
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: .05em;
-  > span {
+  > .jwsnj_courseSchedule_noteMark {
     flex: none;
+    font-size: calc(16 * var(--to-rem-func));
+    line-height: 1.75;
+    letter-spacing: .1em;
     color: #d50b0b;
+  }
+  > .jwsnj_courseSchedule_noteText {
+    min-width: 0;
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     grid-column: 1 / -1;
     grid-row: 2;
+    align-items: center;
   }
 }
 .jwsnj_courseSchedule_photos {

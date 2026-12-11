@@ -40,12 +40,15 @@ test('course schedule preserves chronological DOM order and optional content', (
     cursor = index + entry.time.length;
   }
   assert.match(html, /<ol class="jwsnj_courseSchedule_timeline">/);
-  assert.match(html, /年中クラスは若干の違いがございます。/);
+  assert.match(html, /class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※<\/span>/);
+  assert.match(html, /class="jwsnj_courseSchedule_noteText">年中クラスは若干の違いがございます。/);
   assert.doesNotMatch(html, /<img|jwsnj_courseSchedule_photos/);
 });
 
 test('course schedule does not render empty rows, invalid URLs or unescaped data', () => {
   assert.equal(render({entries: []}), '');
+  assert.doesNotMatch(render({entries, note: []}), /jwsnj_courseSchedule_note/);
+  assert.doesNotMatch(render({entries, note: '   '}), /jwsnj_courseSchedule_note/);
   const html = render({
     entries: [null, {time: '12:00'}, {time: '8:50', title: '<script>test</script>'}],
     photos: [null, {src: 'javascript:alert(1)'}, {src: 'https://example.test/qa-photo.png', alt: '"QA"'}],

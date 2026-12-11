@@ -19,7 +19,7 @@ $links = is_array($args['links'] ?? null) ? $args['links'] : [];
         <img src="<?php echo $photo; ?>" alt="<?php echo esc_attr($args['photo_alt'] ?? ''); ?>" fetchpriority="high" decoding="async">
       </figure>
     <?php endif; ?>
-    <p class="jwsnj_courseIntro_description"><?php echo nl2br(esc_html($args['description']), false); ?></p>
+    <p class="jwsnj_courseIntro_description"><?php echo nl2br(esc_html($args['description']), false); ?><?php if (is_string($args['description_pc_tail'] ?? null) && trim($args['description_pc_tail']) !== '') : ?><br class="jwsnj_courseIntro_descriptionBreak"><?php echo esc_html($args['description_pc_tail']); ?><?php endif; ?></p>
     <div class="jwsnj_courseIntro_grades wp-block-group is-style-jwsnj-course-grades">
       <p>対象学年</p>
       <ul class="wp-block-list">

@@ -41,8 +41,8 @@ if (!$entries) {
         </li>
       <?php endforeach; ?>
     </ol>
-    <?php if (!empty($args['note'])) : ?>
-      <p class="jwsnj_courseSchedule_note"><span aria-hidden="true">※</span><?php echo esc_html($args['note']); ?></p>
+    <?php if (is_string($args['note'] ?? null) && trim($args['note']) !== '') : ?>
+      <p class="jwsnj_courseSchedule_note"><span class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※</span><span class="jwsnj_courseSchedule_noteText"><?php echo esc_html($args['note']); ?></span></p>
     <?php endif; ?>
     <?php if ($photos) : ?>
       <div class="jwsnj_courseSchedule_photos">
