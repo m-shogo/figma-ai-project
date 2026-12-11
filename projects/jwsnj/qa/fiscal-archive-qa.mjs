@@ -69,10 +69,19 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         await awaitState(closed);
         await assertSelection(marchLabel,'FiscalQAInsideMarch');
         await summary.scrollIntoViewIfNeeded();
+        // Font and image layout must settle before comparing article position.
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await Promise.all([...document.images].filter(img => !img.complete).map(img => new Promise(resolve => {
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
+          })));
+        });
         const rowY = () => rows.first().evaluate(el=>el.getBoundingClientRect().top + scrollY);
         const before = await rowY();
         await menu.evaluate(el=>{el.open=true;});
         await awaitState(opened);
+        await page.evaluate(() => document.fonts.ready);
         assert.equal(await panel.evaluate(el=>getComputedStyle(el).position),'absolute');
         assert.ok(Math.abs(await rowY()-before)<=1,'category overlay changes article position');
         const april = panel.getByRole('link',{name:aprilLabel,exact:true});

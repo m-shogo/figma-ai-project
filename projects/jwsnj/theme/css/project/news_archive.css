@@ -266,9 +266,9 @@ body.author {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: max-content;
+            width: calc(80 * var(--to-rem-func));
             max-width: 100%;
-            min-width: min(100%, calc(80 * var(--to-rem-func)));
+            min-width: 0;
             padding: calc(3 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
             border-radius: 999px;
             font-size: calc(11 * var(--to-rem-func));
