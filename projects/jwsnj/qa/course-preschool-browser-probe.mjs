@@ -99,6 +99,8 @@ try {
               featureHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseFeatures_heading h2')).fontSize),
               featureTitles:[...document.querySelectorAll('.jwsnj_courseFeatures_title')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
               featureCards:rect(select('.jwsnj_courseFeatures_cards')),
+              ctaBackground:rect(select('.jwsnj_courseApplicants_background img')),
+              ctaSection:rect(select('.jwsnj_courseApplicants')),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
               annualHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_heading h2')).fontSize),
@@ -131,6 +133,8 @@ try {
           assert.equal(metrics.bodyMin, '0px');
           assert.ok(metrics.scrollWidth <= metrics.viewport + 1, JSON.stringify(metrics));
           assert.deepEqual(metrics.overflow, []);
+          const bg = metrics.ctaBackground, cta = metrics.ctaSection;
+          assert.ok(bg.x<=cta.x+1 && bg.right>=cta.right-1 && bg.y<=cta.y+1 && bg.bottom>=cta.bottom-1, JSON.stringify({bg,cta}));
           if (metrics.desktop) {
             assert.equal(metrics.introCopyDisplay,'grid');
             const mid = r => r.y + r.height / 2;

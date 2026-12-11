@@ -153,9 +153,9 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           if (scale===1 && width>=375) {
             assert.ok(Math.abs(metrics.feature.width-200)<=1 && Math.abs(metrics.feature.height-156)<=1,JSON.stringify(metrics.feature));
             assert.ok(Math.abs(metrics.badge.width-32)<=1 && Math.abs(metrics.badge.height-30)<=1,JSON.stringify(metrics.badge));
-            assert.ok(metrics.background.left<=metrics.cta.left+1 && metrics.background.right>=metrics.cta.right-1);
-            assert.ok(metrics.background.top<=metrics.cta.top+1 && metrics.background.bottom>=metrics.cta.bottom-1);
           }
+          assert.ok(metrics.background.left<=metrics.cta.left+1 && metrics.background.right>=metrics.cta.right-1,JSON.stringify(metrics));
+          assert.ok(metrics.background.top<=metrics.cta.top+1 && metrics.background.bottom>=metrics.cta.bottom-1,JSON.stringify(metrics));
           if ([375,1380].includes(width) && scale===1) await page.screenshot({path:out+'/preschool-preview-'+id+'.png',fullPage:true});
           report.push({id,preview:true,metrics});
           console.log(JSON.stringify({preschoolPreview:'PASS',id,metrics}));

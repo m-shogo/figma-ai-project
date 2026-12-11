@@ -19,13 +19,15 @@
   overflow: hidden;
   pointer-events: none;
   > img {
+    --_crop-top: -71.09%;
     position: absolute;
     width: 568.8%;
     max-width: none;
     height: auto;
-    min-height: 100%;
+    /* Cover the bottom edge even when enlarged or longer copy grows the panel. */
+    min-height: calc(100% - var(--_crop-top));
     inset-inline-start: -238.67%;
-    inset-block-start: -71.09%;
+    inset-block-start: var(--_crop-top);
     object-fit: cover;
   }
   &::after {
@@ -38,7 +40,7 @@
     > img {
       width: 133.62%;
       inset-inline-start: -14.04%;
-      inset-block-start: -81.43%;
+      --_crop-top: -81.43%;
     }
   }
 }
