@@ -189,3 +189,35 @@ Human「素材ダミーで進めて」。Missing image bytes no longer block lay
 
 - Start so b58209bd751437d96278bc1334a70cf0f7a8744a; course ce29e52a10bff809e1135e2dc4afe69c0d0e2805. Rechecked authority/AGENTS/SPEC/Foundation/learning/handoff, #523/#524 and open PRs. Latest static job150059026120 actual logs 293/293 pass; Guard/REF001 pass. CSS job150059026438 28 PASS/2 FAIL: firefox-375-32 and webkit-375-32 both fail at full-page screenshot exceeding 32767px, BEFORE layout/interaction assertions; do not classify them as layout PASS or FAIL yet. Previous head 087dd69 WP job150052573165 normal33/33 and preview30/30 PASS. CTA head WP run48806738779 in progress. #926 remains separate.
 - Official design-to-code skill/session7aa5f815-6e5d-4317-b361-895fa0515be6; CTA SP839:4904 high-fidelity context and rendered image reconfirmed. No design or production code change required by screenshot error alone. Preserve all 30 cases and long data/assertions; move screenshot after layout/interaction assertions; retain full-page shots when dimensions <=30000 CSS px, otherwise six section images, with explicit sampled viewport fallback for oversized individual sections. Record capture mode/dimensions/files and layoutAndInteraction separately. Failed-case capture uses same bounds and logs capture failure independently. No swallowing of successful-case capture failure. Review exact new head CI to prove both previously interrupted cases execute assertions; if true layout failure appears fix only that. Original assets, FAQ answers, formal URLs, visual acceptance, #926 ancestry remain blocked. No production changes, merge, TOP/ACF or schedule changes.
+
+## 2026-12-11 continuation — recovered CI, actual screenshot review and asset intake
+
+- Start so b58209bd751437d96278bc1334a70cf0f7a8744a; course f39564aee8b2b0c125bcac240f40657fc3c67374. Authority/AGENTS/SPEC/Foundation/learning/handoff/preflight, #523/#524 and open PRs rechecked. Exact head static job150065462328 logs 293/293 PASS; CSS job150065461504 30/30 PASS, Guard/REF001 success. All 3 oversized 375px/32px captures split successfully into six images: Chromium 37659px, Firefox 34032px, WebKit 34031px. Both previously interrupted cases now passed layout/interaction and capture; CTA textFits/scrollFits true, overflow empty. Exact head WP run48808546505 and prior CTA WP48806738779 still running at inspection. #926 green but open and outside course-only scope.
+- Official design-to-code skill, fresh session b1f027a1-e07f-4153-9505-29c5a9958889. Fresh high-fidelity contexts and images for all six SP sections. FAQ/CTA interaction context both total0 and SP page unresolved comments empty; no new authorized answers or destinations found. PC asset IDs checked via metadata and existing schedule record. Original download failure remains documented; no repeated DNS attempt or substitution.
+- Downloaded actual CSS QA artifact 16535706251 (exact head f39564a); opened ZIP and reviewed all six normal Firefox SP375 section images cropped from preschool-firefox-375-16.png, plus measurements from preschool-browser.json for SP375/PC1380. SP intro photo335x240, feature card width300, FAQ heading gap40, CTA buttons50, PC intro photo440x460, FAQ heading gap48, CTA buttons60. Visually inspected SP timeline rail/dots, photo slots, annual labels, FAQ open card and CTA structure. SP second feature heading wraps naturally rather than forcing the reference's one line; English CTA heading looks wider than Figma; isolated fixture loads local font fallback (not the actual WP Google font setup). Do not alter typography/spacing speculatively until official font and asset rendering is reviewed. Fixture artwork is deliberately not official; PC full visual acceptance and real WP screenshot review remain pending. No claim of final visual match.
+
+### Official asset intake map (16 unique required files, 18 displayed slots)
+
+Use the current Figma only. Original raster bytes (not a screenshot of a page or cropped layer) for photos/background; export the complete designated artwork frame and blossom as designer-approved SVG, retaining its native viewBox/size. IDs below are evidence, not temporary URLs or file hashes. Repeated blossom uses the same source only after verifying equivalent instances. Existing two intro icons are reused and excluded from the 16. Preserve renderer ordering, alt semantics, file extension and verified identity. Do not add fabricated paths to the production data file.
+
+| Required asset | PC node | SP node | preschool-content.php data slot |
+|---|---|---|---|
+| Intro photo | 664:4888 | 836:4522 | intro.photo |
+| Feature illustration 1 | 805:2087 | 825:4234 | features.cards[0].src |
+| Feature illustration 2 | 807:2115 | 825:4286 | features.cards[1].src |
+| Feature illustration 3 | 844:3946 | 844:4052 | features.cards[2].src |
+| Blossom number background | 807:2102 / 807:2106 / 807:2110 | 825:4281 / 825:4390 / 825:4442 | features.badge |
+| Schedule bus | 803:2803 | 836:4603 | schedule.photos[0].src |
+| Schedule crafts | 803:2800 | 836:4600 | schedule.photos[1].src |
+| Schedule festival | 803:2797 | 836:4597 | schedule.photos[2].src |
+| Schedule desk | 803:2794 | 836:4594 | schedule.photos[3].src |
+| Annual entrance | 664:5097 | 839:4700 | annual.events[0].src |
+| Annual tanabata | 664:5103 | 839:4707 | annual.events[1].src |
+| Annual festival | 664:5109 | 839:4714 | annual.events[2].src |
+| Annual excursion | 664:5115 | 839:4721 | annual.events[3].src |
+| Timetable outdoors | 696:6067 | 839:4747 | annual.photos[0].src |
+| Timetable classroom | 696:6069 | 839:4748 | annual.photos[1].src |
+| CTA background | 689:5796 (image fill) | 839:4904 (image fill) | cta.background |
+
+- Intake gate: authorized originals, verify non-empty bytes / MIME / dimensions / SHA-256, compare both node placements and crops, preserve existing renderer order (especially third schedule photo), connect only verified local assets, set informative alt for content photos if approved, empty alt for decorative assets, re-run static and actual WP QA and inspect actual PC/SP screenshots. QA preview fixture only fills missing slots; update its fixed fixture-image count assertions in the same asset intake change rather than masking unexpected source changes. Never commit expiring Figma URLs.
+- READY: verify exact WP logs; review actual WP screenshot artifact when available. Human/authorized environment needs to provide official 16 source files, 5 FAQ answers, and 3 distinct formal destination URLs (intro admission + fee, CTA contact + admission; confirm admission reuse). #926 must be integrated separately by its owner before safe course merge. No production PHP/CSS change justified by current evidence; no ACF or other page changes. Latest code remains f39564aee8b2b0c125bcac240f40657fc3c67374; this is evidence-only update.
