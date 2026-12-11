@@ -14,11 +14,18 @@
 }
 .jwsnj_courseFeatures .jwsnj_courseFeatures_heading.wp-block-group.is-style-jwsnj-course-heading {
   justify-content: center;
+  min-height: calc(46 * var(--to-rem-func));
   margin: 0;
   text-align: center;
+  > h2.wp-block-heading {
+    font-size: calc(24 * var(--to-rem-func));
+  }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     justify-content: flex-start;
     text-align: start;
+    > h2.wp-block-heading {
+      font-size: calc(32 * var(--to-rem-func));
+    }
   }
 }
 .jwsnj_courseFeatures .jwsnj_courseFeatures_heading + .jwsnj_courseFeatures_cards.wp-block-group.is-style-jwsnj-course-features {
@@ -58,6 +65,9 @@
   gap: calc(8 * var(--to-rem-func));
   font-size: calc(16 * var(--to-rem-func));
   letter-spacing: .05em;
+  &.is-large {
+    font-size: calc(18 * var(--to-rem-func));
+  }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     font-size: calc(18 * var(--to-rem-func));
   }

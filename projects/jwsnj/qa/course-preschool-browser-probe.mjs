@@ -95,6 +95,10 @@ try {
               introGrades:rect(select('.jwsnj_courseIntro_grades')),
               introLinks:rect(select('.jwsnj_courseIntro_links')),
               badge:rect(number),
+              featureHeading:rect(select('.jwsnj_courseFeatures_heading')),
+              featureHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseFeatures_heading h2')).fontSize),
+              featureTitles:[...document.querySelectorAll('.jwsnj_courseFeatures_title')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
+              featureCards:rect(select('.jwsnj_courseFeatures_cards')),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
               annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
@@ -145,6 +149,10 @@ try {
               for (const [i,gap] of gaps.entries()) assert.ok(Math.abs(gap-[32,24,40,40][i])<=1,JSON.stringify(gaps));
             }
             assert.equal(metrics.columns.features, metrics.desktop ? 3 : 1);
+            assert.ok(metrics.featureHeading.height>=45.9);
+            assert.equal(metrics.featureHeadingFont,metrics.desktop?32:24);
+            assert.deepEqual(metrics.featureTitles,metrics.desktop?[18,18,18]:[16,18,16]);
+            assert.ok(Math.abs(metrics.featureCards.y-metrics.featureHeading.bottom-(metrics.desktop?48:24))<=1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
             assert.equal(metrics.annualTimetableGap, metrics.desktop ? 32 : 24);
             const expectedInsets = metrics.desktop ? [17.39,20,17.39,20] : [17.39,20,14.57,16.75];

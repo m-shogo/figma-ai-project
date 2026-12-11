@@ -113,6 +113,10 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               grades:box('.jwsnj_courseIntro_grades'),
               links:box('.jwsnj_courseIntro_links'),
               feature:box('.jwsnj_courseFeatures_illustration img'),
+              featureHeading:box('.jwsnj_courseFeatures_heading'),
+              featureHeadingFont:parseFloat(getComputedStyle(e.querySelector('.jwsnj_courseFeatures_heading h2')).fontSize),
+              featureTitles:[...e.querySelectorAll('.jwsnj_courseFeatures_title')].map(t=>parseFloat(getComputedStyle(t).fontSize)),
+              featureCards:box('.jwsnj_courseFeatures_cards'),
               badge:box('.jwsnj_courseFeatures_number img'),
               background:box('.jwsnj_courseApplicants_background img'),
               cta:box('.jwsnj_courseApplicants'),
@@ -136,6 +140,12 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           }
           const heroRatio = metrics.desktop ? 440/460 : 335/240;
           assert.ok(Math.abs(metrics.hero.height-metrics.hero.width/heroRatio)<=1,JSON.stringify(metrics.hero));
+          if (scale===1) {
+            assert.ok(metrics.featureHeading.height>=45.9);
+            assert.equal(metrics.featureHeadingFont,metrics.desktop?32:24);
+            assert.deepEqual(metrics.featureTitles,metrics.desktop?[18,18,18]:[16,18,16]);
+            assert.ok(Math.abs(metrics.featureCards.top-metrics.featureHeading.bottom-(metrics.desktop?48:24))<=1);
+          }
           if (scale===1 && width>=375) {
             assert.ok(Math.abs(metrics.feature.width-200)<=1 && Math.abs(metrics.feature.height-156)<=1,JSON.stringify(metrics.feature));
             assert.ok(Math.abs(metrics.badge.width-32)<=1 && Math.abs(metrics.badge.height-30)<=1,JSON.stringify(metrics.badge));

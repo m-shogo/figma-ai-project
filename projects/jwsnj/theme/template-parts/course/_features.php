@@ -30,7 +30,7 @@ $badge = is_string($args['badge'] ?? null) ? esc_url($args['badge']) : '';
               <img src="<?php echo $src; ?>" alt="<?php echo esc_attr(is_string($card['alt'] ?? null) ? $card['alt'] : ''); ?>" loading="lazy" decoding="async">
             </figure>
           <?php endif; ?>
-          <h3 class="wp-block-heading jwsnj_courseFeatures_title">
+          <h3 class="wp-block-heading jwsnj_courseFeatures_title<?php echo ($card['title_size'] ?? null) === 'large' ? ' is-large' : ''; ?>">
             <span class="jwsnj_courseFeatures_number<?php echo $badge !== '' ? ' has-badge' : ''; ?>" aria-hidden="true">
               <?php if ($badge !== '') : ?>
                 <img src="<?php echo $badge; ?>" width="32" height="30" alt="">

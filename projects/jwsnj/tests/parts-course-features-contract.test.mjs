@@ -45,3 +45,11 @@ test('features reuses native group grid and constrains illustrations without str
   assert.match(css, /max-width: min\(100%, calc\(200 \* var\(--to-rem-func\)\)\)/);
   assert.doesNotMatch(css, /white-space:\s*nowrap|figma\.com/);
 });
+
+test('features title variant is explicit and cannot inject markup or classes', () => {
+  const html = render({cards:[{title:'通常',text:'本文'},{title:'大きめ',text:'本文',title_size:'large'},{title:'不正',text:'本文',title_size:'" onclick="bad'}]});
+  assert.equal([...html.matchAll(/jwsnj_courseFeatures_title is-large"/g)].length,1);
+  assert.doesNotMatch(html,/onclick=/);
+  assert.match(css,/min-height: calc\(46 \* var\(--to-rem-func\)\)/);
+  assert.match(css,/&\.is-large\s*\{\s*font-size: calc\(18 \* var\(--to-rem-func\)\)/);
+});
