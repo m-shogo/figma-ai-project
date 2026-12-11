@@ -34,16 +34,23 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   align-items: start;
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     gap: calc(24 * var(--to-rem-func)) calc(80 * var(--to-rem-func));
+    align-items: center;
     &:has(.jwsnj_courseIntro_photo) {
       grid-template-columns: minmax(0, 520fr) minmax(0, 440fr);
-      grid-template-rows: repeat(5, auto);
-      align-content: center;
-      > :not(.jwsnj_courseIntro_photo) {
-        grid-column: 1;
-      }
     }
   }
 }
+.jwsnj_courseIntro_copy {
+  display: contents;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(24 * var(--to-rem-func));
+    min-width: 0;
+  }
+}
+/* On mobile the decorative photo sits between the lead and body copy.
+   Keep the text group together on desktop so the photo cannot stretch its gaps. */
 .jwsnj_courseIntro_heading {
   display: flex;
   flex-direction: column;
@@ -93,6 +100,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
 .jwsnj_courseIntro_photo {
   margin: 0;
   min-width: 0;
+  order: 1;
   > img {
     display: block;
     width: 100%;
@@ -103,7 +111,6 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     grid-column: 2;
-    grid-row: 1 / span 5;
     align-self: center;
     > img {
       aspect-ratio: 440 / 460;
@@ -111,6 +118,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   }
 }
 .jwsnj_courseIntro_description {
+  order: 2;
   margin: 0;
   font-size: calc(15 * var(--to-rem-func));
   font-weight: 400;
@@ -127,6 +135,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   }
 }
 .jwsnj_courseIntro .jwsnj_courseIntro_grades.wp-block-group.is-style-jwsnj-course-grades {
+  order: 3;
   align-items: center;
   gap: calc(8 * var(--to-rem-func)) calc(12 * var(--to-rem-func));
   margin: calc(4 * var(--to-rem-func)) 0 0;
@@ -164,6 +173,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   }
 }
 .jwsnj_courseIntro_links {
+  order: 4;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150 * var(--to-rem-func))), 1fr));
   gap: calc(12 * var(--to-rem-func));

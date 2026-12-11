@@ -86,6 +86,14 @@ try {
                 cta:columns('.jwsnj_courseApplicants_buttons'),
               },
               intro:rect(select('.jwsnj_courseIntro_inner')),
+              introCopyDisplay:getComputedStyle(select('.jwsnj_courseIntro_copy')).display,
+              introCopy:rect(select('.jwsnj_courseIntro_copy')),
+              introPhoto:rect(select('.jwsnj_courseIntro_photo')),
+              introHeading:rect(select('.jwsnj_courseIntro_heading')),
+              introLead:rect(select('.jwsnj_courseIntro_lead')),
+              introDescription:rect(select('.jwsnj_courseIntro_description')),
+              introGrades:rect(select('.jwsnj_courseIntro_grades')),
+              introLinks:rect(select('.jwsnj_courseIntro_links')),
               badge:rect(number),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
@@ -117,12 +125,25 @@ try {
           assert.equal(metrics.bodyMin, '0px');
           assert.ok(metrics.scrollWidth <= metrics.viewport + 1, JSON.stringify(metrics));
           assert.deepEqual(metrics.overflow, []);
+          if (metrics.desktop) {
+            assert.equal(metrics.introCopyDisplay,'grid');
+            const mid = r => r.y + r.height / 2;
+            assert.ok(Math.abs(mid(metrics.introCopy)-mid(metrics.introPhoto))<=1,JSON.stringify(metrics));
+          } else {
+            assert.equal(metrics.introCopyDisplay,'contents');
+            assert.ok(metrics.introLead.bottom<=metrics.introPhoto.y+1);
+            assert.ok(metrics.introPhoto.bottom<=metrics.introDescription.y+1);
+          }
           assert.ok(metrics.images.every(i=>i.decoded && i.box.width > 0 && i.box.height > 0));
           assert.equal(metrics.breadcrumbColor, 'rgb(40, 172, 95)');
           assert.ok(Math.abs(metrics.questionInset - metrics.answerInset) <= 1);
           if (fontSize === 16) {
             assert.ok(Math.abs(metrics.questionInset - 32) <= 1);
             assert.equal(metrics.columns.intro, metrics.desktop ? 2 : 1);
+            if (metrics.desktop) {
+              const gaps = [metrics.introLead.y-metrics.introHeading.bottom,metrics.introDescription.y-metrics.introLead.bottom,metrics.introGrades.y-metrics.introDescription.bottom,metrics.introLinks.y-metrics.introGrades.bottom];
+              for (const [i,gap] of gaps.entries()) assert.ok(Math.abs(gap-[32,24,40,40][i])<=1,JSON.stringify(gaps));
+            }
             assert.equal(metrics.columns.features, metrics.desktop ? 3 : 1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
             assert.equal(metrics.annualTimetableGap, metrics.desktop ? 32 : 24);

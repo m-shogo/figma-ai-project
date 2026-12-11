@@ -14,6 +14,7 @@ test('all six actual preschool parts render with isolated QA-only missing data',
   execFileSync('php', ['-l', fileURLToPath(project('theme/templates/template-course-preschool.php'))]);
   const html = render();
   assert.equal(count(html, /<h1\b/g), 1);
+  assert.equal(count(html, /class="jwsnj_courseIntro_copy"/g), 1);
   assert.equal(count(html, /<h2\b/g), 5);
   assert.equal(count(html, /<details\b/g), 6);
   assert.equal(count(html, /<details[^>]* open>/g), 1);
@@ -52,4 +53,6 @@ test('new course overrides the legacy body minimum and adapts link columns to te
   const breadcrumb = readFileSync(project('theme/css/project/news_archive.css'), 'utf8');
   assert.match(breadcrumb, /\.jwsnj_courseIntro \{[\s\S]*?\.jwsnj_breadCrumb_homeIcon/);
   assert.doesNotMatch(intro, /white-space:\s*nowrap/);
+  assert.match(intro, /\.jwsnj_courseIntro_copy\s*\{\s*display: contents;/);
+  assert.doesNotMatch(intro, /grid-row:\s*1\s*\/\s*span\s*5/);
 });
