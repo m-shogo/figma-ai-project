@@ -1,0 +1,147 @@
+// Real checked-in PHP/CSS, isolated CMS doubles and explicit QA-only images.
+import {createServer} from 'node:http';
+import {execFileSync} from 'node:child_process';
+import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
+import {resolve, extname, sep} from 'node:path';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require = createRequire(process.env.CSS_QA_MODULE_ROOT + '/package.json');
+const {chromium, firefox, webkit} = require('playwright');
+const theme = resolve('projects/jwsnj/theme');
+const out = resolve('css-qa-results');
+mkdirSync(out, {recursive: true});
+const render = (...args) => execFileSync('php', [resolve(theme, '../qa/render-course-preschool-qa.php'), ...args], {encoding: 'utf8'});
+const normal = render();
+const long = render('--long');
+const dummy = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><rect width="640" height="480" fill="#e5e7eb"/><path d="M0 0L640 480M640 0L0 480" stroke="#9ca3af" stroke-width="4"/><text x="320" y="240" font-size="32" text-anchor="middle" fill="#333">QA ONLY</text></svg>';
+const types = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp'};
+const server = createServer((req, res) => {
+  try {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    if (pathname === '/' || pathname === '/long') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.end(pathname === '/' ? normal : long);
+      return;
+    }
+    if (pathname === '/__course-qa-image.svg') {
+      res.setHeader('Content-Type', 'image/svg+xml');
+      res.end(dummy);
+      return;
+    }
+    const p = resolve(theme, '.' + decodeURIComponent(pathname));
+    if (!p.startsWith(theme + sep)) throw Error('path');
+    res.setHeader('Content-Type', types[extname(p)] || 'application/octet-stream');
+    res.end(readFileSync(p));
+  } catch {
+    res.statusCode = 404;
+    res.end();
+  }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = 'http://127.0.0.1:' + server.address().port;
+const report = [], failures = [];
+const cases = [320, 375, 768, 1079, 1080, 1380].map(width => ({width, fontSize: 16, long: false}));
+for (const width of [375, 1380]) {
+  for (const fontSize of [24, 32]) cases.push({width, fontSize, long: true});
+}
+try {
+  for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
+    const browser = await type.launch({headless: true});
+    try {
+      for (const sample of cases) {
+        const {width, fontSize} = sample;
+        const id = [engine, width, fontSize].join('-');
+        const page = await browser.newPage({viewport: {width, height: 900}, reducedMotion: 'reduce'});
+        try {
+          await page.goto(url + (sample.long ? '/long' : '/'), {waitUntil: 'load'});
+          await page.evaluate(async size => {
+            document.documentElement.style.fontSize = size + 'px';
+            await document.fonts.ready;
+            const images = [...document.querySelectorAll('.jwsnj_coursePreschool img')];
+            for (const img of images) img.loading = 'eager';
+            await Promise.all(images.map(img => img.decode()));
+          }, fontSize);
+          const metrics = await page.evaluate(() => {
+            const select = s => document.querySelector(s);
+            const rect = e => {
+              const r = e.getBoundingClientRect();
+              return {x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom};
+            };
+            const columns = s => getComputedStyle(select(s)).gridTemplateColumns.split(' ').length;
+            const detail = select('.jwsnj_courseFaq details');
+            const summary = detail.querySelector('summary');
+            const content = detail.querySelector('.wp-block-details__content');
+            const number = select('.jwsnj_courseFeatures_number img');
+            return {
+              viewport: document.documentElement.clientWidth,
+              scrollWidth: document.documentElement.scrollWidth,
+              bodyMin: getComputedStyle(document.body).minWidth,
+              desktop: matchMedia('(min-width: 67.5rem)').matches,
+              sectionCount: select('.jwsnj_coursePreschool_content').children.length,
+              images: [...document.querySelectorAll('.jwsnj_coursePreschool img')].map(e => ({decoded:e.naturalWidth > 0, box:rect(e)})),
+              columns: {
+                intro:columns('.jwsnj_courseIntro_inner'),
+                features:columns('.jwsnj_courseFeatures_cards'),
+                annual:columns('.jwsnj_courseAnnual_events'),
+                links:columns('.jwsnj_courseIntro_links'),
+                cta:columns('.jwsnj_courseApplicants_buttons'),
+              },
+              intro:rect(select('.jwsnj_courseIntro_inner')),
+              badge:rect(number),
+              questionInset:parseFloat(getComputedStyle(summary).paddingInlineStart),
+              answerInset:parseFloat(getComputedStyle(content).paddingInlineStart),
+              breadcrumbColor:getComputedStyle(select('.module_breadCrumb a')).color,
+              details:document.querySelectorAll('.jwsnj_courseFaq details').length,
+              open:document.querySelectorAll('.jwsnj_courseFaq details[open]').length,
+              overflow:[...document.querySelectorAll('.jwsnj_coursePreschool_content > section')].filter(e=>e.scrollWidth > e.clientWidth + 1).map(e=>e.className)
+            };
+          });
+          report.push({id, metrics});
+          if ([375, 1380].includes(width) && [16,32].includes(fontSize)) {
+            await page.screenshot({path:out + '/preschool-' + id + '.png', fullPage:true});
+          }
+          assert.equal(metrics.sectionCount, 6);
+          assert.equal(metrics.details, 6);
+          assert.equal(metrics.open, 1);
+          assert.equal(metrics.bodyMin, '0px');
+          assert.ok(metrics.scrollWidth <= metrics.viewport + 1, JSON.stringify(metrics));
+          assert.deepEqual(metrics.overflow, []);
+          assert.ok(metrics.images.every(i=>i.decoded && i.box.width > 0 && i.box.height > 0));
+          assert.equal(metrics.breadcrumbColor, 'rgb(40, 172, 95)');
+          assert.ok(Math.abs(metrics.questionInset - metrics.answerInset) <= 1);
+          if (fontSize === 16) {
+            assert.equal(metrics.columns.intro, metrics.desktop ? 2 : 1);
+            assert.equal(metrics.columns.features, metrics.desktop ? 3 : 1);
+            assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
+            assert.equal(metrics.columns.cta, metrics.desktop ? 2 : 1);
+            assert.ok(Math.abs(metrics.badge.width - 32) <= 1);
+          }
+          const first = page.locator('.jwsnj_courseFaq details').first();
+          const summary = first.locator('summary');
+          const title = summary.locator('.wp-block-details__title');
+          const before = await title.boundingBox();
+          await summary.focus();
+          await page.keyboard.press('Enter');
+          assert.equal(await first.getAttribute('open'), '');
+          const after = await title.boundingBox();
+          assert.ok(Math.abs(before.x - after.x) <= 1 && Math.abs(before.width - after.width) <= 1);
+          await page.keyboard.press('Space');
+          assert.equal(await first.getAttribute('open'), null);
+          console.log(JSON.stringify({preschool:'PASS', id, metrics}));
+        } catch (error) {
+          failures.push({id, error:String(error)});
+          console.error(JSON.stringify({preschool:'FAIL', id, error:String(error)}));
+          await page.screenshot({path:out + '/preschool-failed-' + id + '.png', fullPage:true}).catch(()=>{});
+        } finally {
+          await page.close();
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  assert.deepEqual(failures, [], 'preschool presentation cases');
+} finally {
+  writeFileSync(out + '/preschool-browser.json', JSON.stringify({report, failures}, null, 2));
+  await new Promise(r => server.close(r));
+}
