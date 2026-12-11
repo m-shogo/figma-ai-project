@@ -8,11 +8,11 @@
     padding-block: calc(100 * var(--to-rem-func));
   }
 }
-.jwsnj_courseFaq_inner.wp-block-group.is-style-jwsnj-course-faq-section {
+.jwsnj_courseFaq .jwsnj_courseFaq_inner.wp-block-group.is-style-jwsnj-course-faq-section {
   margin-block: 0;
   max-width: var(--width-base-small);
 }
-.jwsnj_courseFaq_heading.wp-block-group.is-style-jwsnj-course-heading {
+.jwsnj_courseFaq .jwsnj_courseFaq_inner > .jwsnj_courseFaq_heading.wp-block-group.is-style-jwsnj-course-heading {
   margin-bottom: calc(16 * var(--to-rem-func));
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     margin-bottom: calc(24 * var(--to-rem-func));
