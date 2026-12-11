@@ -112,6 +112,17 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               description:box('.jwsnj_courseIntro_description'),
               grades:box('.jwsnj_courseIntro_grades'),
               links:box('.jwsnj_courseIntro_links'),
+              annualIntroColor:getComputedStyle(e.querySelector.bind(e)('.jwsnj_courseAnnual_description')).color,
+              annualRows:[...e.querySelectorAll('.jwsnj_courseAnnual_row')].map(row=>{
+                const style=getComputedStyle(row), dot=getComputedStyle(row,'::before');
+                return {
+                  font:parseFloat(style.fontSize), line:parseFloat(style.lineHeight),
+                  gap:parseFloat(style.columnGap), inset:parseFloat(style.paddingInlineStart),
+                  bottom:parseFloat(style.paddingBottom), border:parseFloat(style.borderBottomWidth),
+                  dot:parseFloat(dot.width), height:row.getBoundingClientRect().height
+                };
+              }),
+              annualRowsGap:parseFloat(getComputedStyle(e.querySelector.bind(e)('.jwsnj_courseAnnual_rows')).rowGap),
               annualHeadingFont:parseFloat(getComputedStyle(e.querySelector('.jwsnj_courseAnnual_heading h2')).fontSize),
               annualLabelFonts:[...e.querySelectorAll('.jwsnj_courseAnnual_label')].map(t=>parseFloat(getComputedStyle(t).fontSize)),
               feature:box('.jwsnj_courseFeatures_illustration img'),
@@ -155,6 +166,14 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           if (scale===1) {
             assert.ok(metrics.featureHeading.height>=45.9);
             assert.equal(metrics.featureHeadingFont,metrics.desktop?32:24);
+            assert.equal(metrics.annualIntroColor,'rgb(0, 0, 0)');
+            assert.equal(metrics.annualRowsGap,12);
+            assert.equal(metrics.annualRows.length,5);
+            for (const row of metrics.annualRows) {
+              assert.deepEqual([row.font,row.gap,row.inset,row.bottom,row.border,row.dot],[18,10,8,12,1,8]);
+              assert.ok(Math.abs(row.line-25.2)<=.1);
+              assert.ok(row.height>=row.line+row.bottom+row.border-1,JSON.stringify(row));
+            }
             assert.equal(metrics.annualHeadingFont,metrics.desktop?32:24);
             assert.deepEqual(metrics.annualLabelFonts,metrics.desktop?[15,15,15,15]:[13,13,15,13]);
             assert.deepEqual(metrics.featureTitles,metrics.desktop?[18,18,18]:[16,18,16]);

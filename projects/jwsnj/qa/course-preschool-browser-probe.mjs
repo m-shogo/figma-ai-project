@@ -103,6 +103,17 @@ try {
               ctaSection:rect(select('.jwsnj_courseApplicants')),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
+              annualIntroColor:getComputedStyle(select('.jwsnj_courseAnnual_description')).color,
+              annualRows:[...document.querySelectorAll('.jwsnj_courseAnnual_row')].map(row=>{
+                const style=getComputedStyle(row), dot=getComputedStyle(row,'::before');
+                return {
+                  font:parseFloat(style.fontSize), line:parseFloat(style.lineHeight),
+                  gap:parseFloat(style.columnGap), inset:parseFloat(style.paddingInlineStart),
+                  bottom:parseFloat(style.paddingBottom), border:parseFloat(style.borderBottomWidth),
+                  dot:parseFloat(dot.width), height:row.getBoundingClientRect().height
+                };
+              }),
+              annualRowsGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_rows')).rowGap),
               annualHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_heading h2')).fontSize),
               annualLabelFonts:[...document.querySelectorAll('.jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
               annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
@@ -165,6 +176,14 @@ try {
             assert.deepEqual(metrics.featureTitles,metrics.desktop?[18,18,18]:[16,18,16]);
             assert.ok(Math.abs(metrics.featureCards.y-metrics.featureHeading.bottom-(metrics.desktop?48:24))<=1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
+            assert.equal(metrics.annualIntroColor,'rgb(0, 0, 0)');
+            assert.equal(metrics.annualRowsGap,12);
+            assert.equal(metrics.annualRows.length,5);
+            for (const row of metrics.annualRows) {
+              assert.deepEqual([row.font,row.gap,row.inset,row.bottom,row.border,row.dot],[18,10,8,12,1,8]);
+              assert.ok(Math.abs(row.line-25.2)<=.1);
+              assert.ok(row.height>=row.line+row.bottom+row.border-1,JSON.stringify(row));
+            }
             assert.equal(metrics.annualHeadingFont,metrics.desktop?32:24);
             assert.deepEqual(metrics.annualLabelFonts,metrics.desktop?[15,15,15,15]:[13,13,15,13]);
             assert.equal(metrics.annualTimetableGap, metrics.desktop ? 32 : 24);
