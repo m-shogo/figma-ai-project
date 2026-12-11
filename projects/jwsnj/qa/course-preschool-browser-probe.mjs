@@ -39,6 +39,44 @@ const server = createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const url = 'http://127.0.0.1:' + server.address().port;
 const report = [], failures = [];
+// Full-page PNGs can exceed Firefox/WebKit's 32767px capture limit.
+// Preserve ordinary full-page evidence and split oversized pages by section.
+const captureLimit = 30000;
+async function captureCourse(page, name) {
+  const dimensions = await page.evaluate(() => ({
+    width:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),
+    height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),
+  }));
+  if (dimensions.width<=captureLimit && dimensions.height<=captureLimit) {
+    await page.screenshot({path:out+'/'+name+'.png',fullPage:true,scale:'css'});
+    return {mode:'full',dimensions};
+  }
+  const sections=page.locator('.jwsnj_coursePreschool_content > section');
+  const captures=[];
+  const count=await sections.count();
+  assert.equal(count,6,'section capture count');
+  for (let i=0;i<count;i++) {
+    const section=sections.nth(i);
+    const box=await section.boundingBox();
+    assert.ok(box && box.width>0 && box.height>0, 'section capture geometry');
+    const prefix=name+'-section-'+(i+1);
+    if (box.width<=captureLimit && box.height<=captureLimit) {
+      await section.screenshot({path:out+'/'+prefix+'.png',scale:'css'});
+      captures.push(prefix+'.png');
+    } else {
+      // An exceptionally tall section gets bounded, sampled viewport evidence.
+      for (const [label,fraction] of [['start',0],['middle',.5],['end',1]]) {
+        await section.evaluate((el,f)=>{
+          const r=el.getBoundingClientRect();
+          window.scrollTo(0,window.scrollY+r.top+Math.max(0,r.height-window.innerHeight)*f);
+        },fraction);
+        await page.screenshot({path:out+'/'+prefix+'-'+label+'.png',scale:'css'});
+        captures.push(prefix+'-'+label+'.png');
+      }
+    }
+  }
+  return {mode:'sections',dimensions,captures};
+}
 const cases = [320, 375, 768, 1079, 1080, 1380].map(width => ({width, fontSize: 16, long: false}));
 for (const width of [375, 1380]) {
   for (const fontSize of [24, 32]) cases.push({width, fontSize, long: true});
@@ -156,10 +194,8 @@ try {
               overflow:[...document.querySelectorAll('.jwsnj_coursePreschool_content > section')].filter(e=>e.scrollWidth > e.clientWidth + 1).map(e=>e.className)
             };
           });
-          report.push({id, metrics});
-          if ([375, 1380].includes(width) && [16,32].includes(fontSize)) {
-            await page.screenshot({path:out + '/preschool-' + id + '.png', fullPage:true});
-          }
+          const result={id,metrics};
+          report.push(result);
           assert.equal(metrics.sectionCount, 6);
           assert.equal(metrics.details, 6);
           assert.equal(metrics.open, 1);
@@ -293,11 +329,21 @@ try {
           assert.ok(Math.abs(before.x - after.x) <= 1 && Math.abs(before.width - after.width) <= 1);
           await page.keyboard.press('Space');
           assert.equal(await first.getAttribute('open'), null);
+          result.layoutAndInteraction='PASS';
+          if ([375, 1380].includes(width) && [16,32].includes(fontSize)) {
+            await page.evaluate(()=>document.activeElement?.blur());
+            result.capture=await captureCourse(page,'preschool-'+id);
+            console.log(JSON.stringify({preschoolCapture:id,...result.capture}));
+          }
           console.log(JSON.stringify({preschool:'PASS', id, metrics}));
         } catch (error) {
           failures.push({id, error:String(error)});
           console.error(JSON.stringify({preschool:'FAIL', id, error:String(error)}));
-          await page.screenshot({path:out + '/preschool-failed-' + id + '.png', fullPage:true}).catch(()=>{});
+          try {
+            await captureCourse(page,'preschool-failed-'+id);
+          } catch (captureError) {
+            console.error(JSON.stringify({preschoolCaptureError:id,error:String(captureError)}));
+          }
         } finally {
           await page.close();
         }
