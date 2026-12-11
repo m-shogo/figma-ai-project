@@ -30,7 +30,7 @@ if (!$entries) {
         <li class="jwsnj_courseSchedule_entry">
           <span class="jwsnj_courseSchedule_time"><?php echo esc_html($entry['time']); ?></span>
           <span class="jwsnj_courseSchedule_dot" aria-hidden="true"></span>
-          <div class="jwsnj_courseSchedule_entryContent">
+          <div class="jwsnj_courseSchedule_entryContent<?php echo ($entry['mobile_type'] ?? null) === 'emphasis' ? ' is-sp-emphasis' : ''; ?>">
             <?php if (is_string($entry['title'] ?? null) && trim($entry['title']) !== '') : ?>
               <p class="jwsnj_courseSchedule_entryTitle"><?php echo esc_html($entry['title']); ?></p>
             <?php endif; ?>

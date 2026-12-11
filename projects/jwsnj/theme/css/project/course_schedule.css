@@ -120,6 +120,16 @@
   display: grid;
   gap: calc(12 * var(--to-rem-func));
   min-width: 0;
+  @media (calc(1080 * (1 / 16 * 1rem)) > width) {
+    &.is-sp-emphasis {
+      > .jwsnj_courseSchedule_entryTitle {
+        font-size: calc(15 * var(--to-rem-func));
+      }
+      > .jwsnj_courseSchedule_entryText {
+        font-size: calc(16 * var(--to-rem-func));
+      }
+    }
+  }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     gap: calc(16 * var(--to-rem-func));
   }

@@ -118,6 +118,10 @@ try {
               annualLabelFonts:[...document.querySelectorAll('.jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
               annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
               annualLabelInsets:[...document.querySelectorAll('.jwsnj_courseAnnual_event .jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).marginTop)),
+              scheduleEntryFonts:[...document.querySelectorAll('.jwsnj_courseSchedule_entryContent')].map(row=>{
+                const title=row.querySelector('.jwsnj_courseSchedule_entryTitle'), body=row.querySelector('.jwsnj_courseSchedule_entryText');
+                return [title ? parseFloat(getComputedStyle(title).fontSize) : null, body ? parseFloat(getComputedStyle(body).fontSize) : null];
+              }),
               schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
               introDescriptionBreak:getComputedStyle(select('.jwsnj_courseIntro_descriptionBreak')).display,
               scheduleNoteFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteText')).fontSize),
@@ -216,6 +220,9 @@ try {
             assert.equal(metrics.introDescriptionBreak === 'none', !metrics.desktop);
             assert.equal(metrics.scheduleNoteFont, 14);
             assert.equal(metrics.scheduleNoteMarkFont, 16);
+            assert.deepEqual(metrics.scheduleEntryFonts,metrics.desktop
+              ? [[18,16],[18,16],[null,16],[18,16],[18,16],[18,16],[18,16],[18,16]]
+              : [[16,15],[16,15],[null,15],[16,15],[16,15],[15,16],[16,15],[16,15]]);
             assert.equal(metrics.schedulePhotos.length, 4);
             for (const [i, photo] of metrics.schedulePhotos.entries()) {
               const expected = i === 2 ? (metrics.desktop ? 240 / 157 : 148.263 / 96.988) : 3 / 2;

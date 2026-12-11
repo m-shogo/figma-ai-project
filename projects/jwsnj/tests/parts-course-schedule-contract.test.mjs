@@ -23,7 +23,7 @@ const entries = [
   {time: '10：00', text: '歌、ダンス、絵本の読み聞かせ'},
   {time: '10：30', title: '活動', text: '季節の製作や運動遊び、リズム遊び等'},
   {time: '11：45', title: '昼食', text: '自由遊び'},
-  {time: '13：00', title: '縦割り活動', text: '外遊び、行事の集会、誕生会等'},
+  {time: '13：00', title: '縦割り活動', text: '外遊び、行事の集会、誕生会等', mobile_type: 'emphasis'},
   {time: '14：00', title: '帰りのしたく', text: '紙芝居、言葉遊び、文字指導'},
   {time: '14：30', title: '下校', text: '帰りの歌、ご挨拶'},
 ];
@@ -40,6 +40,9 @@ test('course schedule preserves chronological DOM order and optional content', (
     cursor = index + entry.time.length;
   }
   assert.match(html, /<ol class="jwsnj_courseSchedule_timeline">/);
+  assert.equal([...html.matchAll(/class="jwsnj_courseSchedule_entryContent is-sp-emphasis"/g)].length, 1);
+  assert.match(html, /class="jwsnj_courseSchedule_entryContent is-sp-emphasis">\s*<p class="jwsnj_courseSchedule_entryTitle">縦割り活動/);
+  assert.doesNotMatch(render({entries:[{time:'8:50',title:'登園',mobile_type:'invalid'}]}), /is-sp-emphasis/);
   assert.match(html, /class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※<\/span>/);
   assert.match(html, /class="jwsnj_courseSchedule_noteText">年中クラスは若干の違いがございます。/);
   assert.doesNotMatch(html, /<img|jwsnj_courseSchedule_photos/);

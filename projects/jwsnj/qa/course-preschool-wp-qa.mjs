@@ -141,6 +141,10 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               featureTitles:[...e.querySelectorAll('.jwsnj_courseFeatures_title')].map(t=>parseFloat(getComputedStyle(t).fontSize)),
               featureCards:box('.jwsnj_courseFeatures_cards'),
               badge:box('.jwsnj_courseFeatures_number img'),
+              scheduleEntryFonts:[...e.querySelectorAll('.jwsnj_courseSchedule_entryContent')].map(row=>{
+                const title=row.querySelector('.jwsnj_courseSchedule_entryTitle'), body=row.querySelector('.jwsnj_courseSchedule_entryText');
+                return [title ? parseFloat(getComputedStyle(title).fontSize) : null, body ? parseFloat(getComputedStyle(body).fontSize) : null];
+              }),
               schedulePhotos:[...e.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(img=>{
                 const {width,height}=img.getBoundingClientRect();
                 return {width,height};
@@ -184,6 +188,9 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               assert.ok(Math.abs(row.line-25.2)<=.1);
               assert.ok(row.height>=row.line+row.bottom+row.border-1,JSON.stringify(row));
             }
+            assert.deepEqual(metrics.scheduleEntryFonts,metrics.desktop
+              ? [[18,16],[18,16],[null,16],[18,16],[18,16],[18,16],[18,16],[18,16]]
+              : [[16,15],[16,15],[null,15],[16,15],[16,15],[15,16],[16,15],[16,15]]);
             assert.equal(metrics.annualHeadingFont,metrics.desktop?32:24);
             assert.deepEqual(metrics.annualLabelFonts,metrics.desktop?[15,15,15,15]:[13,13,15,13]);
             assert.deepEqual(metrics.featureTitles,metrics.desktop?[18,18,18]:[16,18,16]);
