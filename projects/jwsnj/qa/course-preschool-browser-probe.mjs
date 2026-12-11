@@ -147,6 +147,11 @@ try {
           assert.ok(metrics.images.every(i=>i.decoded && i.box.width > 0 && i.box.height > 0));
           assert.equal(metrics.breadcrumbColor, 'rgb(40, 172, 95)');
           assert.ok(Math.abs(metrics.questionInset - metrics.answerInset) <= 1);
+          if (!metrics.desktop) {
+            const [first, second, third, fourth] = metrics.schedulePhotos;
+            assert.ok(Math.abs(first.width - second.width) <= 1 && Math.abs(first.width - fourth.width) <= 1);
+            assert.ok(Math.abs(first.width - third.width - 1.737 * fontSize / 16) <= 1, JSON.stringify(metrics.schedulePhotos));
+          }
           if (fontSize === 16) {
             assert.ok(Math.abs(metrics.questionInset - 32) <= 1);
             assert.equal(metrics.columns.intro, metrics.desktop ? 2 : 1);

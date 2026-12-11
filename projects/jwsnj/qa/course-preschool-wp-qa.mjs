@@ -120,6 +120,10 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               featureTitles:[...e.querySelectorAll('.jwsnj_courseFeatures_title')].map(t=>parseFloat(getComputedStyle(t).fontSize)),
               featureCards:box('.jwsnj_courseFeatures_cards'),
               badge:box('.jwsnj_courseFeatures_number img'),
+              schedulePhotos:[...e.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(img=>{
+                const {width,height}=img.getBoundingClientRect();
+                return {width,height};
+              }),
               background:box('.jwsnj_courseApplicants_background img'),
               cta:box('.jwsnj_courseApplicants'),
             };
@@ -139,6 +143,12 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
             assert.equal(metrics.copyDisplay,'contents');
             assert.ok(metrics.lead.bottom<=metrics.hero.top+1);
             assert.ok(metrics.hero.bottom<=metrics.description.top+1);
+          }
+          assert.equal(metrics.schedulePhotos.length,4);
+          if (!metrics.desktop) {
+            const [first, second, third, fourth] = metrics.schedulePhotos;
+            assert.ok(Math.abs(first.width - second.width) <= 1 && Math.abs(first.width - fourth.width) <= 1);
+            assert.ok(Math.abs(first.width - third.width - 1.737 * originalSize * scale / 16) <= 1, JSON.stringify(metrics.schedulePhotos));
           }
           const heroRatio = metrics.desktop ? 440/460 : 335/240;
           assert.ok(Math.abs(metrics.hero.height-metrics.hero.width/heroRatio)<=1,JSON.stringify(metrics.hero));
