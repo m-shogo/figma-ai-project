@@ -6,10 +6,14 @@
 defined('ABSPATH') || exit;
 
 $entries = array_values(array_filter(is_array($args['entries'] ?? null) ? $args['entries'] : [], static function ($entry) {
-  return is_array($entry) && !empty($entry['time']) && (!empty($entry['title']) || !empty($entry['text']));
+  return is_array($entry)
+    && is_string($entry['time'] ?? null) && trim($entry['time']) !== ''
+    && ((is_string($entry['title'] ?? null) && trim($entry['title']) !== '')
+      || (is_string($entry['text'] ?? null) && trim($entry['text']) !== ''));
 }));
 $photos = array_values(array_filter(is_array($args['photos'] ?? null) ? $args['photos'] : [], static function ($photo) {
-  return is_array($photo) && !empty($photo['src']) && esc_url($photo['src']) !== '';
+  return is_array($photo) && is_string($photo['src'] ?? null)
+    && trim($photo['src']) !== '' && esc_url($photo['src']) !== '';
 }));
 if (!$entries) {
   return;
@@ -27,10 +31,10 @@ if (!$entries) {
           <span class="jwsnj_courseSchedule_time"><?php echo esc_html($entry['time']); ?></span>
           <span class="jwsnj_courseSchedule_dot" aria-hidden="true"></span>
           <div class="jwsnj_courseSchedule_entryContent">
-            <?php if (!empty($entry['title'])) : ?>
+            <?php if (is_string($entry['title'] ?? null) && trim($entry['title']) !== '') : ?>
               <p class="jwsnj_courseSchedule_entryTitle"><?php echo esc_html($entry['title']); ?></p>
             <?php endif; ?>
-            <?php if (!empty($entry['text'])) : ?>
+            <?php if (is_string($entry['text'] ?? null) && trim($entry['text']) !== '') : ?>
               <p class="jwsnj_courseSchedule_entryText"><?php echo esc_html($entry['text']); ?></p>
             <?php endif; ?>
           </div>
@@ -44,7 +48,7 @@ if (!$entries) {
       <div class="jwsnj_courseSchedule_photos">
         <?php foreach ($photos as $photo) : ?>
           <figure class="jwsnj_courseSchedule_photo">
-            <img src="<?php echo esc_url($photo['src']); ?>" alt="<?php echo esc_attr($photo['alt'] ?? ''); ?>" loading="lazy" decoding="async">
+            <img src="<?php echo esc_url($photo['src']); ?>" alt="<?php echo esc_attr(is_string($photo['alt'] ?? null) ? $photo['alt'] : ''); ?>" loading="lazy" decoding="async">
           </figure>
         <?php endforeach; ?>
       </div>
