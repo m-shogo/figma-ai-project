@@ -36,7 +36,7 @@ test('course FAQ does not invent answers, expose invalid rows or output unsafe m
   assert.doesNotMatch(html, /<script>|<b>unsafe/);
 });
 test('course FAQ uses scoped spacing and existing motion, not an independent controller', () => {
-  assert.match(css, /padding-inline-start: min\(calc\(32 \* var\(--to-rem-func\)\), 10%\)/);
+  assert.match(css, /padding-inline-start: min\(calc\(32 \* var\(--to-rem-func\)\), 12%\)/);
   assert.match(css, /background-color: var\(--jwsnj-color-base-lightgreen\)/);
   assert.doesNotMatch(css, /white-space:\s*nowrap|transition: all|figma\.com/);
   assert.match(readFileSync(theme('css/style.css'), 'utf8'), /@import '\.\/project\/course_faq\.css';/);
