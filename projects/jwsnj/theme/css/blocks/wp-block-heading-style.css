@@ -66,6 +66,7 @@
     margin-bottom: calc(24 * var(--to-rem-func));
     min-width: 0;
     /* Preserve the front-end bound without overriding Gutenberg's content width. */
+    display: flex;
     &:where(.block-editor_wrap *) {
       max-width: 100%;
     }
