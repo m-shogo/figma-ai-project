@@ -76,8 +76,64 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           if (scale===1 && metrics.desktop) assert.equal(metrics.breadcrumbBorder,0);
           console.log(JSON.stringify({preschoolWP:'PASS',id,metrics}));
         }
+        // Explicit local preview: same real template, all missing media slots filled.
+        const previewURL = new URL(urls[0]);
+        previewURL.searchParams.set('jwsnj_preschool_preview','1');
+        assert.equal((await page.goto(previewURL.href,{waitUntil:'load'})).status(),200);
+        const previewImages = root.locator('img[src*="/jwsnj-preschool-preview/assets/"]');
+        assert.equal(await previewImages.count(),18);
+        const decoded = await previewImages.evaluateAll(async list => {
+          for (const img of list) img.loading = 'eager';
+          await Promise.all(list.map(img=>img.decode()));
+          return list.map(img=>({src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight}));
+        });
+        assert.equal(new Set(decoded.map(img=>img.src)).size,16);
+        assert.ok(decoded.every(img=>img.width>0 && img.height>0));
+        assert.equal(await root.locator('.jwsnj_courseIntro_link > img[src*="/images/top/"]').count(),2);
+        assert.equal(await root.locator('details').count(),1);
+        for (const scale of ([375,1380].includes(width) ? [1,1.5,2] : [1])) {
+          const id = [engine,width,scale].join('-');
+          await page.evaluate(size => {document.documentElement.style.fontSize=size+'px';},originalSize*scale);
+          const metrics = await root.evaluate(e=>{
+            const box = selector => {
+              const el=e.querySelector(selector);
+              const r=el.getBoundingClientRect();
+              return {width:r.width,height:r.height,left:r.left,right:r.right,top:r.top,bottom:r.bottom};
+            };
+            return {
+              width:e.clientWidth,scroll:e.scrollWidth,
+              desktop:matchMedia('(min-width: 67.5rem)').matches,
+              overflow:[...e.querySelectorAll('.jwsnj_coursePreschool_content > section')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.className),
+              hero:box('.jwsnj_courseIntro_photo img'),
+              feature:box('.jwsnj_courseFeatures_illustration img'),
+              badge:box('.jwsnj_courseFeatures_number img'),
+              background:box('.jwsnj_courseApplicants_background img'),
+              cta:box('.jwsnj_courseApplicants'),
+            };
+          });
+          assert.ok(metrics.scroll<=metrics.width+1,JSON.stringify(metrics));
+          assert.deepEqual(metrics.overflow,[]);
+          assert.ok(metrics.hero.width>0 && metrics.hero.height>0);
+          const heroRatio = metrics.desktop ? 440/460 : 335/240;
+          assert.ok(Math.abs(metrics.hero.height-metrics.hero.width/heroRatio)<=1,JSON.stringify(metrics.hero));
+          if (scale===1 && width>=375) {
+            assert.ok(Math.abs(metrics.feature.width-200)<=1 && Math.abs(metrics.feature.height-156)<=1,JSON.stringify(metrics.feature));
+            assert.ok(Math.abs(metrics.badge.width-32)<=1 && Math.abs(metrics.badge.height-30)<=1,JSON.stringify(metrics.badge));
+            assert.ok(metrics.background.left<=metrics.cta.left+1 && metrics.background.right>=metrics.cta.right-1);
+            assert.ok(metrics.background.top<=metrics.cta.top+1 && metrics.background.bottom>=metrics.cta.bottom-1);
+          }
+          if ([375,1380].includes(width) && scale===1) await page.screenshot({path:out+'/preschool-preview-'+id+'.png',fullPage:true});
+          report.push({id,preview:true,metrics});
+          console.log(JSON.stringify({preschoolPreview:'PASS',id,metrics}));
+        }
         if (width===375) {
-          assert.equal((await page.goto(urls[1].href,{waitUntil:'load'})).status(),200);
+          await page.goto(urls[0].href,{waitUntil:'load'});
+          assert.equal(await previewImages.count(),0,'normal URL must not retain preview');
+        }
+        if (width===375) {
+          const protectedURL = new URL(urls[1]);
+          protectedURL.searchParams.set('jwsnj_preschool_preview','1');
+          assert.equal((await page.goto(protectedURL.href,{waitUntil:'load'})).status(),200);
           assert.equal(await page.locator('main.jwsnj_coursePreschool input[type=password]').count(),1);
           assert.equal(await page.locator('.jwsnj_coursePreschool_content').count(),0);
           console.log(JSON.stringify({preschoolWP:'PASS',engine,protected:true}));

@@ -311,6 +311,9 @@ jobs:
           cd runtime/wordpress
           source scripts/runtime-env.sh
           docker compose run --rm -e WP_ENVIRONMENT_TYPE=local -e JWSNJ_COURSE_QA_DISPOSABLE=1 cli eval-file /project/qa/seed-course-preschool-qa.php
+          docker compose exec -T wordpress mkdir -p /var/www/html/wp-content/mu-plugins/jwsnj-preschool-preview
+          docker compose exec -T wordpress cp -R /project/qa/course-preschool-preview/. /var/www/html/wp-content/mu-plugins/jwsnj-preschool-preview/
+          docker compose exec -T wordpress cp /project/qa/course-preschool-preview-mu.php /var/www/html/wp-content/mu-plugins/91-preschool-preview-qa.php
           public_id="$(docker compose run --rm cli option get jwsnj_preschool_qa_public_id)"
           protected_id="$(docker compose run --rm cli option get jwsnj_preschool_qa_protected_id)"
           [[ "$public_id" =~ ^[1-9][0-9]*$ && "$protected_id" =~ ^[1-9][0-9]*$ ]]
