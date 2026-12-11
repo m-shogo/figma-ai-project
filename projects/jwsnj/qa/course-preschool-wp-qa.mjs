@@ -65,6 +65,10 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
             overflow:[...e.querySelectorAll('.jwsnj_coursePreschool_content > section')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.className),
             desktop:matchMedia('(min-width: 67.5rem)').matches,
             breadcrumbBorder:parseFloat(getComputedStyle(e.querySelector('.jwsnj_courseIntro > .module_breadCrumb')).borderTopWidth),
+            faqHeadingFont:parseFloat(getComputedStyle(e.querySelector('.jwsnj_courseFaq_heading h2')).fontSize),
+            faqHeadingHeight:e.querySelector('.jwsnj_courseFaq_heading').getBoundingClientRect().height,
+            faqHeadingGap:e.querySelector('.jwsnj_courseFaq details').getBoundingClientRect().top-e.querySelector('.jwsnj_courseFaq_heading').getBoundingClientRect().bottom,
+            faqCardGap:parseFloat(getComputedStyle(e.querySelector('.jwsnj_courseFaq_inner')).rowGap),
             questionInset:parseFloat(getComputedStyle(e.querySelector('summary')).paddingInlineStart),
             answerInset:parseFloat(getComputedStyle(e.querySelector('.wp-block-details__content')).paddingInlineStart)
           }));
@@ -73,7 +77,13 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           assert.ok(metrics.scroll<=metrics.width+1,JSON.stringify(metrics));
           assert.deepEqual(metrics.overflow,[]);
           assert.ok(Math.abs(metrics.questionInset-metrics.answerInset)<=1);
-          if (scale===1 && metrics.desktop) assert.equal(metrics.breadcrumbBorder,0);
+          if (scale===1) {
+            assert.equal(metrics.faqHeadingFont,metrics.desktop?32:24);
+            assert.ok(metrics.faqHeadingHeight>=45.9);
+            assert.ok(Math.abs(metrics.faqHeadingGap-(metrics.desktop?48:40))<=1);
+            assert.equal(metrics.faqCardGap,24);
+            if (metrics.desktop) assert.equal(metrics.breadcrumbBorder,0);
+          }
           console.log(JSON.stringify({preschoolWP:'PASS',id,metrics}));
         }
         // Explicit local preview: same real template, all missing media slots filled.

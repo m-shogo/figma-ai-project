@@ -13,9 +13,16 @@
   max-width: var(--width-base-small);
 }
 .jwsnj_courseFaq .jwsnj_courseFaq_inner > .jwsnj_courseFaq_heading.wp-block-group.is-style-jwsnj-course-heading {
+  min-height: calc(46 * var(--to-rem-func));
   margin-bottom: calc(16 * var(--to-rem-func));
+  > h2.wp-block-heading {
+    font-size: calc(24 * var(--to-rem-func));
+  }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     margin-bottom: calc(24 * var(--to-rem-func));
+    > h2.wp-block-heading {
+      font-size: calc(32 * var(--to-rem-func));
+    }
   }
 }
 .jwsnj_courseFaq.block-editor_wrap .wp-block-details.is-style-jwsnj-course-faq {

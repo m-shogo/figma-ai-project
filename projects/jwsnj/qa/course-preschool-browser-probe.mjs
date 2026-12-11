@@ -126,6 +126,10 @@ try {
               introLinkFont:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).fontSize),
               introLinkTracking:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).letterSpacing),
               breadcrumbBorder:parseFloat(getComputedStyle(select('.jwsnj_courseIntro > .module_breadCrumb')).borderTopWidth),
+              faqHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseFaq_heading h2')).fontSize),
+              faqHeading:rect(select('.jwsnj_courseFaq_heading')),
+              faqFirst:rect(detail),
+              faqCardGap:parseFloat(getComputedStyle(select('.jwsnj_courseFaq_inner')).rowGap),
               questionInset:parseFloat(getComputedStyle(summary).paddingInlineStart),
               answerInset:parseFloat(getComputedStyle(content).paddingInlineStart),
               breadcrumbColor:getComputedStyle(select('.module_breadCrumb a')).color,
@@ -165,6 +169,10 @@ try {
           }
           if (fontSize === 16) {
             assert.ok(Math.abs(metrics.questionInset - 32) <= 1);
+            assert.equal(metrics.faqHeadingFont,metrics.desktop?32:24);
+            assert.ok(metrics.faqHeading.height>=45.9);
+            assert.ok(Math.abs(metrics.faqFirst.y-metrics.faqHeading.bottom-(metrics.desktop?48:40))<=1);
+            assert.equal(metrics.faqCardGap,24);
             assert.equal(metrics.columns.intro, metrics.desktop ? 2 : 1);
             if (metrics.desktop) {
               const gaps = [metrics.introLead.y-metrics.introHeading.bottom,metrics.introDescription.y-metrics.introLead.bottom,metrics.introGrades.y-metrics.introDescription.bottom,metrics.introLinks.y-metrics.introGrades.bottom];
