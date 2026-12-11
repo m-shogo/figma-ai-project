@@ -1,0 +1,220 @@
+@charset "utf-8";
+/* New course schedule, PC 685:5614 / SP 836:4524. */
+.jwsnj_courseSchedule {
+  --_schedule-color: #2aaab5;
+  --_row-gap: calc(24 * var(--to-rem-func));
+  --_column-gap: calc(13 * var(--to-rem-func));
+  --_time-width: calc(60 * var(--to-rem-func));
+  --_dot-width: calc(9 * var(--to-rem-func));
+  --_dot-rail: calc(19 * var(--to-rem-func));
+  display: grid;
+  gap: calc(40 * var(--to-rem-func));
+  padding: calc(72 * var(--to-rem-func)) var(--padding-SP);
+  background: #f0fffe;
+  font-family: var(--font-jwsnj-ja);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    --_row-gap: calc(56 * var(--to-rem-func));
+    --_column-gap: calc(30.5 * var(--to-rem-func));
+    --_time-width: calc(84 * var(--to-rem-func));
+    --_dot-width: calc(15 * var(--to-rem-func));
+    --_dot-rail: calc(28 * var(--to-rem-func));
+    gap: calc(56 * var(--to-rem-func));
+    padding-block: calc(100 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseSchedule_heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(16 * var(--to-rem-func));
+  margin: 0;
+  text-align: center;
+  font-size: calc(24 * var(--to-rem-func));
+  font-weight: 700;
+  letter-spacing: .1em;
+  line-height: 1.4;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(32 * var(--to-rem-func));
+    gap: calc(20 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseSchedule_headingEn {
+  color: var(--_schedule-color);
+  font-family: var(--font-sansSerif-en);
+  font-size: calc(13 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .05em;
+}
+.jwsnj_courseSchedule_inner {
+  display: grid;
+  width: 100%;
+  max-width: var(--width-base-small);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(24 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    &:has(.jwsnj_courseSchedule_photos) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      column-gap: calc(80 * var(--to-rem-func));
+    }
+  }
+}
+.jwsnj_courseSchedule_timeline {
+  display: grid;
+  align-content: start;
+  gap: var(--_row-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.jwsnj_courseSchedule_entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--_time-width) var(--_dot-width) minmax(0, 1fr);
+  column-gap: var(--_column-gap);
+  align-items: start;
+  margin: 0;
+  min-width: 0;
+  &:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--_time-width) + var(--_column-gap) + var(--_dot-width) / 2);
+    inset-block-start: calc(var(--_dot-rail) / 2);
+    inset-block-end: calc(-1 * (var(--_row-gap) + var(--_dot-rail) / 2));
+    width: 1px;
+    translate: -50% 0;
+    background-color: var(--_schedule-color);
+    pointer-events: none;
+  }
+}
+.jwsnj_courseSchedule_time {
+  color: var(--_schedule-color);
+  font-family: var(--font-sansSerif-en);
+  font-size: calc(16 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .05em;
+  text-align: end;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(24 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseSchedule_dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--_dot-rail);
+  &::before {
+    content: '';
+    width: var(--_dot-width);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--_schedule-color);
+  }
+}
+.jwsnj_courseSchedule_entryContent {
+  display: grid;
+  gap: calc(12 * var(--to-rem-func));
+  min-width: 0;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(16 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseSchedule_entryTitle {
+  margin: 0;
+  color: var(--_schedule-color);
+  font-size: calc(16 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(18 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseSchedule_entryText {
+  margin: 0;
+  font-size: calc(15 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .05em;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(16 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseSchedule_note {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(15 * var(--to-rem-func));
+  margin: 0;
+  font-size: calc(14 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .05em;
+  > span {
+    flex: none;
+    color: #d50b0b;
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+.jwsnj_courseSchedule_photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: calc(40 * var(--to-rem-func)) calc(15 * var(--to-rem-func));
+  margin-top: calc(24 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(40 * var(--to-rem-func));
+    margin-top: 0;
+  }
+}
+.jwsnj_courseSchedule_photo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: start;
+  padding: 0 calc(10 * var(--to-rem-func)) calc(10 * var(--to-rem-func)) 0;
+  margin: 0;
+  min-width: 0;
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    z-index: -1;
+    width: calc(50 * var(--to-rem-func));
+    aspect-ratio: 1;
+    border-radius: calc(3 * var(--to-rem-func));
+    background: var(--jwsnj-color-sec);
+    opacity: .5;
+  }
+  > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: calc(5 * var(--to-rem-func));
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    width: min(100%, calc(320 * var(--to-rem-func)));
+    padding: 0 calc(20 * var(--to-rem-func)) calc(20 * var(--to-rem-func)) 0;
+    &:nth-child(even) {
+      justify-self: end;
+    }
+    &:nth-child(3) {
+      width: min(100%, calc(260 * var(--to-rem-func)));
+    }
+    &::before {
+      width: calc(100 * var(--to-rem-func));
+    }
+  }
+}
