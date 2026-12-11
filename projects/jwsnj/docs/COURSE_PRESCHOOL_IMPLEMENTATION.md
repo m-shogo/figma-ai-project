@@ -73,3 +73,35 @@ Asset downloads via the provided Figma URL failed DNS (curl error 6). Exact four
 - Commit 45f4b107 adds disposable WP-only seed (CLI + local + loopback + explicit fixture flag, two marked pages, registered template check and assignment verification), real WP Playwright course probe, and dedicated step in existing runtime workflow. Uses actual theme/content and JS, no injected dummy answers/assets; 6 sections, one supplied FAQ answer, PC/SP and intermediate widths, 150/200% root font, local overflow, Escape/Space, password-protected page gate, screenshots/metrics. Reports full document overflow separately so out-of-scope header/footer does not get changed. Fixture slug/title/password solely disposable. This gate is newly authored, execution result not yet available. No actual production assignments, ACF, menu changes or external scheduled tasks.
 - Learning: when changing exact CSS contract values, search dependent static assertions in the same commit; confirm computed style separately. Isolated fixture green cannot prove theme boot/enqueue/template selection, so test it through actual disposable WordPress instead of endlessly adjusting synthetic fixtures.
 - READY: inspect exact new WP and static/CSS CI logs; fix course-only failures. BLOCKED: official image bytes still unavailable in this execution lane; closed FAQ answers and formal hrefs not supplied; actual visual acceptance remains. #927 draft contains upstream #926 TOP/editor scope; no merge on course-only instruction. Continue existing candidate, don't create duplicate PRs.
+
+## 2026-12-11 continuation — copy rhythm, annotation, asset export map
+
+- Start so b58209bd751437d96278bc1334a70cf0f7a8744a; course start 4b0faaaf00e1d9260ad3a354a86ae469663b188b. Rechecked project authority/doc SHA, #523/#524 open, #924–927 still unmerged and scope diff against #926. New Figma only; official design-to-code skill, fresh session ae009c49-1d0f-41d5-acea-b347c4fa42cd. Fresh high-fidelity PC/SP intro and schedule images, features/annual/CTA context and images; inspected metadata for export slots. Root PC interaction context has no sources; comments empty. No formal href supplied. No old file, no repeated asset download.
+- Exact 4b0faaaf: static run48787217664/job149990588050 all five test groups 25+7+148+65+2 = 247 pass; browser run48787217719/job149990588393 30/30 preschool PASS; Guard and REF001 success. Disposable WP runs48787057495 and 48787217667 still had course step pending at check, preceding TOP News step running. No claim that real course WP test passed.
+- Commit dd9fdbf: intro PC664:4835 explicitly breaks after 楽しみながら、; SP827:4520 does not. Preserve one paragraph and normal SP wrap with a scoped desktop-only break and separate plain-text tail; no new ACF. Schedule note mark PC803:2730/SP839:4919 =16px, tracking .1em, line-height1.75; body14px, PC centered, SP top-aligned; explicit child spans and malformed/blank note rejection. Added PHP contract and computed typography/break tests in same commit. Eight course files only. New CI not yet accepted.
+
+### Official asset export map (all still pending bytes)
+Use new Figma nodes below to export the complete illustration/icon artwork or underlying image fill, not section screenshots or decomposed vector fragments. Compare raw image identity and PC/SP crop before assigning theme data. The intro PC and SP context asset filenames differ; this is not proof of different raw image bytes, so inspect both before deciding whether one original image or responsive sources are needed. Do not assume exported cropped images are interchangeable. Schedule and annual picture context filenames match between PC/SP for each image. No temporary URL stored.
+
+| Slot | PC node | SP node | Expected rendered reference |
+|---|---|---|---|
+| Intro photo | 664:4888 | 836:4522 | 440x460 / 335x240 |
+| Admission icon | 664:4847 | 826:4473 | 24x24 / 20x20 |
+| Fee icon | 664:4873 | 826:4498 | 24x24 / 20x20 |
+| Feature artwork 1 | 805:2087 | 825:4234 | 200x156 |
+| Feature artwork 2 | 807:2115 | 825:4286 | 200x156 |
+| Feature artwork 3 | 844:3946 | 844:4052 | 200x156 |
+| Feature badge (no numeral) | 807:2102 | 825:4281 | 32x30; repeated instances |
+| Schedule bus | 803:2803 | 836:4603 | 300x200 / 150x100 |
+| Schedule crafts | 803:2800 | 836:4600 | 300x200 / 150x100 |
+| Schedule festival | 803:2797 | 836:4597 | 240x157 / 148.263x96.988 |
+| Schedule desk | 803:2794 | 836:4594 | 300x200 / 150x100 |
+| Annual entrance | 664:5097 | 839:4700 | 400x266.087 / 311x207 |
+| Annual Tanabata | 664:5103 | 839:4707 | 400x266 / 311x207 |
+| Annual autumn festival | 664:5109 | 839:4714 | 400x266.087 / 311x207 |
+| Annual excursion | 664:5115 | 839:4721 | 400x266 / 311x207 |
+| Timetable outdoors | 696:6067 | 839:4747 | 268x238 / 144x128 |
+| Timetable classroom | 696:6069 | 839:4748 | 268x238 / 144x128 |
+| CTA background fill | 689:5796 | 839:4904 | underlying drawing only; distinct PC/SP crop, same context filename |
+
+- READY: inspect new CI logs for dd9fdbf and actual WP gate; fix proven course-only defects. BLOCKED: source exports need an authorized environment with access to Figma asset bytes; unknown five FAQ answers and destination URLs, visual acceptance. No branch rewrites or merge; #927 remains the current candidate and contains upstream #926 non-course changes. No TOP, other page, ACF or schedule modification.
