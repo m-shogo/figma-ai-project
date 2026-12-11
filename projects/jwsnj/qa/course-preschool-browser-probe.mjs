@@ -13,7 +13,6 @@ mkdirSync(out, {recursive: true});
 const render = (...args) => execFileSync('php', [resolve(theme, '../qa/render-course-preschool-qa.php'), ...args], {encoding: 'utf8'});
 const normal = render();
 const long = render('--long');
-const dummy = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><rect width="640" height="480" fill="#e5e7eb"/><path d="M0 0L640 480M640 0L0 480" stroke="#9ca3af" stroke-width="4"/><text x="320" y="240" font-size="32" text-anchor="middle" fill="#333">QA ONLY</text></svg>';
 const types = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp'};
 const server = createServer((req, res) => {
   try {
@@ -23,9 +22,9 @@ const server = createServer((req, res) => {
       res.end(pathname === '/' ? normal : long);
       return;
     }
-    if (pathname === '/__course-qa-image.svg') {
+    if (/^\/__course-qa-image\/[a-z0-9-]+\.svg$/.test(pathname)) {
       res.setHeader('Content-Type', 'image/svg+xml');
-      res.end(dummy);
+      res.end(readFileSync(resolve(theme, '../qa/course-preschool-preview/assets', pathname.split('/').at(-1))));
       return;
     }
     const p = resolve(theme, '.' + decodeURIComponent(pathname));

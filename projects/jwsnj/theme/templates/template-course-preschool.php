@@ -15,7 +15,10 @@ get_header();
       </div>
     </section>
   <?php else : ?>
-    <?php $course = require get_theme_file_path('template-parts/course/preschool-content.php'); ?>
+    <?php
+    $course = require get_theme_file_path('template-parts/course/preschool-content.php');
+    $course = apply_filters('jwsnj_preschool_content', $course);
+    ?>
     <div class="jwsnj_coursePreschool_content">
       <?php foreach (['intro', 'features', 'schedule', 'annual', 'faq', 'cta'] as $section) : ?>
         <?php get_template_part('template-parts/course/_' . $section, null, $course[$section]); ?>

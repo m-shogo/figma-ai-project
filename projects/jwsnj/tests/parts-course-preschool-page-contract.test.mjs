@@ -23,6 +23,12 @@ test('all six actual preschool parts render with isolated QA-only missing data',
   assert.equal(count(html, /class="jwsnj_courseFeatures_card wp-block-group"/g), 3);
   assert.equal(count(html, /class="jwsnj_courseSchedule_photo"/g), 4);
   assert.match(html, /href="\/qa\/admission"/);
+  const previewSources = [...html.matchAll(/src="\/__course-qa-image\/([a-z0-9-]+\.svg)"/g)].map(m=>m[1]);
+  assert.equal(previewSources.length,18);
+  assert.equal(new Set(previewSources).size,16);
+  for (const name of new Set(previewSources)) {
+    assert.ok(readFileSync(project('qa/course-preschool-preview/assets/' + name)).length>0);
+  }
   assert.match(html, /aria-current="page"/);
   assert.match(html, /楽しみながら、<br class="jwsnj_courseIntro_descriptionBreak">ことばの力と豊かな心を育みます。/);
 });

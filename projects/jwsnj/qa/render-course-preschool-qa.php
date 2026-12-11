@@ -15,6 +15,15 @@ function esc_url($s) {
 }
 function get_theme_file_path($path) { return COURSE_QA_THEME . '/' . $path; }
 function get_theme_file_uri($path) { return '/' . $path; }
+function apply_filters($hook, $course) {
+  if ($hook === 'jwsnj_preschool_content' && !in_array('--official-only', $_SERVER['argv'], true)) {
+    require_once __DIR__ . '/course-preschool-preview/fixture.php';
+    return jwsnj_preschool_preview_data($course, static function ($name) {
+      return '/__course-qa-image/' . $name;
+    });
+  }
+  return $course;
+}
 function get_header() {
   echo '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/all.min.css"><link rel="stylesheet" href="/css/style.css"></head><body class="page"><div id="global_wrapper" class="global_wrapper">';
 }
@@ -33,24 +42,8 @@ function get_permalink($id) { return '/qa/course-parent'; }
 
 function get_template_part($name, $variant = null, $args = []) {
   if (!in_array('--official-only', $_SERVER['argv'], true)) {
-    $dummy = '/__course-qa-image.svg';
     if ($name === 'template-parts/course/_intro') {
-      $args['photo'] = $dummy;
       $args['links'][0]['href'] = '/qa/admission';
-    } elseif ($name === 'template-parts/course/_features') {
-      $args['badge'] = $dummy;
-      foreach ($args['cards'] as &$card) {
-        $card['src'] = $dummy;
-      }
-      unset($card);
-    } elseif ($name === 'template-parts/course/_schedule') {
-      $args['photos'] = array_fill(0, 4, ['src' => $dummy, 'alt' => '']);
-    } elseif ($name === 'template-parts/course/_annual') {
-      foreach ($args['events'] as &$event) {
-        $event['src'] = $dummy;
-      }
-      unset($event);
-      $args['photos'] = array_fill(0, 2, ['src' => $dummy, 'alt' => '']);
     } elseif ($name === 'template-parts/course/_faq') {
       foreach ($args['items'] as &$item) {
         if (!isset($item['answer'])) {
@@ -59,7 +52,6 @@ function get_template_part($name, $variant = null, $args = []) {
       }
       unset($item);
     } elseif ($name === 'template-parts/course/_cta') {
-      $args['background'] = $dummy;
       $args['links'][0]['href'] = '/qa/contact';
     }
     if (in_array('--long', $_SERVER['argv'], true)) {
