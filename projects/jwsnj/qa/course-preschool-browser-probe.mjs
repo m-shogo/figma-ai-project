@@ -118,6 +118,7 @@ try {
           assert.equal(metrics.breadcrumbColor, 'rgb(40, 172, 95)');
           assert.ok(Math.abs(metrics.questionInset - metrics.answerInset) <= 1);
           if (fontSize === 16) {
+            assert.ok(Math.abs(metrics.questionInset - 32) <= 1);
             assert.equal(metrics.columns.intro, metrics.desktop ? 2 : 1);
             assert.equal(metrics.columns.features, metrics.desktop ? 3 : 1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);

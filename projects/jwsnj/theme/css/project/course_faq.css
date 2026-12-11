@@ -22,7 +22,7 @@
   /* Both new-design viewports use 32px in both states. */
   > summary.wp-block-details__summary,
   > .wp-block-details__content {
-    padding-inline-start: min(calc(32 * var(--to-rem-func)), 10%);
+    padding-inline-start: min(calc(32 * var(--to-rem-func)), 12%);
   }
   .wp-block-details__title {
     flex: 1;
