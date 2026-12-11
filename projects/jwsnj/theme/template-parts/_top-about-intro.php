@@ -45,7 +45,7 @@ if (!$about_items && !function_exists('get_field')) {
     ];
   }
 }
-if (isset($args['items']) && is_array($args['items']) && $args['items'] !== []) {
+if (isset($args['items']) && is_array($args['items'])) {
   $about_items = $args['items'];
 }
 ?>

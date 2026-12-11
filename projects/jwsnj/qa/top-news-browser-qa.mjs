@@ -10,6 +10,17 @@ const archiveId = Number(process.argv[3]);
 assert.ok(Number.isSafeInteger(archiveId) && archiveId > 0);
 mkdirSync('form-qa-results', { recursive: true });
 const near = (a, b, tolerance = 1) => Math.abs(a - b) <= tolerance;
+// WordPress may keep the uploaded name, add -scaled, or append -1 when that name already exists.
+const sameFixtureFile = (actual, expected) => {
+  const name = String(actual).split('/').pop().replace(/-scaled(?=\.[^.]+$)/, '');
+  if (name === expected) return true;
+  const dot = expected.lastIndexOf('.');
+  if (dot < 1) return false;
+  const stem = expected.slice(0, dot);
+  const ext = expected.slice(dot);
+  if (!name.startsWith(stem + '-') || !name.endsWith(ext)) return false;
+  return /^[0-9]+$/.test(name.slice(stem.length + 1, name.length - ext.length));
+};
 const failures = [];
 
 // Full-page screenshots do not reliably trigger offscreen native lazy images.
@@ -47,12 +58,12 @@ async function prepareTopCapture(page, engine, width, variant) {
     assert.equal(evidence.filter(img => {
       const path = new URL(img.source, base).pathname;
       return file === 'img_applicants.webp'
-        ? /\/img_applicants(?:-scaled)?\.webp$/.test(path)
+        ? sameFixtureFile(path, 'img_applicants.webp')
         : path.endsWith('/images/top/'+file);
     }).length, 1, JSON.stringify(evidence));
   }
   if (variant === 'about') {
-    assert.ok(evidence.some(img => /\/img_about-overview(?:-scaled)?\.webp$/.test(new URL(img.source, base).pathname)));
+    assert.ok(evidence.some(img => sameFixtureFile(new URL(img.source, base).pathname, 'img_about-overview.webp')));
   }
   console.log(JSON.stringify({topCaptureAssets:'PASS',engine,width,variant,count:evidence.length}));
 }
@@ -95,10 +106,12 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             index: card.hasAttribute('data-swiper-slide-index') ? Number(card.dataset.swiperSlideIndex) : i
           })).sort((a, b) => a.index - b.index));
           assert.deepEqual(actual.map(item => item.title), ['幼児部', '初等部', '中等部', '高等部', '国際学級']);
-          assert.deepEqual(actual.map(item => item.src.split('/').pop().replace(/-scaled(?=\.webp$)/, '')), [
+          const expectedCourseFiles = [
             'img_course-preschool.webp', 'img_course-elementary.webp', 'img_course-junior.webp',
             'img_course-high.webp', 'img_course-international.webp'
-          ]);
+          ];
+          const actualCourseFiles = actual.map(item => item.src.split('/').pop());
+          assert.ok(actualCourseFiles.every((file, index) => sameFixtureFile(file, expectedCourseFiles[index])), JSON.stringify({actualCourseFiles, expectedCourseFiles}));
           assert.ok(actual.every(item => item.origin === base.origin));
           return actual;
         };
@@ -390,7 +403,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.equal(f.titleFont, fixed.desktop?'46px':'36px');
         assert.deepEqual(f.padding, fixed.desktop?[100,100]:[64,64]);
         assert.equal(f.gap, fixed.desktop?90:40);
-        assert.ok(/\/img_applicants(?:-scaled)?\.webp$/.test(f.photoPath)&&f.assets.length===4&&
+        assert.ok(sameFixtureFile(f.photoPath, 'img_applicants.webp')&&f.assets.length===4&&
           f.assets.every(asset=>asset.natural.every(n=>n>0)&&asset.rect.width>0&&asset.rect.height>0),JSON.stringify(f));
         assert.ok(near(f.image.width,f.photo.width*0.9302,2)&&near(f.image.height,f.image.width*1.25,2)&&
           near(f.photo.bottom-f.image.bottom,f.photo.width*0.0698,2)&&near(f.shadow[0],f.image.width,2)&&
@@ -440,10 +453,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
             pressed:card.querySelector('[data-about-select]').getAttribute('aria-pressed'),
             links:card.querySelectorAll('a[href]').length
           })));
-          assert.deepEqual(actual.map(({title,file})=>[title,file.replace(/-scaled(?=\.webp$)/, '')]),[
-            ['学校概要','img_about-overview.webp'],['教育環境','img_mv-05.webp'],
-            ['教育内容','img_about-education.webp'],['交通アクセス','img_mv-06.webp']
-          ]);
+          const expectedAboutFiles = ['img_about-overview.webp','img_mv-05.webp','img_about-education.webp','img_mv-06.webp'];
+          assert.deepEqual(actual.map(card => card.title), ['学校概要','教育環境','教育内容','交通アクセス']);
+          assert.ok(actual.every((card, index) => sameFixtureFile(card.file, expectedAboutFiles[index])), JSON.stringify(actual));
           assert.ok(actual.every(card=>card.origin===base.origin&&card.pressed==='false'&&card.links===0),JSON.stringify(actual));
           return actual;
         };
@@ -502,7 +514,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         ];
         for(const [i,card] of aboutData.cards.entries()) {
           const expected=expectedCrops[i],crop=aboutData.desktop?expected.pc:expected.sp;
-          assert.ok(card.source.split('/').pop().replace(/-scaled(?=\.webp$)/, '')===expected.file,JSON.stringify(card));
+          assert.ok(sameFixtureFile(card.source, expected.file),JSON.stringify(card));
           assert.deepEqual(card.natural,expected.natural);
           assert.ok(card.fit==='fill'&&card.overflow==='hidden'&&card.fits&&card.pressed==='false'&&near(card.arrow,24),JSON.stringify(card));
           assert.ok(card.crop.every((value,index)=>near(value,crop[index],0.002)),JSON.stringify({card,crop}));

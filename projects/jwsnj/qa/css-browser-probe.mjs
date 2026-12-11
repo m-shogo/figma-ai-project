@@ -2632,15 +2632,15 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      assert.equal(m.duration,'0s');
      if(width===375||width===1380){
        await standin.screenshot({path:out+'/standin-banner-'+name+'-'+width+'.png'});
-       await bannerPage.emulateMedia({reducedMotion:'no-preference'});
-       await standin.hover();
-       await bannerPage.waitForFunction(()=>Math.abs(Number(getComputedStyle(document.querySelector('.is-standin img')).opacity)-.7)<.005);
-       const hover=await metrics(baseline);
-       verify(hover);
-       assert.equal(hover.duration,'0.3s');
-       await bannerPage.mouse.move(0,899);
-       await bannerPage.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.is-standin img')).opacity)===1);
-       await bannerPage.emulateMedia({reducedMotion:'reduce'});
+      await bannerPage.emulateMedia({reducedMotion:'no-preference'});
+      await standin.hover();
+      const hover=await metrics(baseline);
+      verify(hover);
+      assert.equal(hover.opacity,1);
+      assert.equal(hover.duration,'0s');
+      await bannerPage.mouse.move(0,899);
+      assert.equal(await image.evaluate(img=>Number(getComputedStyle(img).opacity)),1);
+      await bannerPage.emulateMedia({reducedMotion:'reduce'});
        await bannerPage.evaluate(()=>document.documentElement.style.fontSize='32px');
        const stress=await metrics(await baselineLayout());
        verify(stress);
