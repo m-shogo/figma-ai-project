@@ -1,12 +1,30 @@
 # Current Authority
 
-## Figma
+## Figma — 2026-12-11 Human 更新（最優先）
 
-- fileKey: `K3SANPVHIEerfYBQtM4lXF`
+- **現行唯一のデザイン正本 fileKey: `GDdZXhlpKbjkcC2uRQjQah`** — https://www.figma.com/design/GDdZXhlpKbjkcC2uRQjQah/jwsnj
+- Figma ページ: PC = `0:1` / SP = `263:12`（新ファイルのページ一覧で確認）。`778:1941` archive は現行実装対象にしない。
+- **SUPERSEDED: `K3SANPVHIEerfYBQtM4lXF`**。旧ファイルを今後の実装・調査・QAの参照先にしない。過去の記録・素材 provenance は履歴としてのみ残す。旧 node ID を無検証で新ファイルへ流用しない。既存実装・素材は新正本との一致を再確認した場合に再利用する。
+- Human 2026-12-11「新デザインでURL変わったから変えて前の見ないようにしてね」「デザインコースのデザイン来たから進めていって」。新コース PC/SP の実装開始を承認。旧コースの SP 未提示・旧デザイン基準・保留という記録は本指示に置き換える。旧オリジナルページの保留、新規ACF JSONの独立承認条件、既存の並行owner・実機QA・スケジュール条件はこの指示だけでは変更しない。
+
+### 現行ページ別 node
+
+| ページ | PC | SP | 備考 |
+|---|---|---|---|
+| TOP | `114:28` | `279:2136` | Human指定 |
+| パーツ集 | `339:23` | `433:2015` | Human指定 |
+| 記事一覧 | `390:666` | `478:2615` | Human指定 |
+| 記事詳細 | `392:1279` | `480:3566` | Human指定 |
+| **新コース紹介（幼児部）** | `664:4816` course_preschool | `825:3917` course_preschool_sp | PC Human指定、SPは新SPページのメタデータから特定 |
+
+その他のメニュー・固定ページ・実装指示書・個別パーツ・OGPの過去node記録は下記の履歴を手掛かりに新ファイル内で再同定する。未確認の新デザイン値を確定扱いしない。
+
+### 旧ファイルの node 記録（履歴のみ・参照禁止）
+
+- 旧 fileKey（SUPERSEDED）: `K3SANPVHIEerfYBQtM4lXF`
 - Figma ページ: PC = `0:1` / SP = `263:12`
-- 更新履歴（古い fileKey は SUPERSEDED と書いて残す）: なし
 
-### ページ別 node（2026-11-20 に Figma で名前を確認）
+#### 旧ページ別 node（2026-11-20 に Figma で名前を確認）
 
 | ページ | PC | SP | 備考 |
 |---|---|---|---|
@@ -28,6 +46,7 @@ TOP の主なパーツ（PC）:
 | CTA | `134:823` cta |
 | 重要なお知らせ | `114:349` Notice |
 | Course | `114:635` course |
+
 
 ### Figma で読めなかったもの
 
@@ -238,3 +257,11 @@ Human「ACFにして」。対象は見学ボタン、学校紹介のコピーと
 
 ## 2026-11-30 Human指示 — AIの細部品質をパーツ・Header・Footer・TOPで先回り確認
 Human「aiでよく注意、修正してる細かい部分しっかりやっていって リスト作ってパーツ、ヘッダー、フッター、top」。既存 [IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md) の2026-11-30細部品質チェック（C/P/H/F/T）をChatGPT/Cursor共通の対象別着手・受入チェックとして使う。共通W1–W10と既存QAを再利用し、関連する細部・兄弟・状態を指摘前に確認、実証できた不具合を小PRで修正。各チェックの未検証を合格にしない。パーツ優先、TOPは既承認範囲、ACF・素材・実CMS等の既存owner/承認条件、#523/#524/#664/#785/534:1706、スケジュールは維持。リスト自体は新規仕様承認や全項目実機合格ではない。
+
+## 2026-12-11 Human指示 — 新コースのオリジナルページを先に完成、ACFは最後
+
+Human「戻りないように時間かけて良くある失敗をしないようにコースのオリジナルページ実装して」「最後にACFにしたい部分は指摘するから」。
+- 新正本 GDdZXhlpKbjkcC2uRQjQah の course_preschool PC 664:4816 / SP 825:3917 を対象とする専用固定ページ実装。旧 course 534:1282 と旧 original 534:1706 を参照・実装しない。今回の「コースのオリジナルページ」は新コース専用ページを指す。
+- まず Figma の見た目・全セクション・レスポンシブ・操作を仕上げる。新規 ACF JSON、field group、管理画面接続、ACF化対象の決定は Human の最後の指摘まで行わない。既存 CMS/ACF を破壊しない。表示とデータを分離し、後から差し替え可能にする。正式URL・未提示回答・写真を創作しない。
+- PC/SPの構造・高精細個別context・実画像・素材の対応を確認し、導入→特長→一日のタイムライン→年間行事と時間割→FAQ→入学CTA→Footerの全体と境界を検証する。Figmaにある装飾も省略しない。既存共通パーツ・色/フォント/spacingを優先。通常・長文・中間幅・hover/focus/open/close・reduced-motionを確認し、2スペース、自然な折り返し、0.3s transition、owner-local CSSを維持。実環境未確認を合格にしない。
+- 既存の course_page.css / template-course.php / native block styles は新旧の互換性を確認して必要部分だけ再利用する。旧デザインの数値は検証なしで転用しない。実装の新規 scope だけを優先し、既存ownerや他ページ・スケジュール・#664を変更しない。
