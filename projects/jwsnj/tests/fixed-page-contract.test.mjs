@@ -97,7 +97,10 @@ test('opt-in course template uses CMS title and body, one top breadcrumb, no sid
 test('course shell scopes full-width first intro, bounded content, and reuses breadcrumb rules',()=>{
   const css=read('css/project/course_page.css');
   assert.match(read('css/style.css'),/project\/course_page\.css/);
-  assert.match(read('css/project/news_archive.css'),/section\.jwsnj_coursePage\s*\{/);
+  const breadcrumb = read('css/project/news_archive.css');
+  const owner = breadcrumb.match(/\.global_contents > section\.jwsnj_newsArchive,[^{]+\{\s*padding-bottom: 0;\s*> \.module_breadCrumb\s*\{/);
+  assert.ok(owner, 'shared breadcrumb owner must remain present');
+  assert.match(owner[0], /\.global_contents > section\.jwsnj_coursePage\s*(?:,|\{)/);
   assert.match(css,/body:has\(\.jwsnj_courseMain\)\s*\{\s*min-width:\s*0/);
   assert.match(css,/minmax\(0, calc\(1040 \* var\(--to-rem-func\)\)\)/);
   assert.match(css,/\.is-style-jwsnj-course-intro-layout:first-child\s*\{\s*grid-column: full/);
