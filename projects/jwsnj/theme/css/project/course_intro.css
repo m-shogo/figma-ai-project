@@ -9,7 +9,8 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   color: var(--color-text);
   font-family: var(--font-jwsnj-ja);
   overflow-wrap: anywhere;
-  > .module_breadCrumb {
+  /* The shared breadcrumb uses a nested selector list with higher specificity. */
+  .jwsnj_coursePreschool &.block-editor_wrap > .module_breadCrumb {
     margin: 0;
     min-height: 0;
     padding-block: calc(20 * var(--to-rem-func));
