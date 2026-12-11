@@ -1,0 +1,135 @@
+{
+    "key": "group_jwsnj_top_visit",
+    "title": "トップ_編入・学校見学",
+    "fields": [
+        {
+            "key": "field_jwsnj_top_visit_visible",
+            "label": "表示",
+            "name": "top_visit_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにするとボタンを出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_top_visit_icon",
+            "label": "アイコン",
+            "name": "top_visit_icon",
+            "aria-label": "",
+            "type": "image",
+            "instructions": "未設定のときは学校アイコンを使います。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "return_format": "id",
+            "preview_size": "medium",
+            "library": "all",
+            "min_width": "",
+            "min_height": "",
+            "min_size": "",
+            "max_width": "",
+            "max_height": "",
+            "max_size": "",
+            "mime_types": ""
+        },
+        {
+            "key": "field_jwsnj_top_visit_text",
+            "label": "テキスト",
+            "name": "top_visit_text",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "2行までを想定しています。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "編入・学校見学は\nこちら",
+            "placeholder": "",
+            "maxlength": "",
+            "rows": 2,
+            "new_lines": ""
+        },
+        {
+            "key": "field_jwsnj_top_visit_url",
+            "label": "遷移先",
+            "name": "top_visit_url",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_top_visit_target",
+            "label": "外部リンク",
+            "name": "top_visit_target",
+            "aria-label": "",
+            "type": "checkbox",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "choices": {
+                "はい": "はい"
+            },
+            "allow_custom": 0,
+            "default_value": [],
+            "layout": "vertical",
+            "toggle": 0,
+            "return_format": "value",
+            "save_custom": 0,
+            "custom_choice_button_text": "新規選択肢を追加"
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "page_type",
+                "operator": "==",
+                "value": "front_page"
+            }
+        ]
+    ],
+    "menu_order": 2,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "",
+    "show_in_rest": false,
+    "display_title": ""
+}

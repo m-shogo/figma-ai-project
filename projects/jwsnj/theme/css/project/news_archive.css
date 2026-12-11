@@ -236,7 +236,7 @@ body.author {
         padding: calc(20 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
         @media (calc(768 * (1 / 16 * 1rem)) <= width) {
           display: grid;
-          grid-template-columns: minmax(0, calc(170 * var(--to-rem-func))) minmax(0, 1fr);
+          grid-template-columns: max-content minmax(0, 1fr);
           align-items: center;
           gap: calc(40 * var(--to-rem-func));
           padding: calc(24 * var(--to-rem-func)) 0;
@@ -259,13 +259,16 @@ body.author {
           letter-spacing: 0.05em;
         }
         .category {
+          width: auto;
+          max-width: 100%;
           min-width: 0;
           .label {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: min(100%, calc(80 * var(--to-rem-func)));
+            width: calc(80 * var(--to-rem-func));
             max-width: 100%;
+            min-width: 0;
             padding: calc(3 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
             border-radius: 999px;
             font-size: calc(11 * var(--to-rem-func));
@@ -284,6 +287,29 @@ body.author {
           font-size: calc(16 * var(--to-rem-func));
           font-weight: 400;
           line-height: 1.4;
+        }
+      }
+      .link .body .title {
+        display: inline;
+        background-image: linear-gradient(#ffebb3, #ffebb3);
+        background-repeat: no-repeat;
+        background-position: left bottom;
+        background-size: 0 calc(9 * var(--to-rem-func));
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        transition: background-size var(--transition-duration);
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
+      .link:focus-visible .body .title {
+        background-size: 100% calc(9 * var(--to-rem-func));
+        color: var(--color-text);
+      }
+      .link:hover .body .title {
+        @media (any-hover: hover) {
+          background-size: 100% calc(9 * var(--to-rem-func));
+          color: var(--color-text);
         }
       }
       .no-link:hover .body .title {
@@ -486,6 +512,11 @@ body.author {
     min-width: 0;
     aspect-ratio: 335 / 146;
     border-radius: calc(5 * var(--to-rem-func));
+    &:has(.is-dummy) {
+      display: grid;
+      place-items: center;
+      background: var(--jwsnj-color-base-lightgreen);
+    }
     .jwsnj_newsArchive_heroPhoto {
       /* Crop within the frame, never constrain the text layout. */
       position: absolute;
@@ -496,6 +527,16 @@ body.author {
       object-position: center 76%;
       @media (calc(768 * (1 / 16 * 1rem)) <= width) {
         object-position: center 70%;
+      }
+      &.is-dummy {
+        position: relative;
+        inset: auto;
+        width: auto;
+        height: 30.769%;
+        max-width: 21.843%;
+        aspect-ratio: 64 / 60;
+        object-fit: contain;
+        object-position: center;
       }
     }
     @media (calc(768 * (1 / 16 * 1rem)) <= width) {

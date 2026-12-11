@@ -103,6 +103,42 @@ foreach (['preschool', 'elementary', 'junior', 'high', 'international'] as $name
     throw new RuntimeException('Course fixture attachment image unavailable');
   }
 }
+$top_media = [
+  'about_overview' => 'images/top/img_about-overview.webp',
+  'about_environment' => 'images/top/img_mv-05.webp',
+  'about_education' => 'images/top/img_about-education.webp',
+  'about_access' => 'images/top/img_mv-06.webp',
+  'applicants_flow' => 'images/top/ico_flow.svg',
+  'applicants_fee' => 'images/top/ico_fee.svg',
+  'applicants_visit' => 'images/top/ico_visit.svg',
+  'applicants_photo' => 'images/top/img_applicants.webp',
+];
+foreach ($top_media as $key => $relative) {
+  $filename = basename($relative);
+  $option = 'jwsnj_top_news_qa_media_' . $key;
+  $attachment = (int) get_option($option, 0);
+  if ($attachment && (!wp_attachment_is_image($attachment) ||
+    get_post_meta($attachment, '_jwsnj_top_news_qa_media', true) !== '1')) {
+    throw new RuntimeException('refusing to reuse non-fixture TOP media');
+  }
+  if (!$attachment) {
+    $source = get_theme_file_path($relative);
+    $tmp = wp_tempnam($filename);
+    if (!$tmp || !is_readable($source) || !copy($source, $tmp)) {
+      throw new RuntimeException('existing TOP fixture media unavailable');
+    }
+    $attachment = media_handle_sideload(['name' => $filename, 'tmp_name' => $tmp], 0, 'TOP QA ' . $key);
+    if (is_wp_error($attachment)) {
+      @unlink($tmp);
+      throw new RuntimeException($attachment->get_error_message());
+    }
+    update_post_meta($attachment, '_jwsnj_top_news_qa_media', '1');
+    update_option($option, $attachment, false);
+  }
+  if (!wp_attachment_is_image($attachment)) {
+    throw new RuntimeException('TOP fixture attachment image unavailable');
+  }
+}
 $query = new WP_Query(['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 5,
   'ignore_sticky_posts' => true, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids']);
 if (array_map('intval', $query->posts) !== array_slice($ids, 0, 5)) {

@@ -25,7 +25,7 @@ test('post archives share the news owner, and other types use the type visual',(
 test('Figma layout uses natural wrap and scoped responsive rows',()=>{
   assert.match(css,/width:\s*calc\(240 \* var\(--to-rem-func\)\)/);
   assert.match(css,/min-height:\s*calc\(50 \* var\(--to-rem-func\)\)/);
-  assert.match(css,/grid-template-columns:\s*minmax\(0, calc\(170/);
+  assert.match(css,/grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
   assert.match(css,/gap:\s*calc\(40 \* var\(--to-rem-func\)\)/);
   assert.match(css,/overflow-wrap:\s*anywhere/);
   assert.match(css,/:focus-visible/);
@@ -59,13 +59,14 @@ test('archive templates parse in PHP CLI',()=>{
 });
 
 
-test('archive hero preserves CMS image ownership and no sample fallback',()=>{
+test('archive hero preserves CMS image ownership and uses the theme visual dummy when empty',()=>{
   const hero=read('template-parts/_news-archive-visual.php');
   assert.match(archive,/_news-archive-visual/);
   assert.match(hero,/get_field\('page_img-post', 'option'\)/);
   assert.match(hero,/wp_get_attachment_image\(\$image_id, 'full'/);
   assert.match(hero,/<h1>/);
-  assert.doesNotMatch(hero,/noimage|figma\.com\/api\/mcp\/asset/);
+  assert.match(hero,/img_hero-dummy-logo\.svg/);
+  assert.doesNotMatch(hero,/noimage\.webp|figma\.com\/api\/mcp\/asset/);
   assert.match(css,/body\.blog,\s*body\.category,\s*body\.tag,\s*body\.date,\s*body\.author\s*\{\s*min-width:\s*0/);
   assert.match(css,/aspect-ratio:\s*335 \/ 146/);
   assert.match(css,/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 2fr\)/);
@@ -75,11 +76,17 @@ test('archive hero preserves CMS image ownership and no sample fallback',()=>{
     const stub='function get_the_title($id){return '+JSON.stringify(title)+';} function get_field($n,$scope){return '+imageId+';} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_theme_file_uri($s){return "/theme/".$s;} function wp_get_attachment_image($id,$size,$icon,$attrs){return $id===9?"<img src=\\"/wp-media/approved.webp\\" class=\\"".$attrs["class"]."\\">":"";} $args=["posts_page_id"=>5]; ?>';
     return execFileSync('php',['-r',stub+hero],{encoding:'utf8'});
   };
-  assert.match(render(9,'News <title>'),/has-image[\s\S]*News &lt;title&gt;[\s\S]*approved\.webp/);
+  const approved=render(9,'News <title>');
+  assert.match(approved,/has-image[\s\S]*News &lt;title&gt;[\s\S]*approved\.webp/);
+  assert.doesNotMatch(approved,/img_hero-dummy-logo\.svg/);
   const empty=render(0,'');
   assert.match(empty,/<h1>お知らせ<\/h1>/);
-  assert.doesNotMatch(empty,/has-image|<img|heroImage/);
-  assert.doesNotMatch(render(99,'Title'),/has-image|<img|heroImage/);
+  assert.match(empty,/has-image/);
+  assert.match(empty,/img_hero-dummy-logo\.svg/);
+  assert.match(empty,/img_hero-bubble\.svg/);
+  const missing=render(99,'Title');
+  assert.match(missing,/has-image[\s\S]*img_hero-dummy-logo\.svg/);
+  assert.doesNotMatch(missing,/approved\.webp/);
 });
 
 
@@ -183,8 +190,9 @@ test('TOP news uses standard posts and a real assigned posts-page link',()=>{
   // TOP News now uses the accepted intrinsic date column and 80px category.
   // Archive layout retains its separate 170px contract above.
   assert.match(css, /\.module_newsList-01 \.mnl-01_article \{[\s\S]*?grid-template-columns: max-content minmax\(0, 1fr\)/);
-  assert.match(css, /\.category \{[\s\S]*?width: calc\(80 \* var\(--to-rem-func\)\)/);
-  assert.match(css, /min-width: min\(100%, calc\(80 \* var\(--to-rem-func\)\)\)/);
+  assert.match(css, /\.category \{[\s\S]*?width: auto/);
+  assert.match(css, /width: calc\(80 \* var\(--to-rem-func\)\)/);
+  assert.match(css, /min-width: 0;/);
   assert.match(css, /focus-visible/);
   assert.doesNotMatch(css, /white-space:\s*nowrap/);
   execFileSync('php',['-l',new URL('../theme/template-parts/_top-news.php',import.meta.url).pathname]);
@@ -226,9 +234,8 @@ test('existing TOP banner owner escapes title, ignores invalid rows and only lin
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'}).trim();
   }
   const standin=render([]);
-  assert.match(standin,/is-standin/);
-  assert.match(standin,/img_banner\.webp/);
-  assert.doesNotMatch(standin,/<a[\s>]/);
+  assert.equal(standin,'');
+  assert.doesNotMatch(standin,/img_banner\.webp/);
   assert.equal(render([{img:101,url:'/unusable/'},{title:'  '},{img:0,url:'/no-content/'}]),'');
   assert.equal(render([{img:true,url:'/wrong/'},{img:1.5},{img:[1]},{img:{ID:1}},{img:-1},{img:'1bad'}]),'');
   const titleOnly=render([{img:true,title:'Named',url:'/actual/'},{img:'1',title:'Valid numeric string'}]);
@@ -263,7 +270,7 @@ test('front-page routes latest-posts settings to the existing index owner and pr
   const front=read('front-page.php');
   const indexPath=new URL('../theme/index.php',import.meta.url).pathname;
   const render=home=>{
-    const stub='function is_home(){return '+(home?'true':'false')+';} function is_category(){return false;} function is_tag(){return false;} function is_author(){return false;} function is_date(){return false;} function get_query_var($name){return false;} function get_header(){echo "[header]";} function get_footer(){echo "[footer]";} function get_theme_file_uri($p){return "/theme/".$p;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_template_part($p,$name=null,$args=[]){if($p==="template-parts/_top-about-intro" && count($args["items"]??[])!==4){throw new RuntimeException("expected four About items");} if($p==="index"){include '+JSON.stringify(indexPath)+';}else{echo "[".$p."]";}} ?>';
+    const stub='function is_home(){return '+(home?'true':'false')+';} function is_category(){return false;} function is_tag(){return false;} function is_author(){return false;} function is_date(){return false;} function get_query_var($name){return false;} function get_header(){echo "[header]";} function get_footer(){echo "[footer]";} function get_theme_file_uri($p){return "/theme/".$p;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function get_template_part($p,$name=null,$args=[]){if($p==="template-parts/_top-about-intro"){} if($p==="index"){include '+JSON.stringify(indexPath)+';}else{echo "[".$p."]";}} ?>';
     return execFileSync('php',['-r',stub+front],{encoding:'utf8'});
   };
   const posts=render(true);

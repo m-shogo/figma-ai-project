@@ -19,7 +19,7 @@ const arrow = css.slice(css.indexOf('  .jwsnj_topMv_visitArrow {'));
 
 test('unassigned visit CTA is an anchor placeholder, not a link or keyboard trap', () => {
   const markup = execFileSync('php', ['-r',
-    'function get_theme_file_uri($s){return "/".ltrim($s,"/");} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} include ' + JSON.stringify(path) + ';'
+    'function get_theme_file_uri($s){return "/".ltrim($s,"/");} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} include ' + JSON.stringify(path) + ';'
   ], {encoding:'utf8'});
   const cta = markup.match(/<a class="jwsnj_topMv_visit">[\s\S]*?<\/a>/g);
   assert.equal(cta?.length, 1);
@@ -34,13 +34,17 @@ test('visit CTA states preserve normal and hover geometry and reduce-motion', ()
   assert.match(visit, /--_face-hover-inset: calc\(8 \* var\(--to-rem-func\)\)/);
   assert.match(visit, /--_face-inset: calc\(20 \* var\(--to-rem-func\)\)/);
   assert.match(visit, /--_face-hover-inset: calc\(10 \* var\(--to-rem-func\)\)/);
-  assert.match(visit, /@media \(any-hover: hover\) \{\s*&:hover \{\s*--_face-inset: var\(--_face-hover-inset\);\s*--_face-color: var\(--color-primary\)/);
-  assert.match(visit, /&:focus-visible \{\s*--_face-inset: var\(--_face-hover-inset\);\s*--_face-color: var\(--color-primary\)/);
+  assert.match(visit, /--_face-paint-inset: var\(--_face-inset\)/);
+  assert.match(visit, /@media \(any-hover: hover\) \{\s*&:hover \{\s*--_face-paint-inset: var\(--_face-hover-inset\);\s*--_face-color: var\(--color-primary\)/);
+  assert.match(visit, /&:focus-visible \{\s*--_face-paint-inset: var\(--_face-hover-inset\);\s*--_face-color: var\(--color-primary\)/);
+  assert.doesNotMatch(visit, /&:hover \{\s*--_face-inset:/);
   assert.match(visit, /text-decoration: none/);
   assert.match(face, /width: calc\(100% - var\(--_face-inset\)\)/);
   assert.match(face, /color: var\(--_face-color\)/);
-  assert.match(face, /transition: width var\(--transition-duration\), color var\(--transition-duration\)/);
-  assert.match(face, /@media \(prefers-reduced-motion: reduce\) \{\s*transition: none/);
+  assert.match(face, /transition: color var\(--transition-duration\)/);
+  assert.match(face, /&::before \{[\s\S]*?width: calc\(100% \+ var\(--_face-inset\) - var\(--_face-paint-inset\)\)/);
+  assert.match(face, /&::before \{[\s\S]*?transition: width var\(--transition-duration\)/);
+  assert.match(face, /@media \(prefers-reduced-motion: reduce\) \{\s*transition: none;\s*&::before \{\s*transition: none;\s*\}/);
   assert.match(face, /gap: calc\(8 \* var\(--to-rem-func\)\)/);
 });
 

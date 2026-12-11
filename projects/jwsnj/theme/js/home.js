@@ -38,8 +38,8 @@
   const initMvLoop = function (root) {
     const viewport = root.querySelector('.jwsnj_topMv_viewport');
     const track = root.querySelector('.jwsnj_topMv_track');
-    const grid = track?.querySelector('.jwsnj_topMv_grid.is-complete');
-    if (!viewport || !grid || typeof Swiper !== 'function') return;
+    const originals = track ? [...track.querySelectorAll('.jwsnj_topMv_grid')].filter(grid => !grid.hasAttribute('aria-hidden')) : [];
+    if (!viewport || !track || !originals.length || typeof Swiper !== 'function') return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const desktop = window.matchMedia('(min-width: 67.5rem)');
@@ -54,8 +54,10 @@
       swiper = null;
       copies.forEach(copy => copy.remove());
       copies = [];
-      track.append(grid);
-      grid.classList.remove('swiper-slide');
+      originals.forEach(grid => {
+        grid.classList.remove('swiper-slide');
+        track.append(grid);
+      });
       track.classList.remove('swiper-wrapper');
       viewport.classList.remove('swiper');
       root.classList.remove('is-swiper-prepared', 'is-swiper-ready');
@@ -65,17 +67,18 @@
       const current = ++generation;
       viewport.classList.add('swiper');
       track.classList.add('swiper-wrapper');
-      grid.classList.add('swiper-slide');
-      // Three panels satisfy loop mode without creating a second semantic owner.
-      copies = Array.from({length: 2}, () => {
+      originals.forEach(grid => grid.classList.add('swiper-slide'));
+      // Two copies of every block keep loop mode working when only one block exists.
+      copies = originals.flatMap(grid => Array.from({length: 2}, () => {
         const copy = grid.cloneNode(true);
         copy.setAttribute('aria-hidden', 'true');
         copy.setAttribute('inert', '');
         copy.removeAttribute('id');
         copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
         copy.querySelectorAll('img').forEach(img => img.removeAttribute('fetchpriority'));
+        copy.classList.add('swiper-slide');
         return copy;
-      });
+      }));
       root.classList.add('is-swiper-prepared');
       track.append(...copies);
       try {
@@ -85,9 +88,9 @@
           return img.decode();
         }));
         if (current !== generation || reduced.matches) return;
-        const gap = parseFloat(window.getComputedStyle(grid).columnGap) || 0;
+        const gap = parseFloat(window.getComputedStyle(originals[0]).columnGap) || 0;
         swiper = new Swiper(viewport, {
-          slidesPerView: 1,
+          slidesPerView: 'auto',
           slidesPerGroup: 1,
           spaceBetween: gap,
           loop: true,
@@ -99,7 +102,7 @@
             beforeResize: function (instance) {
               // Core resize recalculates snapGrid from spaceBetween. Supply
               // the current CSS gap before that calculation, not after it.
-              instance.params.spaceBetween = parseFloat(window.getComputedStyle(grid).columnGap) || 0;
+              instance.params.spaceBetween = parseFloat(window.getComputedStyle(originals[0]).columnGap) || 0;
             }
           }
         });

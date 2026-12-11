@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 const read=p=>readFileSync(new URL('../theme/'+p,import.meta.url),'utf8');
 const part=read('template-parts/_top-notice.php');
@@ -86,7 +87,10 @@ test('TOP About fixed copy and official map are connected without CMS or dummy l
   assert.match(part,/すべての生徒が、/);
   assert.match(part,/自分らしく/);
   assert.match(part,/もうひとつの学びの場を提供しています/);
-  assert.doesNotMatch(part,/<a\s|have_rows|get_field|figma\.com/);
+  assert.match(part,/get_field\('top_about_lead'\)/);
+  assert.match(part,/get_field\('top_about_description'\)/);
+  assert.match(part,/get_field\('top_about_cards'\)/);
+  assert.doesNotMatch(part,/figma\.com/);
   assert.match(read('front-page.php'),/_top-about-intro[\s\S]*_top-news/);
   assert.match(read('css/style.css'),/^@import '\.\/project\/top_about\.css';/m);
   const css=read('css/project/top_about.css');
@@ -104,9 +108,13 @@ test('TOP Applicants preserves approved fixed copy and exact stored illustration
   }
   assert.match(part,/入学・編入手続きの流れ/);
   assert.match(part,/学校見学のお問い合わせ/);
-  assert.doesNotMatch(part,/<button|href=|get_field|have_rows|figma\.com/);
-  assert.equal((part.match(/<a class="jwsnj_topApplicants_link">/g)||[]).length,3);
-  assert.equal((part.match(/class="jwsnj_topApplicants_arrow" aria-hidden="true"/g)||[]).length,3);
+  assert.match(part,/get_field\('top_applicants_topics'\)/);
+  assert.match(part,/get_field\('top_applicants_photo'\)/);
+  assert.doesNotMatch(part,/<button|figma\.com/);
+  const applicantsHtml = execFileSync('php',['-r','function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} include '+JSON.stringify(fileURLToPath(new URL('../theme/template-parts/_top-applicants.php',import.meta.url)))+';'],{encoding:'utf8'});
+  assert.equal((applicantsHtml.match(/<a class="jwsnj_topApplicants_link">/g)||[]).length,3);
+  assert.equal((applicantsHtml.match(/class="jwsnj_topApplicants_arrow" aria-hidden="true"/g)||[]).length,3);
+  assert.doesNotMatch(applicantsHtml,/href=/);
   assert.match(read('front-page.php'),/_top-applicants[\s\S]*_top-news/);
   assert.match(read('css/style.css'),/^@import '\.\/project\/top_applicants\.css';/m);
   const css=read('css/project/top_applicants.css');
@@ -117,73 +125,67 @@ test('TOP Applicants preserves approved fixed copy and exact stored illustration
   execFileSync('php',['-l',new URL('../theme/template-parts/_top-applicants.php',import.meta.url).pathname]);
 });
 
-test('TOP MV uses existing image repeater and renders only valid initial still images',()=>{
+test('TOP MV block is four phone images and three PC images, alternating PC layout',()=>{
   const part=read('template-parts/_top-mv-grid.php');
   function render(rows){
-    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function absint($v){return abs((int)$v);} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image_src($id,$s){return ["/media/".$id.".webp",800,600];} function wp_get_attachment_image_srcset($id,$s){return "/media/".$id.".webp 800w";} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows; if($n==="top_slider-01") return $rows; if($n==="top_visit_visible") return 1; if($n==="top_visit_text") return "編入・学校見学は\\nこちら"; return null;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'}).trim();
   }
+  const block=(start)=>({
+    img_sp_1:start,img_sp_2:start+1,img_sp_3:start+2,img_sp_4:start+3,
+    img_pc_1:start+4,img_pc_2:start+5,img_pc_3:start+6
+  });
   const still=render([]);
-  assert.equal((still.match(/<li class=/g)||[]).length,6);
-  assert.match(still,/img_mv-01\.webp/);
-  assert.match(still,/img_mv-06\.webp/);
-  assert.equal((still.match(/<source /g)||[]).length,4);
-  assert.equal((still.match(/<source[^>]*img_mv-0[45]/g)||[]).length,0);
+  assert.equal((still.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,0);
+  assert.doesNotMatch(still,/img_mv-0/);
   assert.match(still,/jwsnj_topMv_visit/);
-  assert.equal(render([{img_pc:101,img_sp:0}]),'');
-  assert.equal(render([{img_pc:-1,img_sp:[2]},{img_pc:1.5,img_sp:true},{img_pc:'2bad',img_sp:'0'},{img_pc:{ID:4},img_sp:-3}]),'');
-  const validFallback=render([{img_pc:-1,img_sp:'3'},{img_pc:'4',img_sp:{ID:1}}]);
-  assert.match(validFallback,/src="\/media\/3\.webp"/);
-  assert.match(validFallback,/src="\/media\/4\.webp"/);
-  assert.doesNotMatch(validFallback,/\/media\/1\.webp/);
-  const partial=render([{img_pc:1,img_sp:2,text:'sample'},{img_pc:0,img_sp:3}]);
-  assert.equal((partial.match(/<li class=/g)||[]).length,2);
-  assert.match(partial,/srcset="\/media\/2\.webp 800w"/);
-  assert.match(partial,/src="\/media\/3\.webp"/);
-  assert.doesNotMatch(partial,/is-complete|sample/);
-  const complete=render(Array.from({length:8},(_,i)=>({img_pc:i+1,img_sp:i+11})));
-  assert.equal((complete.match(/<li class=/g)||[]).length,6);
-  assert.match(complete,/is-complete/);
-  assert.equal((complete.match(/fetchpriority="high"/g)||[]).length,1);
-  assert.doesNotMatch(complete,/\/media\/7\.webp/);
+  const incomplete=render([{img_pc_1:101}]);
+  assert.equal((incomplete.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,0);
+  assert.doesNotMatch(incomplete,/img_mv-0/);
+  const invalid=render([{img_sp_1:-1,img_sp_2:[2],img_sp_3:1.5,img_sp_4:true,img_pc_1:'2bad',img_pc_2:'0',img_pc_3:{ID:4}}]);
+  assert.equal((invalid.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,0);
+  assert.doesNotMatch(invalid,/img_mv-0/);
+  const one=render([block(1)]);
+  assert.equal((one.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,1);
+  assert.match(one,/is-layout-a/);
+  assert.doesNotMatch(one,/is-layout-b/);
+  assert.equal((one.match(/<li class=/g)||[]).length,7);
+  const two=render([block(1),block(11)]);
+  assert.match(two,/is-layout-a[\s\S]*is-layout-b/);
+  const skipped=render([{img_sp_1:1,img_sp_2:2,img_sp_3:3,img_sp_4:0,img_pc_1:5,img_pc_2:6,img_pc_3:7},block(20)]);
+  assert.equal((skipped.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,1);
+  assert.match(skipped,/\/media\/20\.webp/);
+  assert.doesNotMatch(skipped,/is-complete|sample/);
   assert.match(read('front-page.php'),/_top-mv-grid/);
   assert.doesNotMatch(read('front-page.php'),/tm_swiper-container|swiper-pagination/);
   assert.match(read('css/style.css'),/^@import '\.\/project\/top_mainVisual\.css';/m);
   const css=read('css/project/top_mainVisual.css');
+  assert.match(css,/width: calc\(375 \* var\(--to-rem-func\)\)/);
+  assert.match(css,/width: calc\(680 \* var\(--to-rem-func\)\)/);
   assert.match(css,/grid-template-areas: "a c" "b c" "f f"/);
-  assert.match(css,/grid-template-areas: "a c d e" "b c f f"/);
+  assert.match(css,/&\.is-layout-a \{[\s\S]*grid-template-areas: "a c" "b c"/);
+  assert.match(css,/&\.is-layout-b \{[\s\S]*grid-template-areas: "d e" "f f"/);
+  assert.match(read('js/home.js'),/slidesPerView: 'auto'/);
   assert.doesNotMatch(read('js/home.js'),/tm_swiper-container/);
   execFileSync('php',['-l',new URL('../theme/template-parts/_top-mv-grid.php',import.meta.url).pathname]);
 });
 
-
-test('TOP MV complete-grid responsive sizes reflect PC quarter/half and SP half/full slots',()=>{
+test('TOP MV block image sizes follow the fixed phone and PC slots',()=>{
   const part=read('template-parts/_top-mv-grid.php');
-  function render(count,processor=true){
-    const rows=Array.from({length:count},(_,i)=>({img_pc:i+1,img_sp:i+11}));
-    const encoded=Buffer.from(JSON.stringify(rows)).toString('base64');
-    // Stub the Core tag-processor contract, not its parsing implementation.
-    const tagStub=String.raw`class WP_HTML_Tag_Processor {
-      private $html;
-      function __construct($html){$this->html=$html;}
-      function next_tag($query){return $query["tag_name"]==="IMG";}
-      function get_attribute($name){return preg_match('/\b'.preg_quote($name,'/').'="([^"]*)"/',$this->html,$m)?$m[1]:null;}
-      function set_attribute($name,$value){$this->html=str_replace($name.'="'.$this->get_attribute($name).'"',$name.'="'.$value.'"',$this->html);}
-      function get_updated_html(){return $this->html;}
-    }`;
-    const stub='$rows=json_decode(base64_decode("'+encoded+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0;} function wp_get_attachment_image_src($id,$s){return ["/media/".$id.".webp",800,600];} function wp_get_attachment_image_srcset($id,$s){return "/media/".$id.".webp 800w";} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);$sizes=$id===2?"custom":($attrs["loading"]==="lazy"?"auto, ":"").$attrs["sizes"];return "<img src=".$q."/media/".$id.".webp".$q." srcset=".$q."/media/".$id.".webp 800w".$q." sizes=".$q.$sizes.$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} '+(processor?tagStub:'')+' ?>';
-    return execFileSync('php',['-r',stub+part],{encoding:'utf8'});
-  }
-  const full=render(6);
-  const sources=[...full.matchAll(/<source[^>]*\ssizes="([^"]+)"/g)].map(x=>x[1]);
-  const images=[...full.matchAll(/<img[^>]*\ssizes="([^"]+)"/g)].map(x=>x[1]);
-  assert.deepEqual(sources,['50vw','50vw','50vw','50vw','50vw','100vw']);
-  assert.deepEqual(images,['(min-width: 67.5rem) 25vw, 50vw','custom','(min-width: 67.5rem) 25vw, 50vw','auto, (min-width: 67.5rem) 25vw, 50vw','auto, (min-width: 67.5rem) 25vw, 50vw','(min-width: 67.5rem) 50vw, 100vw']);
-  const partial=render(3);
-  assert.deepEqual([...partial.matchAll(/<source[^>]*\ssizes="([^"]+)"/g)].map(x=>x[1]),['100vw','100vw','100vw']);
-  assert.deepEqual([...partial.matchAll(/<img[^>]*\ssizes="([^"]+)"/g)].map(x=>x[1]),['100vw','custom','100vw']);
-  const old=render(6,false);
-  assert.deepEqual([...old.matchAll(/<img[^>]*\ssizes="([^"]+)"/g)].map(x=>x[1]),['100vw','custom','100vw','auto, 100vw','auto, 100vw','100vw']);
+  const rows=[{
+    img_sp_1:1,img_sp_2:2,img_sp_3:3,img_sp_4:4,
+    img_pc_1:5,img_pc_2:6,img_pc_3:7
+  },{
+    img_sp_1:11,img_sp_2:12,img_sp_3:13,img_sp_4:14,
+    img_pc_1:15,img_pc_2:16,img_pc_3:17
+  }];
+  const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+  const html=execFileSync('php',['-r',stub+part],{encoding:'utf8'});
+  const sizes=[...html.matchAll(/sizes="([^"]+)"/g)].map(x=>x[1]);
+  assert.deepEqual(sizes,[
+    '182px','182px','182px','375px','330px','330px','330px',
+    '182px','182px','182px','375px','330px','330px','680px'
+  ]);
   assert.doesNotMatch(part,/figma\.com|update_field|wp_insert_post/);
 });
 
@@ -192,7 +194,8 @@ test('TOP MV uses bundled Swiper instead of a custom animation and keeps static 
   const part=read('template-parts/_top-mv-grid.php');
   const css=read('css/project/top_mainVisual.css');
   const js=read('js/home.js');
-  assert.match(part,/<div class="jwsnj_topMv_viewport">\s*<div class="jwsnj_topMv_track" id="jwsnj_topMv_track">\s*<ul/);
+  assert.match(part,/<div class="jwsnj_topMv_viewport">\s*<div class="jwsnj_topMv_track" id="jwsnj_topMv_track">/);
+  assert.match(part,/jwsnj_topMv_grid is-layout-/);
   assert.doesNotMatch(part,/jwsnj_topMv_toggle|写真の動きを停止/);
   assert.match(css,/&\.is-swiper-prepared \.jwsnj_topMv_track\s*\{[\s\S]*?transition-timing-function: linear/);
   assert.doesNotMatch(css,/@keyframes|animation-play-state|white-space:\s*nowrap|jwsnj_topMv_toggle/);
@@ -222,8 +225,8 @@ test('MV Swiper controller keeps moving, follows the gap, and stops only for red
     const copies=[];
     let decoded=0, options, instance, cloneCount=0, removed=0, starts=0, stops=0, destroyed=0, gap=11, loopMoves=0;
     const imgs=[{loading:'lazy',getClientRects:()=>[{}],decode:async()=>{decoded++;if(fail)throw Error('decode');},removeAttribute:()=>{}},{getClientRects:()=>[]}];
-    const grid={classList:classes(),cloneNode:()=>{cloneCount++;const attrs={};const copy={attrs,setAttribute:(k,v)=>attrs[k]=v,removeAttribute:()=>{},querySelectorAll:()=>[],remove:()=>removed++};copies.push(copy);return copy;}};
-    const track={classList:classes(),querySelector:()=>complete?grid:null,append:()=>{},querySelectorAll:()=>imgs};
+    const grid={classList:classes(),hasAttribute:()=>false,cloneNode:()=>{cloneCount++;const attrs={};const copy={attrs,setAttribute:(k,v)=>attrs[k]=v,removeAttribute:()=>{},querySelectorAll:()=>[],classList:classes(),remove:()=>removed++};copies.push(copy);return copy;}};
+    const track={classList:classes(),append:()=>{},querySelectorAll:selector=>String(selector).includes('jwsnj_topMv_grid')?(complete?[grid]:[]):imgs};
     const viewport={classList:classes()};
     const root={querySelector:s=>s.includes('viewport')?viewport:s.includes('track')?track:null,classList:classes()};
     const mq={matches:reduced,addEventListener:(n,fn)=>callbacks.reduced=fn};
@@ -283,7 +286,8 @@ test('TOP fixed-copy rhythm follows the distinct PC/SP Figma group gaps',()=>{
   assert.match(applicants,/\.jwsnj_topApplicants_topics li:first-child \.jwsnj_topApplicants_link \{\s*gap: calc\(10 \* var\(--to-rem-func\)\);/);
   assert.match(applicants,/\.jwsnj_topApplicants_topics li:first-child \.jwsnj_topApplicants_link \{[^{}]*@media \(calc\(1080 \* \(1 \/ 16 \* 1rem\)\) <= width\) \{\s*gap: calc\(16 \* var\(--to-rem-func\)\);/);
   assert.match(applicants,/padding-inline: calc\(24 \* var\(--to-rem-func\)\) calc\(20 \* var\(--to-rem-func\)\)/);
-  assert.doesNotMatch(read('template-parts/_top-applicants.php'),/<button|href=/);
+  assert.doesNotMatch(read('template-parts/_top-applicants.php'),/<button/);
+  assert.match(read('template-parts/_top-applicants.php'),/href=/);
 });
 
 

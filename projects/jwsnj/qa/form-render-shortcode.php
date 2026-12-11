@@ -93,6 +93,102 @@ add_action('get_template_part_template-parts/_top-news', static function () {
 });
 
 
+// Empty TOP fields no longer restore theme samples. The marked disposable
+// home still needs the designed rows so the existing TOP checks can run.
+$jwsnj_qa_fixture_home = static function () {
+  if (!is_front_page()) {
+    return 0;
+  }
+  $fixture_home = (int) get_option('jwsnj_top_news_qa_home', 0);
+  if (!$fixture_home || get_queried_object_id() !== $fixture_home ||
+    get_post_meta($fixture_home, '_jwsnj_top_news_qa', true) !== '1') {
+    return 0;
+  }
+  return $fixture_home;
+};
+$jwsnj_qa_media = static function ($key) {
+  $id = (int) get_option('jwsnj_top_news_qa_media_' . $key, 0);
+  if (!$id || !wp_attachment_is_image($id) || get_post_meta($id, '_jwsnj_top_news_qa_media', true) !== '1') {
+    throw new RuntimeException('missing marked TOP fixture attachment');
+  }
+  return $id;
+};
+add_filter('acf/pre_load_value', static function ($value, $post_id, $field) use ($jwsnj_qa_fixture_home, $jwsnj_qa_media) {
+  $fixture_home = $jwsnj_qa_fixture_home();
+  if (!$fixture_home || (string) $post_id !== (string) $fixture_home || ($value !== null && $value !== false && $value !== '' && $value !== [])) {
+    return $value;
+  }
+  $name = $field['name'] ?? '';
+  if ($name === 'top_about_lead') {
+    return 'すべての生徒が、自分らしく輝けるように';
+  }
+  if ($name === 'top_about_description') {
+    return "ニュージャージー補習授業校は、子どもたちが週末に日本の教育を学ぶ補習授業校です。\n幼児部から高等部、国際学級まで、日本のことばや文化に触れ、\n友だちとの交流や学校行事を通して成長できる、もうひとつの学びの場を提供しています。";
+  }
+  if ($name === 'top_about_cards') {
+    return [
+      ['title' => '学校概要', 'img' => $jwsnj_qa_media('about_overview'), 'url' => '', 'target' => []],
+      ['title' => '教育環境', 'img' => $jwsnj_qa_media('about_environment'), 'url' => '', 'target' => []],
+      ['title' => '教育内容', 'img' => $jwsnj_qa_media('about_education'), 'url' => '', 'target' => []],
+      ['title' => '交通アクセス', 'img' => $jwsnj_qa_media('about_access'), 'url' => '', 'target' => []],
+    ];
+  }
+  if ($name === 'top_course-01' && ($_GET['jwsnj_course_qa'] ?? null) !== '1') {
+    $items = require '/project/tests/fixtures/top-course.php';
+    $names = ['preschool', 'elementary', 'junior', 'high', 'international'];
+    $rows = [];
+    foreach ($names as $i => $course_name) {
+      $id = (int) get_option('jwsnj_top_course_qa_media_' . $course_name, 0);
+      if (!$id || !wp_attachment_is_image($id) || get_post_meta($id, '_jwsnj_top_course_qa_media', true) !== '1') {
+        throw new RuntimeException('missing marked Course fixture attachment');
+      }
+      $rows[] = ['title' => $items[$i]['title'], 'text' => $items[$i]['text'], 'img' => $id, 'url' => '', 'target' => []];
+    }
+    return $rows;
+  }
+  if ($name === 'top_applicants_topics') {
+    return [
+      ['icon' => $jwsnj_qa_media('applicants_flow'), 'title' => '入学・編入手続きの流れ', 'subtitle' => '', 'url' => '', 'target' => []],
+      ['icon' => $jwsnj_qa_media('applicants_fee'), 'title' => '学費', 'subtitle' => '', 'url' => '', 'target' => []],
+      ['icon' => $jwsnj_qa_media('applicants_visit'), 'title' => '学校見学のお問い合わせ', 'subtitle' => 'お気軽にお問い合わせください', 'url' => '', 'target' => []],
+    ];
+  }
+  if ($name === 'top_applicants_photo') {
+    return $jwsnj_qa_media('applicants_photo');
+  }
+  return $value;
+}, 10, 3);
+add_filter('acf/pre_format_value', static function ($check, $value, $post_id, $field) use ($jwsnj_qa_fixture_home) {
+  $fixture_home = $jwsnj_qa_fixture_home();
+  $name = $field['name'] ?? '';
+  if (!$fixture_home || (string) $post_id !== (string) $fixture_home || $check !== null) {
+    return $check;
+  }
+  if (in_array($name, ['top_about_lead', 'top_about_description', 'top_about_cards', 'top_course-01', 'top_applicants_topics', 'top_applicants_photo'], true)) {
+    return $value;
+  }
+  return $check;
+}, 10, 4);
+add_filter('wp_get_attachment_image_src', static function ($image, $attachment_id) {
+  if (get_post_meta($attachment_id, '_jwsnj_top_news_qa_media', true) !== '1' &&
+    get_post_meta($attachment_id, '_jwsnj_top_course_qa_media', true) !== '1') {
+    return $image;
+  }
+  $url = wp_get_attachment_url($attachment_id);
+  if (!$url) {
+    return $image;
+  }
+  $meta = wp_get_attachment_metadata($attachment_id);
+  return [$url, (int) ($meta['width'] ?? 0), (int) ($meta['height'] ?? 0), false];
+}, 10, 2);
+add_filter('wp_calculate_image_srcset', static function ($sources, $size_array, $image_src, $image_meta, $attachment_id) {
+  if (get_post_meta($attachment_id, '_jwsnj_top_news_qa_media', true) === '1' ||
+    get_post_meta($attachment_id, '_jwsnj_top_course_qa_media', true) === '1') {
+    return false;
+  }
+  return $sources;
+}, 10, 5);
+
 // Feed the existing Course adapter only in the explicitly marked disposable
 // request. The ordinary fallback remains untouched; no ACF data is saved.
 add_action('get_template_part_template-parts/_top-course', static function () {

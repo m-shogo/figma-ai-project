@@ -227,10 +227,22 @@
   place-items: center;
   width: calc(40 * var(--to-rem-func));
   aspect-ratio: 1;
+  border: 1px solid var(--color-accent);
   border-radius: 50%;
   color: var(--color-secondary);
   background: var(--color-accent);
+  transition: color var(--transition-duration), background-color var(--transition-duration);
   &::before { content: '\f061' / ''; font: 400 calc(14 * var(--to-rem-func))/1 var(--font-awesome); }
+  @media (any-hover: hover) {
+    &:hover:not([aria-disabled='true']) {
+      color: var(--color-accent);
+      background: var(--color-secondary);
+      border-color: var(--color-accent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 .jwsnj_topCourse_prev::before { transform: rotate(180deg); }
 .jwsnj_topCourse_dots {

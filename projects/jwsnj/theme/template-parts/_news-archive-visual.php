@@ -1,5 +1,6 @@
 <?php
-// Shared news archive/detail title and existing ACF option. Never use the CODIA sample image.
+// Shared news archive/detail title and existing ACF option.
+// An empty or missing attachment uses the theme visual dummy, not a school photo.
 $posts_page_id = (int) ($args['posts_page_id'] ?? 0);
 $heading = $posts_page_id ? get_the_title($posts_page_id) : '';
 $heading = trim((string) $heading) !== '' ? $heading : 'お知らせ';
@@ -10,6 +11,9 @@ $image = $image_id ? wp_get_attachment_image($image_id, 'full', false, [
   'decoding' => 'async',
   'sizes' => '(min-width: 768px) 67vw, 100vw',
 ]) : '';
+if (!$image) {
+  $image = '<img class="jwsnj_newsArchive_heroPhoto is-dummy" src="' . esc_url(get_theme_file_uri('images/common/img_hero-dummy-logo.svg')) . '" alt="" width="64" height="60" loading="eager" decoding="async">';
+}
 ?>
 <header class="jwsnj_newsArchive_hero<?php if ($image) : ?> has-image<?php endif; ?>">
   <div class="jwsnj_newsArchive_heroTitle">

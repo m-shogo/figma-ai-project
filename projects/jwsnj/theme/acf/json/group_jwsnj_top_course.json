@@ -91,7 +91,7 @@
                 },
                 {
                     "key": "field_jwsnj_top_course_url",
-                    "label": "リンク先",
+                    "label": "遷移先",
                     "name": "url",
                     "aria-label": "",
                     "type": "text",

@@ -321,6 +321,8 @@
   color: inherit;
   cursor: pointer;
   text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
   transition: color var(--transition-duration);
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -355,7 +357,7 @@
     object-position: bottom;
     /* Figma CROP matrices apply to these exact bundled source paths only.
        Arbitrary CMS photos keep the original cover/bottom behavior. */
-    &[src$="/images/top/img_about-overview.webp"] {
+    &:is([src$="/images/top/img_about-overview.webp"], [src*="img_about-overview"]) {
       --jwsnj-about-crop-fit: fill;
       --jwsnj-about-crop-width: 0.341071874;
       --jwsnj-about-crop-height: 0.356105953;
@@ -368,7 +370,7 @@
         --jwsnj-about-crop-y: 0.213899478;
       }
     }
-    &[src$="/images/top/img_mv-05.webp"] {
+    &:is([src$="/images/top/img_mv-05.webp"], [src*="img_mv-05"]) {
       --jwsnj-about-crop-fit: fill;
       --jwsnj-about-crop-width: 0.401275873;
       --jwsnj-about-crop-height: 0.418963701;
@@ -381,7 +383,7 @@
         --jwsnj-about-crop-y: 0.132034898;
       }
     }
-    &[src$="/images/top/img_about-education.webp"] {
+    &:is([src$="/images/top/img_about-education.webp"], [src*="img_about-education"]) {
       --jwsnj-about-crop-fit: fill;
       --jwsnj-about-crop-width: 0.426490813;
       --jwsnj-about-crop-height: 0.445290148;
@@ -394,7 +396,7 @@
         --jwsnj-about-crop-y: 0.252384633;
       }
     }
-    &[src$="/images/top/img_mv-06.webp"] {
+    &:is([src$="/images/top/img_mv-06.webp"], [src*="img_mv-06"]) {
       --jwsnj-about-crop-fit: fill;
       --jwsnj-about-crop-width: 0.505867004;
       --jwsnj-about-crop-height: 0.528165102;

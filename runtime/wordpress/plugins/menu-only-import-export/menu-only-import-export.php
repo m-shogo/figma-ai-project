@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: メニューとパターンのインポート/エクスポート
- * Description: 外観 → メニューと、管理画面で作ったパターンを JSON で書き出し・読み込みします。パターンの slug とカテゴリも編集できます。
- * Version: 1.3.0
+ * Plugin Name: メニュー・パターン・固定ページのインポート/エクスポート
+ * Description: 外観 → メニュー、管理画面で作ったパターン、固定ページを JSON で書き出し・読み込みします。パターンの slug とカテゴリも編集できます。
+ * Version: 1.4.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  */
@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/pattern-io.php';
+require_once __DIR__ . '/page-io.php';
 
 const MENU_ONLY_IO_CAP            = 'edit_theme_options';
 const MENU_ONLY_IO_FORMAT         = 'menu-only-import-export';

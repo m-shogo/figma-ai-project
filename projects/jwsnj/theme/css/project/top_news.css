@@ -153,16 +153,16 @@
         letter-spacing: 0.05em;
       }
       .category {
+        width: auto;
+        max-width: 100%;
         min-width: 0;
-        @media (calc(768 * (1 / 16 * 1rem)) <= width) {
-          width: calc(80 * var(--to-rem-func));
-        }
         .label {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-width: min(100%, calc(80 * var(--to-rem-func)));
+          width: calc(80 * var(--to-rem-func));
           max-width: 100%;
+          min-width: 0;
           padding: calc(3 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
           border-radius: 999px;
           font-size: calc(11 * var(--to-rem-func));
@@ -184,16 +184,22 @@
       }
     }
     .link .title {
-      background: linear-gradient(var(--jwsnj-color-base-lightgreen-02), var(--jwsnj-color-base-lightgreen-02)) left bottom / 0 0.5em no-repeat;
+      display: inline;
+      background-image: linear-gradient(#ffebb3, #ffebb3);
+      background-repeat: no-repeat;
+      background-position: left bottom;
+      background-size: 0 calc(9 * var(--to-rem-func));
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
       transition: background-size var(--transition-duration);
       @media (prefers-reduced-motion: reduce) {
         transition: none;
       }
     }
-    .link:focus-visible .title { background-size: 100% 0.5em; }
+    .link:focus-visible .title { background-size: 100% calc(9 * var(--to-rem-func)); }
     .link:hover .title {
       @media (any-hover: hover) {
-        background-size: 100% 0.5em;
+        background-size: 100% calc(9 * var(--to-rem-func));
         color: var(--color-text);
       }
     }

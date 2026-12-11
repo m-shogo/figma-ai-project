@@ -35,6 +35,28 @@ function should_open_menu_link_in_new_tab($item)
 }
 
 /**
+ * メニュー項目の開始タグ。URL未確定は href を出さない。
+ * 外部アイコンは target="_blank" か is-external のときだけ付ける。
+ *
+ * @param WP_Post $item メニューアイテム
+ * @param string  $class アンカーの class
+ * @return string
+ */
+function jwsnj_menu_anchor_open($item, $class)
+{
+  $item_url = isset($item->url) ? trim((string) $item->url) : '';
+  $classes = is_array($item->classes) ? $item->classes : array();
+  $no_link = $item_url === '' || $item_url === '#' || in_array('is-nolink', $classes, true);
+  $external = (isset($item->target) && $item->target === '_blank') || in_array('is-external', $classes, true);
+  if (!$no_link && should_open_menu_link_in_new_tab($item)) {
+    $external = true;
+  }
+  $target_attribute = $external ? ' target="_blank" rel="noopener noreferrer"' : '';
+  $href_attribute = $no_link ? '' : ' href="' . esc_url($item_url) . '"';
+  return '<a class="' . esc_attr($class) . '"' . $href_attribute . $target_attribute . '>';
+}
+
+/**
  * グローバルナビゲーション用カスタムWalker
  *
  * 出力構造:
@@ -213,9 +235,8 @@ class Custom_Header_Sub_Walker_Nav_Menu extends Walker_Nav_Menu
 {
   public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
   {
-    $target_attribute = should_open_menu_link_in_new_tab($item) ? ' target="_blank" rel="noopener noreferrer"' : '';
     $output .= '<li class="menu-item">';
-    $output .=   '<a class="module_textLink" href="' . esc_url($item->url) . '"' . $target_attribute . '><span>' . esc_html($item->title) . '</span></a>';
+    $output .=   jwsnj_menu_anchor_open($item, 'module_textLink') . '<span>' . esc_html($item->title) . '</span></a>';
   }
 }
 
@@ -307,7 +328,7 @@ class Custom_Footer_Walker_Nav_Menu extends Walker_Nav_Menu
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _hasChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
-      $output .=     '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
+      $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
       // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
       $output .=     '</a>';
@@ -319,7 +340,7 @@ class Custom_Footer_Walker_Nav_Menu extends Walker_Nav_Menu
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _noChild';
       $output .=  '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
-      $output .=     '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
+      $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
       // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
       $output .=     '</a>';
@@ -380,9 +401,8 @@ class Custom_Footer_Sub_Walker_Nav_Menu extends Walker_Nav_Menu
 {
   public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
   {
-    $target_attribute = should_open_menu_link_in_new_tab($item) ? ' target="_blank" rel="noopener noreferrer"' : '';
     $output .= '<li class="menu-item">';
-    $output .=   '<a class="module_textLink" href="' . esc_url($item->url) . '"' . $target_attribute . '><span>' . esc_html($item->title) . '</span></a>';
+    $output .=   jwsnj_menu_anchor_open($item, 'module_textLink') . '<span>' . esc_html($item->title) . '</span></a>';
   }
 }
 
