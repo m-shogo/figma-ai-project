@@ -38,8 +38,8 @@
   const initMvLoop = function (root) {
     const viewport = root.querySelector('.jwsnj_topMv_viewport');
     const track = root.querySelector('.jwsnj_topMv_track');
-    const originals = track ? [...track.querySelectorAll('.jwsnj_topMv_grid')].filter(grid => !grid.hasAttribute('aria-hidden')) : [];
-    if (!viewport || !track || !originals.length || typeof Swiper !== 'function') return;
+    const grids = track ? [...track.querySelectorAll('.jwsnj_topMv_grid')].filter(grid => !grid.hasAttribute('aria-hidden')) : [];
+    if (!viewport || !track || !grids.length || typeof Swiper !== 'function') return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const desktop = window.matchMedia('(min-width: 67.5rem)');
@@ -54,7 +54,7 @@
       swiper = null;
       copies.forEach(copy => copy.remove());
       copies = [];
-      originals.forEach(grid => {
+      grids.forEach(grid => {
         grid.classList.remove('swiper-slide');
         track.append(grid);
       });
@@ -64,6 +64,9 @@
     };
     const prepare = async function () {
       if (reduced.matches || root.classList.contains('is-swiper-prepared')) return;
+      const deviceClass = desktop.matches ? 'is-device-pc' : 'is-device-sp';
+      const originals = grids.filter(grid => grid.classList.contains(deviceClass));
+      if (!originals.length) return;
       const current = ++generation;
       viewport.classList.add('swiper');
       track.classList.add('swiper-wrapper');
