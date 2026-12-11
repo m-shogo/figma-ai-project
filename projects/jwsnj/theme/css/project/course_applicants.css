@@ -67,6 +67,11 @@
     font-size: calc(32 * var(--to-rem-func));
   }
 }
+.jwsnj_courseApplicants_headingBreak {
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    display: none;
+  }
+}
 .jwsnj_courseApplicants_headingEn {
   color: #2aaab5;
   font-family: var(--font-jwsnj-en-condensed);

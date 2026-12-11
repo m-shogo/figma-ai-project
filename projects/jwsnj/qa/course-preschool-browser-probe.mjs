@@ -88,6 +88,8 @@ try {
               },
               intro:rect(select('.jwsnj_courseIntro_inner')),
               badge:rect(number),
+              ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
+              ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
               annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
               annualLabelInsets:[...document.querySelectorAll('.jwsnj_courseAnnual_event .jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).marginTop)),
               schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
@@ -126,6 +128,8 @@ try {
               assert.ok(Math.abs(inset - expectedInsets[i]) < .1, JSON.stringify({i,inset,expected:expectedInsets[i]}));
             }
             assert.equal(metrics.columns.cta, metrics.desktop ? 2 : 1);
+            assert.equal(metrics.ctaHeadingBreak === 'none', metrics.desktop);
+            assert.equal(metrics.ctaButtonFont, metrics.desktop ? 18 : 16);
             assert.ok(Math.abs(metrics.badge.width - 32) <= 1);
             assert.equal(metrics.introLinkFont, metrics.desktop ? 16 : 12);
             assert.equal(metrics.schedulePhotos.length, 4);
@@ -136,6 +140,17 @@ try {
             assert.ok(Math.abs(metrics.introLinkTracking - metrics.introLinkFont * .05) < .1);
             if (metrics.desktop) assert.equal(metrics.breadcrumbBorder, 0);
           }
+          const contact = page.locator('.jwsnj_courseApplicants_button.is-contact a[href]');
+          await contact.focus();
+          const outline = await contact.evaluate(e => getComputedStyle(e).outlineStyle);
+          assert.notEqual(outline, 'none');
+          assert.equal(await contact.getAttribute('href'), '/qa/contact');
+          await contact.hover();
+          if (await page.evaluate(() => matchMedia('(any-hover: hover)').matches)) {
+            assert.equal(await contact.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(255, 255, 255)');
+            assert.equal(await contact.evaluate(e => getComputedStyle(e).color), 'rgb(42, 170, 181)');
+          }
+          await page.mouse.move(0,0);
           const first = page.locator('.jwsnj_courseFaq details').first();
           const summary = first.locator('summary');
           const title = summary.locator('.wp-block-details__title');

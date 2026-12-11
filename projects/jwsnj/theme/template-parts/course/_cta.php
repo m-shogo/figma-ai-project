@@ -13,7 +13,7 @@ $background = is_string($args['background'] ?? null) ? esc_url($args['background
   <?php endif; ?>
   <div class="jwsnj_courseApplicants_inner">
     <h2 class="jwsnj_courseApplicants_heading">
-      <span><?php echo esc_html($args['heading']); ?></span>
+      <span><?php echo str_replace("\n", '<br class="jwsnj_courseApplicants_headingBreak">', esc_html($args['heading'])); ?></span>
       <span class="jwsnj_courseApplicants_headingEn" lang="en">FOR APPLICANTS</span>
     </h2>
     <p class="jwsnj_courseApplicants_description"><?php echo nl2br(esc_html($args['description']), false); ?></p>
