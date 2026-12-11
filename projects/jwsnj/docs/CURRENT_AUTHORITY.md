@@ -1,12 +1,30 @@
 # Current Authority
 
-## Figma
+## Figma — 2026-12-11 Human 更新（最優先）
 
-- fileKey: `K3SANPVHIEerfYBQtM4lXF`
+- **現行唯一のデザイン正本 fileKey: `GDdZXhlpKbjkcC2uRQjQah`** — https://www.figma.com/design/GDdZXhlpKbjkcC2uRQjQah/jwsnj
+- Figma ページ: PC = `0:1` / SP = `263:12`（新ファイルのページ一覧で確認）。`778:1941` archive は現行実装対象にしない。
+- **SUPERSEDED: `K3SANPVHIEerfYBQtM4lXF`**。旧ファイルを今後の実装・調査・QAの参照先にしない。過去の記録・素材 provenance は履歴としてのみ残す。旧 node ID を無検証で新ファイルへ流用しない。既存実装・素材は新正本との一致を再確認した場合に再利用する。
+- Human 2026-12-11「新デザインでURL変わったから変えて前の見ないようにしてね」「デザインコースのデザイン来たから進めていって」。新コース PC/SP の実装開始を承認。旧コースの SP 未提示・旧デザイン基準・保留という記録は本指示に置き換える。旧オリジナルページの保留、新規ACF JSONの独立承認条件、既存の並行owner・実機QA・スケジュール条件はこの指示だけでは変更しない。
+
+### 現行ページ別 node
+
+| ページ | PC | SP | 備考 |
+|---|---|---|---|
+| TOP | `114:28` | `279:2136` | Human指定 |
+| パーツ集 | `339:23` | `433:2015` | Human指定 |
+| 記事一覧 | `390:666` | `478:2615` | Human指定 |
+| 記事詳細 | `392:1279` | `480:3566` | Human指定 |
+| **新コース紹介（幼児部）** | `664:4816` course_preschool | `825:3917` course_preschool_sp | PC Human指定、SPは新SPページのメタデータから特定 |
+
+その他のメニュー・固定ページ・実装指示書・個別パーツ・OGPの過去node記録は下記の履歴を手掛かりに新ファイル内で再同定する。未確認の新デザイン値を確定扱いしない。
+
+### 旧ファイルの node 記録（履歴のみ・参照禁止）
+
+- 旧 fileKey（SUPERSEDED）: `K3SANPVHIEerfYBQtM4lXF`
 - Figma ページ: PC = `0:1` / SP = `263:12`
-- 更新履歴（古い fileKey は SUPERSEDED と書いて残す）: なし
 
-### ページ別 node（2026-11-20 に Figma で名前を確認）
+#### 旧ページ別 node（2026-11-20 に Figma で名前を確認）
 
 | ページ | PC | SP | 備考 |
 |---|---|---|---|
@@ -28,6 +46,7 @@ TOP の主なパーツ（PC）:
 | CTA | `134:823` cta |
 | 重要なお知らせ | `114:349` Notice |
 | Course | `114:635` course |
+
 
 ### Figma で読めなかったもの
 
