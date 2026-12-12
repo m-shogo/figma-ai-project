@@ -1,0 +1,30 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>設定画面プレビュー（ローカル専用）</title>
+<base href="/modern/chrome/">
+<link rel="stylesheet" href="popup.css">
+<body>
+<script type="module">
+// Local preview only: renders the real popup with an in-memory worker reply.
+// ?s=ok | dup | auth | unknown  Nothing is sent anywhere.
+const scenario=new URLSearchParams(location.search).get('s')||'ok';
+const now=Date.now();
+const base={workerBuild:'0.20.4',hasSlackToken:true,alarm:{scheduledTime:now+600000},
+ config:{version:1,url:'https://chatgpt.com/g/g-p-0123456789abcdef0123456789abcdef-example/c/22222222-2222-4222-8222-222222222222',connector:'app://connector_68df038e0ba48191908c8434991bbac2',prompt:'【見出し】\n本文1行目\n本文2行目',intervalMinutes:10,owner:'this-mac',exclusiveOwnerConfirmed:true,projectName:'サンプル案件',slack:{enabled:true,userId:'U0123ABCD',summaryTime:'07:00'},github:{repo:'owner/name',branch:'so',stopOnPr:null},rollover:{auto:true,closeOldTab:true,initialPrompt:'【新しいチャットへの引継ぎ】'}},
+ state:{version:1,enabled:true,pending:null,nextDue:now+600000,lastAttempt:now-60000,lastOutputAt:now-60000,sent:131,skipped:41,reason:'CONFIRMED'},
+ lastSent:{url:'https://chatgpt.com/g/…/c/2222',prompt:'【見出し】…',confirmedAt:now-60000,turnKey:'t'},
+ evidence:{sha:'abcdef1234567',url:'https://github.com/owner/name/commit/abcdef1',repo:'owner/name',branch:'so',changed:true},zeroOutput:{count:1},
+ rolloverHistory:[{number:9,at:now-86400000,trigger:'CONVERSATION_FULL',to:'https://chatgpt.com/g/…/c/1111'},{number:10,at:now-3600000,trigger:'CONVERSATION_FULL',to:'https://chatgpt.com/g/…/c/2222'}],chatCounter:10,
+ lastSlack:{status:'ACCEPTED',stage:'POST_MESSAGE',at:now-3600000},recovery:{skipLog:[{at:now-1200000,cause:'BUSY'}]}};
+const scenarios={
+ ok:base,
+ dup:{...base,state:{...base.state,reason:'MULTIPLE_TARGET_TABS'},lastResult:{event:'SKIPPED',reason:'MULTIPLE_TARGET_TABS'},lastDuplicateTabs:{count:2,windows:1,locations:[{windowId:1,index:0,active:true},{windowId:1,index:4,active:false}]},recovery:{streak:{cause:'MULTIPLE_TARGET_TABS',count:6,since:now-7200000},skipLog:[{at:now,cause:'MULTIPLE_TARGET_TABS'}]},lastSlack:{status:'PERMISSION_MISSING',stage:'SETTINGS',at:now}},
+ auth:{...base,state:{...base.state,enabled:false,reason:'AUTH_REQUIRED'},lastResult:{event:'STOPPED',reason:'AUTH_REQUIRED'}},
+ unknown:{...base,state:{...base.state,pending:'p',reason:'RESULT_UNKNOWN_AUTO'}},
+};
+window.chrome={runtime:{sendMessage:async m=>m.action==='profiles'?{event:'PROFILES',profiles:[{id:'default',name:'サンプル案件',configured:true,status:'on',enabled:true,lastSentAt:Date.now()-300000,nextDue:Date.now()+300000},{id:'b',name:'画像ループ',configured:true,status:'attention',enabled:true,lastSentAt:Date.now()-3600000},{id:'c',name:'停止中の案件',configured:true,status:'off',enabled:false}]}:m.action==='status'?structuredClone(scenarios[scenario]):{event:'NOOP'}},permissions:{contains:async()=>true,request:async()=>true}};
+const html=await (await fetch('/modern/chrome/popup.html')).text();
+const doc=new DOMParser().parseFromString(html,'text/html');
+document.body.replaceChildren(...doc.body.childNodes);
+for(const s of document.querySelectorAll('script'))s.remove();
+await import('/modern/chrome/popup.mjs');
+</script>
+</body></html>
