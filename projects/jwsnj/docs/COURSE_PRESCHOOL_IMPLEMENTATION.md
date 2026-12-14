@@ -258,3 +258,10 @@ Use the current Figma only. Original raster bytes (not a screenshot of a page or
 - `course-preschool-browser-probe.mjs` passed in Chromium, Firefox, and WebKit (exit 0): widths 320/375/768/1079/1080/1380, plus long copy at 375 and 1380 with root font 24 and 32. That run includes FAQ Enter and Space. Changed PHP has no syntax errors. `node --test projects/jwsnj/tests/parts-course-*.test.mjs` is 16/16.
 - Docker is not running on this machine, so `course-preschool-wp-qa.mjs` and a disposable WordPress page were not executed. The three-engine probe does not load the external font hosts. The live-font comparison above is the isolated page, not production WordPress.
 - Still absent: the five FAQ answers, and approved URLs for 入学・編入案内, 学費, and お問い合わせ. Intro and the closing CTA still cannot share an admission URL. Entrance, autumn festival, and excursion remain the low-resolution fills already recorded.
+
+## 2026-12-14 continuation — disposable WordPress acceptance
+
+- Local Docker runtime `wp-jwsnj` at `http://127.0.0.1:28000`. Disposable seed `seed-course-preschool-qa.php` created public page 258 and protected page 259. The public page renders the preschool template with the 16 official `/images/course/` files and no placeholder FAQ copy. Course buttons still have no `href`.
+- `course-preschool-wp-qa.mjs` against those two loopback `page_id` URLs exited 0 in Chromium, Firefox, and WebKit. That probe still aborts non-origin requests, so it does not load Google fonts.
+- The same public page in a browser that allows Google fonts loaded Zen Kaku Gothic New 500/700 and Roboto Condensed 500. The preschool `h1` computed to Zen Kaku Gothic New at 36px. All course images decoded, and the document did not scroll horizontally at the PC width.
+- Existing site menu links on this local database are `/about/admission/`, `/about/flow/`, `/about/tuition/`, and `/contact/`. They were not copied onto the course buttons. The intro label 「入学・編入案内」 and the CTA sentence about 手続きの流れ do not say which of those paths is the button destination, and intro/CTA sharing is still unapproved.
