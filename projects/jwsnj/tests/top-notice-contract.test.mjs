@@ -82,7 +82,6 @@ test('TOP About fixed copy and official map are connected without CMS or dummy l
     assert.ok(part.includes('images/top/'+name));
     assert.match(read('images/top/'+name),/<svg/);
   }
-  assert.match(read('images/top/img_about-underline.svg'),/<svg/);
   assert.match(part,/ニュージャージー補習授業校とは/);
   assert.match(part,/すべての生徒が、/);
   assert.match(part,/自分らしく/);
@@ -94,10 +93,52 @@ test('TOP About fixed copy and official map are connected without CMS or dummy l
   assert.match(read('front-page.php'),/_top-about-intro[\s\S]*_top-news/);
   assert.match(read('css/style.css'),/^@import '\.\/project\/top_about\.css';/m);
   const css=read('css/project/top_about.css');
-  assert.match(css,/img_about-underline\.svg/);
+  assert.match(css,/\.jwsnj_topAbout_accentChar\s*\{[\s\S]*?--_about-dot-size: calc\(4 \* var\(--to-rem-func\)\);[\s\S]*?border-radius: 50%;[\s\S]*?--_about-dot-size: calc\(6 \* var\(--to-rem-func\)\);/);
+  assert.doesNotMatch(css,/img_about-underline\.svg/);
   assert.match(css,/overflow-wrap: anywhere/);
   assert.doesNotMatch(css,/white-space:\s*nowrap/);
-  execFileSync('php',['-l',new URL('../theme/template-parts/_top-about-intro.php',import.meta.url).pathname]);
+  execFileSync('php',['-l',fileURLToPath(new URL('../theme/template-parts/_top-about-intro.php',import.meta.url))]);
+});
+
+test('TOP About accents the spans marked by editors while escaping unrelated markup', () => {
+  const render = lead => execFileSync('php', [
+    '-r',
+    'function get_field($name){return $name==="top_about_lead" ? base64_decode($GLOBALS["argv"][1]) : null;} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8",false);} function get_template_part(...$args){} include $argv[2];',
+    Buffer.from(lead).toString('base64'),
+    fileURLToPath(new URL('../theme/template-parts/_top-about-intro.php', import.meta.url)),
+  ], {encoding: 'utf8'}).match(/<p class="jwsnj_topAbout_lead">([\s\S]*?)<\/p>/)?.[1];
+
+  const marks = text => '<span class="jwsnj_topAbout_accent">' +
+    Array.from(text, char => '<span class="jwsnj_topAbout_accentChar">' + char + '</span>').join('') + '</span>';
+  assert.equal(render('自分らしく<span>学ぶ</span>\n<span class="ignored" onclick="alert(1)">つながる</span>'),
+    '自分らしく' + marks('学ぶ') + '<br>\n' + marks('つながる'));
+  assert.equal(render('すべての生徒が、自分らしく'),
+    '<span class="jwsnj_topAbout_first">すべての生徒が、</span>自分らしく');
+  assert.equal(render('自分らしく'), '自分らしく');
+  assert.equal(render('<span>学ぶ</span>と<span>つながり続ける</span>'),
+    marks('学ぶ') + 'と' + marks('つながり続ける'));
+  assert.equal((render('<span>か\u3099 👨‍👩‍👧</span>').match(/jwsnj_topAbout_accentChar/g) || []).length, 2);
+  assert.equal(render('<img src=x onerror=alert(1)> &lt;span&gt;文字&lt;/span&gt;'),
+    '&lt;img src=x onerror=alert(1)&gt; &lt;span&gt;文字&lt;/span&gt;');
+  assert.equal(render(''), undefined);
+});
+
+test('TOP MV editor groups existing image inputs by device without changing their data contract', () => {
+  const group = JSON.parse(read('acf/json/group_top_slider.json'));
+  assert.deepEqual(group.fields.map(field => field.name), ['top_slider_pc', 'top_slider_sp']);
+  for (const [index, device] of ['pc', 'sp'].entries()) {
+    const repeater = group.fields[index];
+    assert.equal(repeater.type, 'repeater');
+    assert.equal(repeater.layout, 'block');
+    assert.equal(repeater.sub_fields.length, device === 'pc' ? 3 : 4);
+    repeater.sub_fields.forEach((field, slot) => {
+      assert.equal(field.name, 'img_' + device + '_' + (slot + 1));
+      assert.equal(field.key, 'field_jwsnj_mv_' + field.name.slice(4));
+      assert.equal(field.parent_repeater, repeater.key);
+      assert.equal(field.required, 1);
+      assert.equal(field.return_format, 'id');
+    });
+  }
 });
 
 test('TOP Applicants preserves approved fixed copy and exact stored illustration/photo paths without fake links',()=>{
@@ -127,8 +168,9 @@ test('TOP Applicants preserves approved fixed copy and exact stored illustration
 
 test('TOP MV block is four phone images and three PC images, alternating PC layout',()=>{
   const part=read('template-parts/_top-mv-grid.php');
-  function render(rows){
-    const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows; if($n==="top_slider-01") return $rows; if($n==="top_visit_visible") return 1; if($n==="top_visit_text") return "編入・学校見学は\\nこちら"; return null;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+  function render(sp, pc = sp){
+    const fields = {top_slider_sp: sp, top_slider_pc: pc, top_visit_visible: 1, top_visit_text: '編入・学校見学は\nこちら'};
+    const stub='$fixture_fields=json_decode(base64_decode("'+Buffer.from(JSON.stringify(fields)).toString('base64')+'"),true); function get_field($n){return $GLOBALS["fixture_fields"][$n]??null;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'}).trim();
   }
   const block=(start)=>({
@@ -146,14 +188,17 @@ test('TOP MV block is four phone images and three PC images, alternating PC layo
   assert.equal((invalid.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,0);
   assert.doesNotMatch(invalid,/img_mv-0/);
   const one=render([block(1)]);
-  assert.equal((one.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,1);
+  assert.equal((one.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,2);
   assert.match(one,/is-layout-a/);
   assert.doesNotMatch(one,/is-layout-b/);
   assert.equal((one.match(/<li class=/g)||[]).length,7);
-  const two=render([block(1),block(11)]);
-  assert.match(two,/is-layout-a[\s\S]*is-layout-b/);
-  const skipped=render([{img_sp_1:1,img_sp_2:2,img_sp_3:3,img_sp_4:0,img_pc_1:5,img_pc_2:6,img_pc_3:7},block(20)]);
+  const two=render([block(1)],[block(11),block(21)]);
+  assert.equal((two.match(/is-device-sp/g)||[]).length,1);
+  assert.equal((two.match(/is-device-pc/g)||[]).length,2);
+  assert.match(two,/is-layout-a is-device-pc[\s\S]*is-layout-b is-device-pc/);
+  const skipped=render([{img_sp_1:1,img_sp_2:2,img_sp_3:3,img_sp_4:0},block(20)],[]);
   assert.equal((skipped.match(/<ul class="jwsnj_topMv_grid/g)||[]).length,1);
+  assert.doesNotMatch(skipped,/is-device-pc/);
   assert.match(skipped,/\/media\/20\.webp/);
   assert.doesNotMatch(skipped,/is-complete|sample/);
   assert.match(read('front-page.php'),/_top-mv-grid/);
@@ -167,7 +212,7 @@ test('TOP MV block is four phone images and three PC images, alternating PC layo
   assert.match(css,/&\.is-layout-b \{[\s\S]*grid-template-areas: "d e" "f f"/);
   assert.match(read('js/home.js'),/slidesPerView: 'auto'/);
   assert.doesNotMatch(read('js/home.js'),/tm_swiper-container/);
-  execFileSync('php',['-l',new URL('../theme/template-parts/_top-mv-grid.php',import.meta.url).pathname]);
+  execFileSync('php',['-l',fileURLToPath(new URL('../theme/template-parts/_top-mv-grid.php',import.meta.url))]);
 });
 
 test('TOP MV block image sizes follow the fixed phone and PC slots',()=>{
@@ -183,8 +228,8 @@ test('TOP MV block image sizes follow the fixed phone and PC slots',()=>{
   const html=execFileSync('php',['-r',stub+part],{encoding:'utf8'});
   const sizes=[...html.matchAll(/sizes="([^"]+)"/g)].map(x=>x[1]);
   assert.deepEqual(sizes,[
-    '182px','182px','182px','375px','330px','330px','330px',
-    '182px','182px','182px','375px','330px','330px','680px'
+    '182px','182px','182px','375px','182px','182px','182px','375px',
+    '330px','330px','330px','330px','330px','680px'
   ]);
   assert.doesNotMatch(part,/figma\.com|update_field|wp_insert_post/);
 });
@@ -214,7 +259,7 @@ test('TOP MV uses bundled Swiper instead of a custom animation and keeps static 
   assert.match(bundled,/slideNext:function\([^)]*\)\{[^;]*;if\(!r\|\|i\.destroyed\)return i/);
   assert.match(js,/beforeResize: function \(instance\) \{[\s\S]*?instance\.params\.spaceBetween = parseFloat/);
   assert.match(read('inc/front.php'),/wp_enqueue_script\('swiper-script'/);
-  execFileSync('node',['--check',new URL('../theme/js/home.js',import.meta.url).pathname]);
+  execFileSync('node',['--check',fileURLToPath(new URL('../theme/js/home.js',import.meta.url))]);
 });
 
 test('MV Swiper controller keeps moving, follows the gap, and stops only for reduced motion',async()=>{
@@ -226,6 +271,7 @@ test('MV Swiper controller keeps moving, follows the gap, and stops only for red
     let decoded=0, options, instance, cloneCount=0, removed=0, starts=0, stops=0, destroyed=0, gap=11, loopMoves=0;
     const imgs=[{loading:'lazy',getClientRects:()=>[{}],decode:async()=>{decoded++;if(fail)throw Error('decode');},removeAttribute:()=>{}},{getClientRects:()=>[]}];
     const grid={classList:classes(),hasAttribute:()=>false,cloneNode:()=>{cloneCount++;const attrs={};const copy={attrs,setAttribute:(k,v)=>attrs[k]=v,removeAttribute:()=>{},querySelectorAll:()=>[],classList:classes(),remove:()=>removed++};copies.push(copy);return copy;}};
+    grid.classList.add('is-device-sp');
     const track={classList:classes(),append:()=>{},querySelectorAll:selector=>String(selector).includes('jwsnj_topMv_grid')?(complete?[grid]:[]):imgs};
     const viewport={classList:classes()};
     const root={querySelector:s=>s.includes('viewport')?viewport:s.includes('track')?track:null,classList:classes()};

@@ -1,7 +1,4 @@
 <?php
-// One repeater row is one block: four required phone images and three required PC images.
-$mv_rows = function_exists('get_field') ? get_field('top_slider-01') : [];
-$mv_field_empty = !is_array($mv_rows) || $mv_rows === [];
 $valid_mv_id = static function ($value) {
   if (!is_int($value) && !is_string($value)) {
     return 0;
@@ -32,31 +29,29 @@ $mv_ids = static function ($row, $name, $count) use ($valid_mv_id) {
   }
   return $ids;
 };
-$mv_blocks = [];
-foreach (is_array($mv_rows) ? $mv_rows : [] as $mv_row) {
-  if (!is_array($mv_row)) {
-    continue;
-  }
-  $sp_ids = $mv_ids($mv_row, 'img_sp_', 4);
-  $pc_ids = $mv_ids($mv_row, 'img_pc_', 3);
-  if (!$sp_ids || !$pc_ids) {
-    continue;
-  }
-  $mv_blocks[] = ['sp' => $sp_ids, 'pc' => $pc_ids, 'still' => false];
-}
-if (!$mv_blocks && $mv_field_empty && !function_exists('get_field')) {
+$mv_blocks = ['sp' => [], 'pc' => []];
+$mv_still_only = !function_exists('get_field');
+if ($mv_still_only) {
   $mv_blocks = [
-    [
-      'sp' => ['img_mv-01.webp', 'img_mv-02.webp', 'img_mv-03.webp', 'img_mv-06.webp'],
-      'pc' => ['img_mv-01.webp', 'img_mv-02.webp', 'img_mv-03.webp'],
-      'still' => true,
+    'sp' => [
+      ['img_mv-01.webp', 'img_mv-02.webp', 'img_mv-03.webp', 'img_mv-06.webp'],
+      ['img_mv-02.webp', 'img_mv-03.webp', 'img_mv-04.webp', 'img_mv-05.webp'],
     ],
-    [
-      'sp' => ['img_mv-02.webp', 'img_mv-03.webp', 'img_mv-04.webp', 'img_mv-05.webp'],
-      'pc' => ['img_mv-04.webp', 'img_mv-05.webp', 'img_mv-06.webp'],
-      'still' => true,
+    'pc' => [
+      ['img_mv-01.webp', 'img_mv-02.webp', 'img_mv-03.webp'],
+      ['img_mv-04.webp', 'img_mv-05.webp', 'img_mv-06.webp'],
     ],
   ];
+} else {
+  foreach (['sp' => 4, 'pc' => 3] as $device => $count) {
+    $rows = get_field('top_slider_' . $device);
+    foreach (is_array($rows) ? $rows : [] as $row) {
+      $ids = is_array($row) ? $mv_ids($row, 'img_' . $device . '_', $count) : [];
+      if ($ids) {
+        $mv_blocks[$device][] = $ids;
+      }
+    }
+  }
 }
 $visit_visible = true;
 if (function_exists('get_field')) {
@@ -65,7 +60,7 @@ if (function_exists('get_field')) {
     $visit_visible = false;
   }
 }
-if (!$mv_blocks && !$visit_visible) {
+if (!$mv_blocks['sp'] && !$mv_blocks['pc'] && !$visit_visible) {
   return;
 }
 $mv_sizes = [
@@ -77,37 +72,23 @@ $mv_sizes = [
   <div class="jwsnj_topMv_stage">
     <div class="jwsnj_topMv_viewport">
       <div class="jwsnj_topMv_track" id="jwsnj_topMv_track">
-        <?php foreach ($mv_blocks as $block_index => $block) : ?>
-          <?php $layout = $block_index % 2 === 0 ? 'a' : 'b'; ?>
-          <ul class="jwsnj_topMv_grid is-layout-<?php echo esc_attr($layout); ?>">
-            <?php foreach ($block['sp'] as $slot => $source) : ?>
-              <?php
-              $eager = $block_index === 0 && $slot === 0;
-              $image = $block['still']
-                ? $mv_still($source, $eager, $mv_sizes['sp'][$slot])
-                : $mv_attachment($source, $eager, $mv_sizes['sp'][$slot]);
-              if ($image === '') {
-                continue;
-              }
-              ?>
-              <li class="jwsnj_topMv_item is-sp is-sp-<?php echo esc_attr((string) ($slot + 1)); ?>"><?php echo $image; // WordPress-generated or theme still markup. ?></li>
-            <?php endforeach; ?>
-            <?php foreach ($block['pc'] as $slot => $source) : ?>
-              <?php
-              $sizes = $mv_sizes['pc'][$slot];
-              if ($slot === 2 && $layout === 'b') {
-                $sizes = '680px';
-              }
-              $image = $block['still']
-                ? $mv_still($source, false, $sizes)
-                : $mv_attachment($source, false, $sizes);
-              if ($image === '') {
-                continue;
-              }
-              ?>
-              <li class="jwsnj_topMv_item is-pc is-pc-<?php echo esc_attr((string) ($slot + 1)); ?>"><?php echo $image; // WordPress-generated or theme still markup. ?></li>
-            <?php endforeach; ?>
-          </ul>
+        <?php foreach ($mv_blocks as $device => $blocks) : ?>
+          <?php foreach ($blocks as $block_index => $sources) : ?>
+            <?php $layout = $block_index % 2 === 0 ? 'a' : 'b'; ?>
+            <ul class="jwsnj_topMv_grid is-layout-<?php echo esc_attr($layout); ?> is-device-<?php echo esc_attr($device); ?>">
+              <?php foreach ($sources as $slot => $source) : ?>
+                <?php
+                $eager = $device === 'sp' && $block_index === 0 && $slot === 0;
+                $sizes = $device === 'pc' && $slot === 2 && $layout === 'b' ? '680px' : $mv_sizes[$device][$slot];
+                $image = $mv_still_only ? $mv_still($source, $eager, $sizes) : $mv_attachment($source, $eager, $sizes);
+                if ($image === '') {
+                  continue;
+                }
+                ?>
+                <li class="jwsnj_topMv_item is-<?php echo esc_attr($device); ?> is-<?php echo esc_attr($device . '-' . ($slot + 1)); ?>"><?php echo $image; // WordPress-generated or theme still markup. ?></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endforeach; ?>
         <?php endforeach; ?>
       </div>
     </div>

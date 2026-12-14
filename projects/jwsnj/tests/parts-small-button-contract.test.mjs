@@ -3,9 +3,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const css=readFileSync(new URL('../theme/css/blocks/wp-block-buttonLink-style.css',import.meta.url),'utf8');
-const start=css.indexOf('    &.small {');
-const end=css.indexOf('\n  }\n}\n\n.block-editor_wrap',start);
+const selector = '.wp-block-button:is(.wp-block-buttons.small *, .is-style-jwsnj-small-button)';
+const start = css.indexOf(selector);
+const end = css.indexOf('\n}\n\n.block-editor_wrap', start);
 const small=css.slice(start,end);
+const smallGroup = css.slice(css.indexOf('/* ボタン小 */'), start);
+const editor = readFileSync(new URL('../theme/inc/editor.php', import.meta.url), 'utf8');
+
+test('Gutenberg exposes the existing small button design as a Button style', () => {
+  assert.match(editor, /register_block_style\('core\/button', array\(\s*'name' => 'jwsnj-small-button',\s*'label' => '小ボタン'/);
+  assert.ok(start !== -1 && end > start);
+});
 test('small variant uses 30px mint leading icon, 8px gap, 16px labels',()=>{
   assert.ok(start!==-1&&end>start);
   assert.match(small,/min-height:\s*calc\(30 \* var\(--to-rem-func\)\)/);
@@ -28,10 +36,10 @@ test('small icons distinguish file kinds and preserve focus handling in shared l
 
 test('small button hover retains dark label on transparent background after generic hover rules',()=>{
   const hover=css.slice(css.indexOf('  /* ホバー時のスタイル */'));
-  assert.match(hover,/\.wp-block-buttons\.small \.wp-block-button/);
+  assert.ok(hover.includes(selector));
   assert.match(hover,/\.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
   assert.match(hover,/&\.is-style-outline \.wp-block-button__link:hover:where\(\[href\], :not\(a\)\)\s*\{\s*background:\s*none;\s*color:\s*var\(--color-text\)/);
-  assert.ok(hover.lastIndexOf('.wp-block-buttons.small')>hover.indexOf('&:has(.wp-block-button__link:hover:where([href], :not(a)))'), 'specific small hover rule follows generic hover rule');
+  assert.ok(hover.indexOf(selector) > hover.indexOf('&:has(.wp-block-button__link:hover:where([href], :not(a)))'), 'specific small hover rule follows generic hover rule');
 });
 
 test('small circle and glyph are independently centered for every icon and wrap state', () => {
@@ -49,7 +57,7 @@ test('small circle and glyph are independently centered for every icon and wrap 
   assert.match(after, /transform:\s*translate\(-50%, -50%\)/);
   assert.match(after, /letter-spacing:\s*0/);
   assert.match(after, /text-box-trim:\s*none/);
-  assert.match(small, /\.wp-block-button \.wp-block-button__link\s*\{/);
+  assert.match(small, /\.wp-block-button__link\s*\{/);
   assert.match(small, /--_small-icon-color:\s*var\(--jwsnj-color-sec\)/);
 });
 test('small external link retains the circle and uses the same glyph center and hover color', () => {
@@ -72,9 +80,9 @@ test('desktop gap media rule does not reapply large button minimum width to smal
 });
 
 test('small buttons wrap into rows on PC and flow vertically on SP', () => {
-  assert.match(small, /gap:\s*calc\(20 \* var\(--to-rem-func\)\) calc\(30 \* var\(--to-rem-func\)\)/);
-  assert.match(small, /@media \(width < calc\(768 \* \(1 \/ 16 \* 1rem\)\)\)\s*\{\s*flex-direction:\s*column;\s*align-items:\s*flex-start/);
-  assert.doesNotMatch(small, /flex-direction:\s*row/);
+  assert.match(smallGroup, /gap:\s*calc\(20 \* var\(--to-rem-func\)\) calc\(30 \* var\(--to-rem-func\)\)/);
+  assert.match(smallGroup, /@media \(width < calc\(768 \* \(1 \/ 16 \* 1rem\)\)\)\s*\{\s*flex-direction:\s*column;\s*align-items:\s*flex-start/);
+  assert.doesNotMatch(smallGroup, /flex-direction:\s*row/);
 });
 
 test('bundled FA Regular outlines retain authored arrow, PDF and plain file glyphs', () => {
@@ -132,7 +140,7 @@ test('bundled FA Regular outlines retain authored arrow, PDF and plain file glyp
 test('frontend-only generic and small button hover are owner-local and ordered', () => {
   const hover=css.slice(css.indexOf('/* ホバー時のスタイル */'));
   assert.match(hover,/\.wp-block-button\s*\{\s*@media \(any-hover: hover\)/);
-  assert.match(hover,/\.wp-block-buttons\.small \.wp-block-button\s*\{\s*@media \(any-hover: hover\)/);
+  assert.ok(hover.includes(selector + ' {' + '\n    @media (any-hover: hover)'));
 });
 
 test('href-less native anchors keep neutral frontend state without changing editor preview', () => {

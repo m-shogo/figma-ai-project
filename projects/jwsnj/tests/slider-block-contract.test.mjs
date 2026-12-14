@@ -44,6 +44,8 @@ test('slider block repeats only an image and a caption', () => {
   assert.equal(group.location[0][0].value, 'acf/slider');
   assert.match(field, /'name'\s*=>\s*'slider'/);
   assert.match(field, /acf\/blocks\/slider\.php/);
+  assert.match(field, /'name'\s*=>\s*'slider'[\s\S]*?'mode'\s*=>\s*'edit'/);
+  assert.match(field, /function custom_allowed_block_types_all[\s\S]+?'acf\/slider',/);
   assert.doesNotMatch(css, /figma\.com/);
 });
 

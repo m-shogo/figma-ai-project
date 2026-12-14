@@ -3,12 +3,12 @@
     "title": "トップ_スライダー",
     "fields": [
         {
-            "key": "field_5d5cb55a4dc10",
-            "label": "スライダー",
-            "name": "top_slider-01",
+            "key": "field_jwsnj_mv_pc_blocks",
+            "label": "PC",
+            "name": "top_slider_pc",
             "aria-label": "",
             "type": "repeater",
-            "instructions": "1行が1ブロックです。スマホ用4枚とPC用3枚をすべて入れてください。画像は必須です。PCはブロックの順番で配置が交互に変わります。",
+            "instructions": "1行が画像ブロック1つです。PC用の画像3枚を入れてください。並び順に応じて配置が交互に変わります。",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {
@@ -19,7 +19,108 @@
             "collapsed": "",
             "min": 0,
             "max": 0,
-            "layout": "row",
+            "layout": "block",
+            "button_label": "ブロックを追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_mv_pc_1",
+                    "label": "PC画像 1",
+                    "name": "img_pc_1",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "奇数ブロックは左上、偶数ブロックは右上の左",
+                    "required": 1,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "33",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_mv_pc_blocks"
+                },
+                {
+                    "key": "field_jwsnj_mv_pc_2",
+                    "label": "PC画像 2",
+                    "name": "img_pc_2",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "奇数ブロックは左下、偶数ブロックは右上の右",
+                    "required": 1,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "33",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_mv_pc_blocks"
+                },
+                {
+                    "key": "field_jwsnj_mv_pc_3",
+                    "label": "PC画像 3",
+                    "name": "img_pc_3",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "奇数ブロックは中央の縦写真、偶数ブロックは下の横写真",
+                    "required": 1,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "34",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_mv_pc_blocks"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_mv_sp_blocks",
+            "label": "SP",
+            "name": "top_slider_sp",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "1行が画像ブロック1つです。スマホ用の画像4枚を入れてください。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "",
+            "min": 0,
+            "max": 0,
+            "layout": "block",
             "button_label": "ブロックを追加",
             "rows_per_page": 20,
             "sub_fields": [
@@ -32,7 +133,11 @@
                     "instructions": "1ブロックの左上",
                     "required": 1,
                     "conditional_logic": 0,
-                    "wrapper": { "width": "25", "class": "", "id": "" },
+                    "wrapper": {
+                        "width": "25",
+                        "class": "",
+                        "id": ""
+                    },
                     "return_format": "id",
                     "preview_size": "medium",
                     "library": "all",
@@ -43,7 +148,7 @@
                     "max_height": "",
                     "max_size": "",
                     "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
+                    "parent_repeater": "field_jwsnj_mv_sp_blocks"
                 },
                 {
                     "key": "field_jwsnj_mv_sp_2",
@@ -54,7 +159,11 @@
                     "instructions": "1ブロックの左下",
                     "required": 1,
                     "conditional_logic": 0,
-                    "wrapper": { "width": "25", "class": "", "id": "" },
+                    "wrapper": {
+                        "width": "25",
+                        "class": "",
+                        "id": ""
+                    },
                     "return_format": "id",
                     "preview_size": "medium",
                     "library": "all",
@@ -65,7 +174,7 @@
                     "max_height": "",
                     "max_size": "",
                     "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
+                    "parent_repeater": "field_jwsnj_mv_sp_blocks"
                 },
                 {
                     "key": "field_jwsnj_mv_sp_3",
@@ -76,7 +185,11 @@
                     "instructions": "1ブロックの右の縦写真",
                     "required": 1,
                     "conditional_logic": 0,
-                    "wrapper": { "width": "25", "class": "", "id": "" },
+                    "wrapper": {
+                        "width": "25",
+                        "class": "",
+                        "id": ""
+                    },
                     "return_format": "id",
                     "preview_size": "medium",
                     "library": "all",
@@ -87,7 +200,7 @@
                     "max_height": "",
                     "max_size": "",
                     "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
+                    "parent_repeater": "field_jwsnj_mv_sp_blocks"
                 },
                 {
                     "key": "field_jwsnj_mv_sp_4",
@@ -98,7 +211,11 @@
                     "instructions": "1ブロックの下の横写真",
                     "required": 1,
                     "conditional_logic": 0,
-                    "wrapper": { "width": "25", "class": "", "id": "" },
+                    "wrapper": {
+                        "width": "25",
+                        "class": "",
+                        "id": ""
+                    },
                     "return_format": "id",
                     "preview_size": "medium",
                     "library": "all",
@@ -109,73 +226,7 @@
                     "max_height": "",
                     "max_size": "",
                     "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
-                },
-                {
-                    "key": "field_jwsnj_mv_pc_1",
-                    "label": "PC画像 1",
-                    "name": "img_pc_1",
-                    "aria-label": "",
-                    "type": "image",
-                    "instructions": "奇数ブロックは左上、偶数ブロックは右上の左",
-                    "required": 1,
-                    "conditional_logic": 0,
-                    "wrapper": { "width": "33", "class": "", "id": "" },
-                    "return_format": "id",
-                    "preview_size": "medium",
-                    "library": "all",
-                    "min_width": "",
-                    "min_height": "",
-                    "min_size": "",
-                    "max_width": "",
-                    "max_height": "",
-                    "max_size": "",
-                    "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
-                },
-                {
-                    "key": "field_jwsnj_mv_pc_2",
-                    "label": "PC画像 2",
-                    "name": "img_pc_2",
-                    "aria-label": "",
-                    "type": "image",
-                    "instructions": "奇数ブロックは左下、偶数ブロックは右上の右",
-                    "required": 1,
-                    "conditional_logic": 0,
-                    "wrapper": { "width": "33", "class": "", "id": "" },
-                    "return_format": "id",
-                    "preview_size": "medium",
-                    "library": "all",
-                    "min_width": "",
-                    "min_height": "",
-                    "min_size": "",
-                    "max_width": "",
-                    "max_height": "",
-                    "max_size": "",
-                    "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
-                },
-                {
-                    "key": "field_jwsnj_mv_pc_3",
-                    "label": "PC画像 3",
-                    "name": "img_pc_3",
-                    "aria-label": "",
-                    "type": "image",
-                    "instructions": "奇数ブロックは中央の縦写真、偶数ブロックは下の横写真",
-                    "required": 1,
-                    "conditional_logic": 0,
-                    "wrapper": { "width": "34", "class": "", "id": "" },
-                    "return_format": "id",
-                    "preview_size": "medium",
-                    "library": "all",
-                    "min_width": "",
-                    "min_height": "",
-                    "min_size": "",
-                    "max_width": "",
-                    "max_height": "",
-                    "max_size": "",
-                    "mime_types": "",
-                    "parent_repeater": "field_5d5cb55a4dc10"
+                    "parent_repeater": "field_jwsnj_mv_sp_blocks"
                 }
             ]
         }
@@ -210,5 +261,6 @@
     "active": true,
     "description": "",
     "show_in_rest": false,
-    "display_title": ""
+    "display_title": "",
+    "modified": 1796966052
 }
