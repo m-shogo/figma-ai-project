@@ -72,6 +72,12 @@ on:
       - 'projects/jwsnj/theme/css/layout/global_navigation.css'
       - 'projects/jwsnj/theme/css/layout/global_header.css'
       - 'projects/jwsnj/theme/css/layout/global_footer.css'
+      - 'projects/jwsnj/theme/templates/template-course-preschool.php'
+      - 'projects/jwsnj/theme/template-parts/course/**'
+      - 'projects/jwsnj/theme/css/project/course_*.css'
+      - 'projects/jwsnj/qa/course-preschool*'
+      - 'projects/jwsnj/qa/course-preschool-preview/**'
+      - 'projects/jwsnj/qa/seed-course-preschool-qa.php'
       - '.github/workflows/jwsnj-formidable-runtime.yml'
   workflow_dispatch:
 permissions:
@@ -303,6 +309,22 @@ jobs:
           [[ "$(docker compose run --rm cli post meta get "$heading_id" _jwsnj_native_heading_support_qa)" == "1" ]]
           cd ../..
           node projects/jwsnj/qa/native-heading-support-browser-qa.mjs "${WP_URL}/?page_id=${heading_id}"
+      - name: Actual preschool fixed page template and native disclosure
+        if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
+        env:
+          CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          docker compose run --rm -e WP_ENVIRONMENT_TYPE=local -e JWSNJ_COURSE_QA_DISPOSABLE=1 cli eval-file /project/qa/seed-course-preschool-qa.php
+          docker compose exec -T wordpress mkdir -p /var/www/html/wp-content/mu-plugins/jwsnj-preschool-preview
+          docker compose exec -T wordpress cp -R /project/qa/course-preschool-preview/. /var/www/html/wp-content/mu-plugins/jwsnj-preschool-preview/
+          docker compose exec -T wordpress cp /project/qa/course-preschool-preview-mu.php /var/www/html/wp-content/mu-plugins/91-preschool-preview-qa.php
+          public_id="$(docker compose run --rm cli option get jwsnj_preschool_qa_public_id)"
+          protected_id="$(docker compose run --rm cli option get jwsnj_preschool_qa_protected_id)"
+          [[ "$public_id" =~ ^[1-9][0-9]*$ && "$protected_id" =~ ^[1-9][0-9]*$ ]]
+          cd ../..
+          node projects/jwsnj/qa/course-preschool-wp-qa.mjs "${WP_URL}/?page_id=${public_id}" "${WP_URL}/?page_id=${protected_id}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

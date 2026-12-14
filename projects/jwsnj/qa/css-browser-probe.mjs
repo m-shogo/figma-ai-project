@@ -2757,3 +2757,6 @@ assert.deepEqual(fixedTopFailures, [], 'all fixed TOP section cases must pass');
 assert.deepEqual(aboutFailures, [], 'all TOP About cases must pass');
 assert.deepEqual(noticeFailures, [], 'all TOP Notice cases must pass');
 }finally{writeFileSync(out+'/browser.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await new Promise(r=>server.close(r));}
+
+// Run the new course's isolated full-page probe under the same existing CI job.
+await import('./course-preschool-browser-probe.mjs');

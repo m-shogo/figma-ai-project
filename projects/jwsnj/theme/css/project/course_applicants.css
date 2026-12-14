@@ -1,0 +1,132 @@
+@charset "utf-8";
+/* New preschool applicants CTA PC 689:5796 / SP 839:4904. */
+.jwsnj_courseApplicants {
+  position: relative;
+  isolation: isolate;
+  padding: calc(56 * var(--to-rem-func)) min(calc(30 * var(--to-rem-func)), 8vw);
+  background-color: var(--jwsnj-color-sec);
+  font-family: var(--font-jwsnj-ja);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    padding-block: calc(80 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseApplicants_background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  > img {
+    --_crop-top: -71.09%;
+    position: absolute;
+    width: 568.8%;
+    max-width: none;
+    height: auto;
+    /* Cover the bottom edge even when enlarged or longer copy grows the panel. */
+    min-height: calc(100% - var(--_crop-top));
+    inset-inline-start: -238.67%;
+    inset-block-start: var(--_crop-top);
+    object-fit: cover;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: #6bd2ceb3;
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    > img {
+      width: 133.62%;
+      inset-inline-start: -14.04%;
+      --_crop-top: -81.43%;
+    }
+  }
+}
+.jwsnj_courseApplicants_inner {
+  display: grid;
+  gap: calc(32 * var(--to-rem-func));
+  max-width: var(--width-base-small);
+  margin-inline: auto;
+  padding: calc(48 * var(--to-rem-func)) min(calc(32 * var(--to-rem-func)), 9vw);
+  border-radius: calc(10 * var(--to-rem-func));
+  background-color: var(--color-secondary);
+}
+.jwsnj_courseApplicants_heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(16 * var(--to-rem-func));
+  margin: 0;
+  font-size: calc(24 * var(--to-rem-func));
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  text-align: center;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(20 * var(--to-rem-func));
+    font-size: calc(32 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseApplicants_headingBreak {
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    display: none;
+  }
+}
+.jwsnj_courseApplicants_headingEn {
+  color: #2aaab5;
+  font-family: var(--font-jwsnj-en-condensed);
+  font-size: calc(13 * var(--to-rem-func));
+  font-weight: 500;
+  letter-spacing: .05em;
+}
+.jwsnj_courseApplicants_description {
+  margin: 0;
+  font-size: calc(14 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.8;
+  letter-spacing: .05em;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    text-align: center;
+    font-size: calc(15 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseApplicants .jwsnj_courseApplicants_buttons.wp-block-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(20 * var(--to-rem-func));
+  margin: 0;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    grid-template-columns: repeat(2, minmax(0, calc(320 * var(--to-rem-func))));
+    justify-content: center;
+    gap: calc(40 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseApplicants .jwsnj_courseApplicants_button.wp-block-button {
+  --_button-fill: var(--color-accent);
+  --_button-border: var(--color-accent);
+  width: 100%;
+  &.is-contact {
+    --_button-fill: #2aaab5;
+    --_button-border: var(--jwsnj-color-sec);
+  }
+  > .wp-block-button__link.has-text-align-center {
+    background-color: var(--_button-fill);
+    border-color: var(--_button-border);
+    color: var(--color-secondary);
+    min-height: calc(50 * var(--to-rem-func));
+    padding-block: calc(10 * var(--to-rem-func));
+    padding-inline: calc(24 * var(--to-rem-func)) calc(40 * var(--to-rem-func));
+    @media (any-hover: hover) {
+      &[href]:hover {
+        background-color: var(--color-secondary);
+        color: var(--_button-fill);
+      }
+    }
+    @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      min-height: calc(60 * var(--to-rem-func));
+      font-size: calc(18 * var(--to-rem-func));
+    }
+  }
+}

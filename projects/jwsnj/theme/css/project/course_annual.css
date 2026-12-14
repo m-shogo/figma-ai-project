@@ -1,0 +1,226 @@
+@charset "utf-8";
+/* New preschool annual events PC 664:5089 / SP 839:4691. */
+.jwsnj_courseAnnual {
+  padding: calc(72 * var(--to-rem-func)) min(calc(32 * var(--to-rem-func)), 9vw);
+  background-color: var(--color-secondary);
+  font-family: var(--font-jwsnj-ja);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    padding-block: calc(100 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_inner {
+  display: grid;
+  gap: calc(40 * var(--to-rem-func));
+  max-width: calc(840 * var(--to-rem-func));
+  margin-inline: auto;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(48 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(24 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    flex-direction: row;
+    gap: calc(80 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual .jwsnj_courseAnnual_heading.wp-block-group.is-style-jwsnj-course-heading {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(16 * var(--to-rem-func));
+  margin: 0;
+  > h2.wp-block-heading {
+    font-size: calc(24 * var(--to-rem-func));
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(20 * var(--to-rem-func));
+    > h2.wp-block-heading {
+      font-size: calc(32 * var(--to-rem-func));
+    }
+  }
+}
+.jwsnj_courseAnnual_description {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #000;
+  font-size: calc(16 * var(--to-rem-func));
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: .05em;
+}
+.jwsnj_courseAnnual_events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(32 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(48 * var(--to-rem-func)) calc(40 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_event {
+  display: grid;
+  align-content: start;
+  gap: calc(20 * var(--to-rem-func));
+  min-width: 0;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(24 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_visual {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  > img {
+    display: block;
+    grid-area: 1 / 1;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: calc(5 * var(--to-rem-func));
+  }
+  &.has-photo > .jwsnj_courseAnnual_label {
+    grid-area: 1 / 1;
+    margin-top: calc(var(--_event-label-inset, 20) * var(--to-rem-func));
+  }
+}
+/* Insets in the four approved event slots; retain natural text height. */
+.jwsnj_courseAnnual_event:nth-child(1) {
+  --_event-label-inset: 17.39;
+  .jwsnj_courseAnnual_visual > img {
+    object-position: center top;
+  }
+}
+.jwsnj_courseAnnual_event:nth-child(3) {
+  --_event-label-inset: 14.57;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    --_event-label-inset: 17.39;
+  }
+}
+.jwsnj_courseAnnual_event:nth-child(4) {
+  --_event-label-inset: 16.75;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    --_event-label-inset: 20;
+  }
+}
+.jwsnj_courseAnnual_label {
+  position: relative;
+  justify-self: start;
+  align-self: start;
+  box-sizing: border-box;
+  min-width: min(100%, calc(90 * var(--to-rem-func)));
+  max-width: 100%;
+  margin: 0;
+  padding: calc(4 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+  border-radius: 0 calc(3 * var(--to-rem-func)) calc(3 * var(--to-rem-func)) 0;
+  background-color: var(--color-accent);
+  color: var(--color-secondary);
+  font-size: calc(13 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  text-align: center;
+  &.is-large {
+    font-size: calc(15 * var(--to-rem-func));
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(15 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_eventText {
+  margin: 0;
+  font-size: calc(15 * var(--to-rem-func));
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: .05em;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(16 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_timetable {
+  display: grid;
+  gap: calc(24 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(32 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_timetableHeading {
+  margin: 0;
+  padding: calc(10 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+  border-radius: calc(3 * var(--to-rem-func));
+  background-color: var(--jwsnj-color-sec);
+  color: var(--color-secondary);
+  font-size: calc(22 * var(--to-rem-func));
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    font-size: calc(24 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseAnnual_timetableBody {
+  display: grid;
+  align-items: center;
+  gap: calc(32 * var(--to-rem-func));
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    &:has(.jwsnj_courseAnnual_photos) {
+      grid-template-columns: minmax(0, 200fr) minmax(0, 556fr);
+      gap: calc(84 * var(--to-rem-func));
+    }
+  }
+}
+.jwsnj_courseAnnual_rows {
+  display: grid;
+  gap: calc(12 * var(--to-rem-func));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jwsnj_courseAnnual_row {
+  display: flex;
+  align-items: baseline;
+  gap: calc(10 * var(--to-rem-func));
+  margin: 0;
+  padding: 0 0 calc(12 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
+  border-bottom: calc(1 * var(--to-rem-func)) solid var(--jwsnj-color-separator);
+  font-size: calc(18 * var(--to-rem-func));
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  &::before {
+    content: '';
+    flex: none;
+    width: calc(8 * var(--to-rem-func));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+    align-self: start;
+    margin-top: .48em;
+  }
+}
+.jwsnj_courseAnnual_photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(23 * var(--to-rem-func));
+  > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 9 / 8;
+    object-fit: cover;
+    object-position: center bottom;
+    border-radius: calc(5 * var(--to-rem-func));
+  }
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    gap: calc(20 * var(--to-rem-func));
+    > img {
+      aspect-ratio: 268 / 238;
+    }
+  }
+}
