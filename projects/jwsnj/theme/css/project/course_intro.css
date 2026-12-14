@@ -98,22 +98,30 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   }
 }
 .jwsnj_courseIntro_photo {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 335 / 240;
   margin: 0;
   min-width: 0;
   order: 1;
+  border-radius: calc(5 * var(--to-rem-func));
   > img {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: -27.274%;
     display: block;
-    width: 100%;
-    aspect-ratio: 335 / 240;
-    object-fit: cover;
-    object-position: center bottom;
-    border-radius: calc(5 * var(--to-rem-func));
+    width: 131.707%;
+    max-width: none;
+    height: auto;
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     grid-column: 2;
     align-self: center;
+    aspect-ratio: 440 / 460;
     > img {
-      aspect-ratio: 440 / 460;
+      inset-inline-start: -31.704%;
+      width: 176.161%;
     }
   }
 }
