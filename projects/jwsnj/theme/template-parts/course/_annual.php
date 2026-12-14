@@ -59,7 +59,11 @@ if (!$events && !$timetable) {
           <?php if ($photos) : ?>
             <div class="jwsnj_courseAnnual_photos">
               <?php foreach ($photos as $photo) : ?>
-                <img src="<?php echo esc_url($photo['src']); ?>" alt="<?php echo esc_attr(is_string($photo['alt'] ?? null) ? $photo['alt'] : ''); ?>" loading="lazy" decoding="async">
+                <?php
+                $crop = $photo['crop'] ?? '';
+                $crop_class = $crop === 'start' ? ' is-start' : ($crop === 'end' ? ' is-end' : '');
+                ?>
+                <img class="jwsnj_courseAnnual_photo<?php echo $crop_class; ?>" src="<?php echo esc_url($photo['src']); ?>" alt="<?php echo esc_attr(is_string($photo['alt'] ?? null) ? $photo['alt'] : ''); ?>" loading="lazy" decoding="async">
               <?php endforeach; ?>
             </div>
           <?php endif; ?>

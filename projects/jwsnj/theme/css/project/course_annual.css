@@ -214,8 +214,13 @@
     width: 100%;
     aspect-ratio: 9 / 8;
     object-fit: cover;
-    object-position: center bottom;
     border-radius: calc(5 * var(--to-rem-func));
+    &.is-start {
+      object-position: left center;
+    }
+    &.is-end {
+      object-position: 78.5% center;
+    }
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     gap: calc(20 * var(--to-rem-func));

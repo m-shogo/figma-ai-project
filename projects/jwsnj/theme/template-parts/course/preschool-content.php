@@ -1,7 +1,7 @@
 <?php
 /**
- * Design-authorized copy and verified existing theme icons; ACF is deferred.
- * Missing image bytes, link destinations and FAQ answers are intentionally absent.
+ * Design-authorized copy, verified existing icons, and the 16 official media originals.
+ * Unapproved FAQ answers and link destinations stay absent. ACF is deferred.
  */
 defined('ABSPATH') || exit;
 return [
@@ -13,23 +13,28 @@ return [
     'description' => "幼児部では、担任とアシスタントの2名体制で活動を支えます。\n友達と日本語で過ごし、季節の行事や体験を楽しみながら、",
     'description_pc_tail' => 'ことばの力と豊かな心を育みます。',
     'grades' => ['年中組（満4歳以上）', '年長組（満5歳以上）'],
+    'photo' => get_theme_file_uri('images/course/img_preschool-intro.webp'),
     'links' => [
       ['label' => '入学・編入案内', 'icon' => get_theme_file_uri('images/top/ico_flow.svg')],
       ['label' => '学費', 'icon' => get_theme_file_uri('images/top/ico_fee.svg')],
     ],
   ],
   'features' => [
+    'badge' => get_theme_file_uri('images/course/ico_preschool-badge.svg'),
     'cards' => [
       [
+        'src' => get_theme_file_uri('images/course/img_preschool-feature-01.svg'),
         'title' => '遊びを通して、日本語に親しむ',
         'text' => '歌や手遊び、絵本の読み聞かせなどを通して、日本語を自然に使う楽しさを育みます。遊びの中でことばにふれながら、伝える力の土台を築きます。',
       ],
       [
+        'src' => get_theme_file_uri('images/course/img_preschool-feature-02.svg'),
         'title' => '日本の文化や行事を体験できる',
         'title_size' => 'large',
         'text' => '季節ごとの行事や体験活動を通して、海外にいながら日本の文化や習慣に親しめます。楽しみながら、日本ならではの季節感や行事の意味を学びます。',
       ],
       [
+        'src' => get_theme_file_uri('images/course/img_preschool-feature-03.svg'),
         'title' => '友達と関わり、心豊かに成長する',
         'text' => '友達と一緒に遊び、学ぶ時間を通して、相手を思いやる気持ちや協力する力を育みます。日本語でのやりとりを重ねながら、安心して過ごせる居場所づくりを大切にしています。',
       ],
@@ -47,15 +52,25 @@ return [
       ['time' => '14：00', 'title' => '帰りのしたく', 'text' => '紙芝居、言葉遊び、文字指導'],
       ['time' => '14：30', 'title' => '下校', 'text' => '帰りの歌、ご挨拶'],
     ],
+    'photos' => [
+      ['src' => get_theme_file_uri('images/course/img_preschool-schedule-bus.webp')],
+      ['src' => get_theme_file_uri('images/course/img_preschool-schedule-crafts.webp')],
+      ['src' => get_theme_file_uri('images/course/img_preschool-schedule-festival.webp')],
+      ['src' => get_theme_file_uri('images/course/img_preschool-schedule-desk.webp')],
+    ],
     'note' => '上記は年長クラスのスケジュールとなり、年中クラスは若干の違いがございます。',
   ],
   'annual' => [
     'intro' => 'NJ州の豊かな四季の暮らしの中で、日本の文化に合わせた楽しい活動やイベントを、充実した施設と経験豊富な教師陣により提供します。',
     'events' => [
-      ['title' => '入園式', 'text' => '新年度のスタートにあたり、「入園式・入学式」を実施します。一堂に会した講堂は、熱気であふれています。'],
-      ['title' => '七夕', 'text' => '父母の会の方々が中心となって、七夕用の笹を用意してくださり、七夕飾りを行います。児童・生徒がそれぞれの願いを書いて、笹に飾り付けます。廊下一面に並べられた笹の香りや七夕気分を盛り上げてくれます。'],
-      ['title' => '秋祭り', 'label_size' => 'large', 'text' => '9月に、秋祭りを実施します。はっぴを着て、お神輿を担いだり、踊りを踊ったりして、みんなでお祭りを楽しみます。'],
-      ['title' => '遠足', 'text' => '9月には近くの公園に親子で遠足に行きます。一緒にゲームをしたり、運動をして楽しみます。新たに日本から来た親子もここで周りの人たちと仲良くなることができます。'],
+      ['title' => '入園式', 'src' => get_theme_file_uri('images/course/img_preschool-annual-entrance.webp'), 'text' => '新年度のスタートにあたり、「入園式・入学式」を実施します。一堂に会した講堂は、熱気であふれています。'],
+      ['title' => '七夕', 'src' => get_theme_file_uri('images/course/img_preschool-annual-tanabata.webp'), 'text' => '父母の会の方々が中心となって、七夕用の笹を用意してくださり、七夕飾りを行います。児童・生徒がそれぞれの願いを書いて、笹に飾り付けます。廊下一面に並べられた笹の香りや七夕気分を盛り上げてくれます。'],
+      ['title' => '秋祭り', 'label_size' => 'large', 'src' => get_theme_file_uri('images/course/img_preschool-annual-festival.webp'), 'text' => '9月に、秋祭りを実施します。はっぴを着て、お神輿を担いだり、踊りを踊ったりして、みんなでお祭りを楽しみます。'],
+      ['title' => '遠足', 'src' => get_theme_file_uri('images/course/img_preschool-annual-excursion.webp'), 'text' => '9月には近くの公園に親子で遠足に行きます。一緒にゲームをしたり、運動をして楽しみます。新たに日本から来た親子もここで周りの人たちと仲良くなることができます。'],
+    ],
+    'photos' => [
+      ['src' => get_theme_file_uri('images/course/img_preschool-timetable-outdoors.webp'), 'crop' => 'start'],
+      ['src' => get_theme_file_uri('images/course/img_preschool-timetable-classroom.webp'), 'crop' => 'end'],
     ],
     'timetable' => ['8:50 登校', '午前1～3校時', '昼食・お昼休み', '午後4～5校時', '14:30 下校'],
   ],
@@ -74,6 +89,7 @@ return [
     ],
   ],
   'cta' => [
+    'background' => get_theme_file_uri('images/course/img_preschool-cta.webp'),
     'heading' => "幼児部への入学・\n編入をご検討の方へ",
     'description' => "入学・編入に関する手続きの流れをご案内しています。\nお子さまの学習や入学に関してご不明な点がございましたら、お気軽にお問い合わせください。",
     'links' => [

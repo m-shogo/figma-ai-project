@@ -18,7 +18,9 @@ const script =
 'function get_theme_file_uri($path) { return "/theme/" . $path; }' +
 'function content_url($path) { return "/wp-content/" . $path; }' +
 'function add_filter($hook,$callback) { if ($hook !== "jwsnj_preschool_content") throw new RuntimeException("unexpected hook"); $GLOBALS["registered"] = $callback; }' +
-'$_GET = $case["query"]; $course = require $argv[2]; require $argv[1];' +
+'$_GET = $case["query"]; $course = require $argv[2];' +
+'if (!empty($case["unsetIntro"])) unset($course["intro"]["photo"]);' +
+'require $argv[1];' +
 'if ($case["official"]) { require_once dirname($argv[1]) . "/jwsnj-preschool-preview/fixture.php"; $course = jwsnj_preschool_preview_data($course, static fn($name) => "/official/" . $name); }' +
 '$result = $registered ? $registered($course) : $course;' +
 'echo json_encode(["registered" => $registered !== null, "before" => $course, "after" => $result], JSON_THROW_ON_ERROR);';
@@ -77,11 +79,15 @@ test('preschool preview fills only missing media in local opt-in and preserves a
       ...annual.photos.map(p=>p.src),cta.background];
     assert.equal(slots.length,16);
     assert.equal(new Set(slots).size,16);
-    assert.ok(slots.every(src=>src.startsWith('/wp-content/mu-plugins/jwsnj-preschool-preview/assets/')));
+    assert.ok(slots.every(src=>src.startsWith('/theme/images/course/')));
+    assert.deepEqual(r.after,r.before);
     assert.deepEqual(intro.links,r.before.intro.links);
     assert.deepEqual(cta.links,r.before.cta.links);
     assert.deepEqual(faq,r.before.faq);
   }
+  const missing = invoke({unsetIntro:true});
+  assert.match(missing.after.intro.photo,/\/intro\.svg$/);
+  assert.equal(missing.after.features.badge,missing.before.features.badge);
   // Simulate every source becoming official; the same real fixture callback
   // must leave the entire data object intact instead of overriding new sources.
   const r = invoke({official:true});

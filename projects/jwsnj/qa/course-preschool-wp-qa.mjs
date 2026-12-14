@@ -94,8 +94,10 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         previewURL.searchParams.set('jwsnj_preschool_preview','1');
         assert.equal((await page.goto(previewURL.href,{waitUntil:'load'})).status(),200);
         const previewImages = root.locator('img[src*="/jwsnj-preschool-preview/assets/"]');
-        assert.equal(await previewImages.count(),18);
-        const decoded = await previewImages.evaluateAll(async list => {
+        assert.equal(await previewImages.count(),0);
+        const courseImages = root.locator('img[src*="/images/course/"]');
+        assert.equal(await courseImages.count(),18);
+        const decoded = await courseImages.evaluateAll(async list => {
           for (const img of list) img.loading = 'eager';
           await Promise.all(list.map(img=>img.decode()));
           return list.map(img=>({src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight}));
@@ -117,7 +119,7 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               width:e.clientWidth,scroll:e.scrollWidth,
               desktop:matchMedia('(min-width: 67.5rem)').matches,
               overflow:[...e.querySelectorAll('.jwsnj_coursePreschool_content > section')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.className),
-              hero:box('.jwsnj_courseIntro_photo img'),
+              hero:box('.jwsnj_courseIntro_photo'),
               copy:box('.jwsnj_courseIntro_copy'),
               copyDisplay:getComputedStyle(e.querySelector('.jwsnj_courseIntro_copy')).display,
               heading:box('.jwsnj_courseIntro_heading'),
