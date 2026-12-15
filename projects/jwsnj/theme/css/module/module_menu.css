@@ -272,7 +272,7 @@
   /* MARK: hover — 実リンクだけ */
   @media (any-hover: hover) {
     .mm_title-03 {
-      &:has(a.mm_link-03:hover) {
+      &:has(a.mm_link-03[href]:hover) {
         background-color: #ccc;
       }
     }
@@ -284,9 +284,9 @@
         background-color: #ccc;
       }
     }
-    a.mm_link-04,
-    a.mm_link-05,
-    a.mm_link-06 {
+    a.mm_link-04[href],
+    a.mm_link-05[href],
+    a.mm_link-06[href] {
       &:hover {
         color: var(--color-primary);
       }

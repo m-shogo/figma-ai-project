@@ -231,11 +231,11 @@
         background-color: #ccc;
       }
     }
-    a.mdd_link-02,
-    a.mdd_link-03,
-    a.mdd_link-04,
-    a.mdd_link-05,
-    a.mdd_link-06 {
+    a.mdd_link-02[href],
+    a.mdd_link-03[href],
+    a.mdd_link-04[href],
+    a.mdd_link-05[href],
+    a.mdd_link-06[href] {
       &:hover {
         color: var(--color-primary);
       }

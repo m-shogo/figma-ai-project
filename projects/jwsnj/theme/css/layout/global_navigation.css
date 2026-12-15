@@ -915,7 +915,7 @@
           &:hover,
           &:focus-within,
           &._touchOpen {
-            > .gnl_title-02 > a.gnl_link-02 {
+            > .gnl_title-02 > a.gnl_link-02[href] {
               color: var(--color-primary);
             }
             > .gnl_title-02 > .gnl_link-02 .gnl_arrow::before {

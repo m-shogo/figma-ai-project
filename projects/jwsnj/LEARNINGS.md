@@ -29,7 +29,8 @@ Human 正本を Git へ記録した。短い routing は `AGENTS.md`、詳細は
 
 - 原因: WP が draft/private/pending/future の object 項目を閲覧者向けメニューから外し、親喪失で配下が最上位へ繰り上がる
 - 対応: 外さない・タイトル残し・リンクなし・配下は子のまま・全メニュー経路・ログアウト確認・hover は `a.クラス:hover` のみ
-- jwsnj 実装: `theme/inc/menu.php`（`wp_setup_nav_menu_item` で残す・URL 空、`wp_nav_menu_objects` で孤児剪定、全 Walker で span / `jwsnj_menu_anchor_*`）、ナビ CSS は `a…:hover` / `[href]` 限定（`module_textLink` / global_navigation / module_menu / module_dropdown / fixed_page）
+- jwsnj 実装: `theme/inc/menu.php`（`wp_setup_nav_menu_item` で残す・URL 空、`wp_nav_menu_objects` で孤児剪定、全 Walker で `jwsnj_menu_anchor_*`）。ナビ CSS は hover を `[href]` 限定
+- **罠:** リンクなしを `span` にすると `.gn_links-02 .menu-item a` 等の見た目 CSS が外れる（SP lower など）。**href 無しの `<a>` を残し、hover だけ `[href]`**。SNS の `gn_sns-link` と同じ型
 - 確認はログアウト。ログイン中は下書きを読めるためリンク付きのまま見える（契約どおり）
 
 ## 2026-12-11 / 2026-12-15 — コミット報告と次案件向け反省（#921 周辺）

@@ -49,7 +49,9 @@ function jwsnj_menu_item_is_nolink($item)
 }
 
 /**
- * メニュー項目の開始タグ。リンクなしは span。
+ * メニュー項目の開始タグ。
+ * 見た目用 CSS が `a` 前提のため、リンクなしも `<a>` のまま（href なし）。
+ * 下線・色の hover は CSS 側で `[href]` / `a[href]:hover` に限定する。
  * 外部アイコンは target="_blank" か is-external のときだけ付ける。
  *
  * @param WP_Post $item メニューアイテム
@@ -61,7 +63,7 @@ function jwsnj_menu_anchor_open($item, $class)
   $item_url = isset($item->url) ? trim((string) $item->url) : '';
   $classes = is_array($item->classes) ? $item->classes : array();
   if (jwsnj_menu_item_is_nolink($item)) {
-    return '<span class="' . esc_attr($class) . '">';
+    return '<a class="' . esc_attr($class) . '">';
   }
   $external = (isset($item->target) && $item->target === '_blank') || in_array('is-external', $classes, true);
   if (should_open_menu_link_in_new_tab($item)) {
@@ -79,7 +81,7 @@ function jwsnj_menu_anchor_open($item, $class)
  */
 function jwsnj_menu_anchor_close($item)
 {
-  return jwsnj_menu_item_is_nolink($item) ? '</span>' : '</a>';
+  return '</a>';
 }
 
 /**

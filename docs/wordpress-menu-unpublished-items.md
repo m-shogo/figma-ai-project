@@ -41,19 +41,21 @@ Status: ACTIVE（Human 2026-12-15、**全案件**）
 
 ### 3. リンクがない項目はホバーなし
 
-下線・色変化などのリンク見た目は、**実際のリンク（`a`）だけ**に付ける。
+下線・色変化などのリンク見た目は、**実 URL があるリンクだけ**に付ける。
 
-リンクのないタイトルを `div` / `span` / href 無しの要素で出しても、クラスだけの `:hover` が当たる。
+マークアップは Existing の見た目 CSS が `a { … }` 前提であることが多い。リンクなしをいきなり `span` / `div` にすると、padding・font・幅などが外れてレイアウトが崩れる。**href 無しの `<a class="…">` を残し、hover だけ `[href]` / `a[href]:hover` / `a.クラス[href]:hover` に限定する**のが安全な default。
 
 ```css
 /* 誤り: リンクでない同名 class にも当たる */
 .global_header .gn_mega .gnl_link-03:hover { … }
 
-/* 正: 実リンクだけ */
-.global_header .gn_mega a.gnl_link-03:hover { … }
+/* 正: 実リンクだけ（href あり） */
+.global_header .gn_mega a.gnl_link-03[href]:hover { … }
+/* または */
+.global_header .gn_mega a.gnl_link-03:where([href]):hover { … }
 ```
 
-案件の class 名は Existing / Figma に合わせる。パターンは `a.そのクラス:hover` または既存の `:where([href]):hover` 系。
+案件の class 名は Existing / Figma に合わせる。
 
 ---
 

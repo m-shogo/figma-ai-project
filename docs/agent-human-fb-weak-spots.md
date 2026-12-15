@@ -34,7 +34,7 @@ UI / layout / hover / overlay / 開閉を触ったら、Human が「確認して
 
 13. **デザインの基本原則を自分で検出する（Human 2026-11-25）:** `docs/frontend-implementation-standard.md` §3.1。CSS boxが中央でもglyph/shapeが中央に見えるとは限らない。Figmaと実装の原寸で視覚的整列・baseline・余白・階層・素材・形・状態を見て、関連する兄弟も確認する。静的PASSと視覚PASSを混同しない。実描画未取得なら未検証。W7/W8へ割り当て、新分類を増やさない。
 
-14. **固定ページメニューの未公開階層（Human 2026-12-15）:** 親ページを下書き・非公開・確認待ち・予約にしたとき、項目を外して配下を最上位へ繰り上げない。タイトルは残しリンクなし、配下は子のまま。確認はログアウト。hover は `a.クラス:hover` だけ。W9（CMS）+ W3（hover）。正本 `docs/wordpress-menu-unpublished-items.md`。
+14. **固定ページメニューの未公開階層（Human 2026-12-15）:** 親ページを下書き・非公開・確認待ち・予約にしたとき、項目を外して配下を最上位へ繰り上げない。タイトルは残しリンクなし、配下は子のまま。確認はログアウト。hover は `a.クラス[href]:hover` / `[href]` だけ。**見た目 CSS が `a` 前提なら href 無しの `<a>` を残し、いきなり span にしない**（SP lower 等が崩れる）。W9（CMS）+ W3（hover）。正本 `docs/wordpress-menu-unpublished-items.md`。
 
 ## 弱点
 
