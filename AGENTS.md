@@ -369,10 +369,13 @@ Local WP runtime は php.ini デフォルト 2M のまま起動しない。正�
 
 **Human確定 2026-12-15（全案件）:** 固定ページに紐づくメニューは、下書き・非公開・確認待ち・予約でも階層を崩さない。タイトルは残しリンクは付けない。配下はその子のまま残す（タイトルを消して配下だけ出さない）。ゴミ箱・削除で項目が無いときだけ配下を最上位へ出さない。ヘッダー／フッター／ローカルナビ等すべて。確認はログアウト状態。リンク見た目の hover は `a.クラス[href]:hover`（または `[href]`）だけ。見た目 CSS が `a` 前提なら href 無しの `<a>` を残し、span 化でレイアウトを壊さない。原因と直す場所まで別案件へ渡す。詳細は `docs/wordpress-menu-unpublished-items.md`。
 
+**Human確定 2026-12-15（全案件）:** `page.php` が固定ページ共通シェルの正本なら、`search.php` / `404.php` / form テンプレなど **オリジナル専用以外の兄弟** も同じ骨格（例: MV → 本文 → パンくず）に揃える。`page.php` を直したら同じ差分を兄弟へ入れる。薄い oneColumn 複製で逃がさない。詳細は `docs/wordpress-page-shell-siblings.md`。
+
 Canonical:
 
 - `docs/wordpress-acf-policy.md`
 - `docs/wordpress-menu-unpublished-items.md`
+- `docs/wordpress-page-shell-siblings.md`
 - `docs/wordpress-theme-intake.md`
 - `runtime/wordpress/README.md`
 
@@ -577,6 +580,7 @@ FIRST_PASSを消さない。
 - hover で初めて border を足して箱をずらす
 - 下書き・非公開の固定ページでメニュー親を外し、配下を最上位へ繰り上げる（タイトル無しで配下だけ出すのも禁止）
 - リンクのないメニュータイトルに `.クラス:hover` で下線・色変化を付ける
+- `page.php` だけ直して search / 404 / form など共通シェル兄弟を古い骨格のまま残す
 - 閉じ状態・静止画だけで UI 完了と言う。現行 Figma の hover / open / overlay を Human 待ちする
 - Human が繰り返す欠落種類を、言われるまで実装チェックから外す
 - complex carouselを毎回hand-rollする

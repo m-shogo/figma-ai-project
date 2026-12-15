@@ -36,6 +36,8 @@ UI / layout / hover / overlay / 開閉を触ったら、Human が「確認して
 
 14. **固定ページメニューの未公開階層（Human 2026-12-15）:** 親ページを下書き・非公開・確認待ち・予約にしたとき、項目を外して配下を最上位へ繰り上げない。タイトルは残しリンクなし、配下は子のまま。確認はログアウト。hover は `a.クラス[href]:hover` / `[href]` だけ。**見た目 CSS が `a` 前提なら href 無しの `<a>` を残し、いきなり span にしない**（SP lower 等が崩れる）。W9（CMS）+ W3（hover）。正本 `docs/wordpress-menu-unpublished-items.md`。
 
+15. **共通ページシェル兄弟（Human 2026-12-15）:** `page.php` を直したら `search.php` / `404.php` / form テンプレなどオリジナル以外も同じ骨格へ合わせる。パンくず位置の取りこぼしが多い。薄い oneColumn 複製で逃がさない。W8（family）+ W9。正本 `docs/wordpress-page-shell-siblings.md`。
+
 ## 弱点
 
 ### W1 閉じ / rest だけ見て終わる
