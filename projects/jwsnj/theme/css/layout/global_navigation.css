@@ -70,7 +70,7 @@
       }
     }
     @media (any-hover: hover) {
-      &:hover {
+      &:where([href]):hover {
         opacity: var(--opacity-hover);
       }
     }
@@ -819,7 +819,7 @@
             outline-offset: -2px;
           }
           @media (any-hover: hover) {
-            &:hover {
+            &:where(a[href]):hover {
               color: var(--color-primary);
               background-color: var(--jwsnj-color-separator-light);
             }
@@ -889,9 +889,9 @@
     }
   }
 
-  /* MARK: hover */
+  /* MARK: hover — 実リンクだけ（タイトル span には当てない） */
   @media (any-hover: hover) {
-    a:not(.gn_cta-link) {
+    a[href]:not(.gn_cta-link) {
       &:hover {
         color: var(--color-primary);
       }
@@ -915,11 +915,11 @@
           &:hover,
           &:focus-within,
           &._touchOpen {
-            > .gnl_title-02 > .gnl_link-02 {
+            > .gnl_title-02 > a.gnl_link-02 {
               color: var(--color-primary);
-              .gnl_arrow::before {
-                content: '\f106';
-              }
+            }
+            > .gnl_title-02 > .gnl_link-02 .gnl_arrow::before {
+              content: '\f106';
             }
             .gnl_wrapper-02 {
               clip-path: inset(calc(-30 * var(--to-rem-func)) 0 0% 0);

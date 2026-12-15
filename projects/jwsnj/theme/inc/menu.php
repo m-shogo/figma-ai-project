@@ -35,7 +35,21 @@ function should_open_menu_link_in_new_tab($item)
 }
 
 /**
- * メニュー項目の開始タグ。URL未確定は href を出さない。
+ * メニュー項目をリンクにしないか。
+ * 空 URL・#・is-nolink、または未公開 object を残した項目。
+ *
+ * @param WP_Post $item メニューアイテム
+ * @return bool
+ */
+function jwsnj_menu_item_is_nolink($item)
+{
+  $item_url = isset($item->url) ? trim((string) $item->url) : '';
+  $classes = is_array($item->classes) ? $item->classes : array();
+  return $item_url === '' || $item_url === '#' || in_array('is-nolink', $classes, true);
+}
+
+/**
+ * メニュー項目の開始タグ。リンクなしは span。
  * 外部アイコンは target="_blank" か is-external のときだけ付ける。
  *
  * @param WP_Post $item メニューアイテム
@@ -46,15 +60,108 @@ function jwsnj_menu_anchor_open($item, $class)
 {
   $item_url = isset($item->url) ? trim((string) $item->url) : '';
   $classes = is_array($item->classes) ? $item->classes : array();
-  $no_link = $item_url === '' || $item_url === '#' || in_array('is-nolink', $classes, true);
+  if (jwsnj_menu_item_is_nolink($item)) {
+    return '<span class="' . esc_attr($class) . '">';
+  }
   $external = (isset($item->target) && $item->target === '_blank') || in_array('is-external', $classes, true);
-  if (!$no_link && should_open_menu_link_in_new_tab($item)) {
+  if (should_open_menu_link_in_new_tab($item)) {
     $external = true;
   }
   $target_attribute = $external ? ' target="_blank" rel="noopener noreferrer"' : '';
-  $href_attribute = $no_link ? '' : ' href="' . esc_url($item_url) . '"';
-  return '<a class="' . esc_attr($class) . '"' . $href_attribute . $target_attribute . '>';
+  return '<a class="' . esc_attr($class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
 }
+
+/**
+ * jwsnj_menu_anchor_open に対応する閉じタグ。
+ *
+ * @param WP_Post $item メニューアイテム
+ * @return string
+ */
+function jwsnj_menu_anchor_close($item)
+{
+  return jwsnj_menu_item_is_nolink($item) ? '</span>' : '</a>';
+}
+
+/**
+ * draft / private / pending / future の object でもメニュー項目を残す。
+ * WP は閲覧者が読めない object を _invalid にし、array_filter で外す。
+ * 親が外れると配下が最上位へ繰り上がるため、タイトルだけ残して URL を空にする。
+ *
+ * @see docs/wordpress-menu-unpublished-items.md
+ *
+ * @param object $item メニューアイテム
+ * @return object
+ */
+function jwsnj_keep_unpublished_nav_menu_item($item)
+{
+  if (is_admin() || empty($item->_invalid)) {
+    return $item;
+  }
+  if (!isset($item->type) || $item->type !== 'post_type' || empty($item->object_id)) {
+    return $item;
+  }
+
+  $post = get_post((int) $item->object_id);
+  if (!$post) {
+    return $item;
+  }
+
+  $status = get_post_status($post);
+  if ($status === false || $status === 'trash') {
+    return $item;
+  }
+
+  $keep = array('draft', 'pending', 'private', 'future');
+  if (!in_array($status, $keep, true)) {
+    return $item;
+  }
+
+  $item->_invalid = false;
+  $item->url = '';
+  $classes = is_array($item->classes) ? $item->classes : array();
+  if (!in_array('is-nolink', $classes, true)) {
+    $classes[] = 'is-nolink';
+  }
+  $item->classes = $classes;
+
+  return $item;
+}
+add_filter('wp_setup_nav_menu_item', 'jwsnj_keep_unpublished_nav_menu_item', 20);
+
+/**
+ * ゴミ箱・削除で親項目が無い配下を最上位へ出さない。
+ *
+ * @param array    $items メニュー項目
+ * @param stdClass $args  wp_nav_menu 引数
+ * @return array
+ */
+function jwsnj_prune_orphaned_nav_menu_items($items, $args)
+{
+  if (is_admin() || empty($items) || !is_array($items)) {
+    return $items;
+  }
+
+  $ids = array();
+  foreach ($items as $item) {
+    $ids[(int) $item->ID] = true;
+  }
+
+  $changed = true;
+  while ($changed) {
+    $changed = false;
+    foreach ($items as $key => $item) {
+      $parent = isset($item->menu_item_parent) ? (int) $item->menu_item_parent : 0;
+      if ($parent > 0 && empty($ids[$parent])) {
+        unset($items[$key]);
+        unset($ids[(int) $item->ID]);
+        $changed = true;
+      }
+    }
+  }
+
+  return array_values($items);
+}
+add_filter('wp_nav_menu_objects', 'jwsnj_prune_orphaned_nav_menu_items', 10, 2);
 
 /**
  * グローバルナビゲーション用カスタムWalker
@@ -125,19 +232,8 @@ class Custom_Global_Walker_Nav_Menu extends Walker_Nav_Menu
     // 子要素の有無（項目ごとに保持した値。共有の $args は子孫で上書きされる）
     $id_field = $this->db_fields['id'];
     $has_children = !empty($this->has_child_map[$item->$id_field]);
-    // ターゲット属性
-    $item_target = isset( $item->target ) ? $item->target : '';
-    $target_attribute = ( $item_target === '_blank' ) ? ' target="_blank" rel="noopener noreferrer"' : '';
     // メニュータイトル
     $title = isset( $item->title ) ? $item->title : '';
-    $item_url = isset( $item->url ) ? $item->url : '';
-    // タイトル属性
-    // $excerpt = $item->post_excerpt; // タイトル属性に入力した値を取得
-    // 説明
-    // $description = $item->description; // 説明に入力した値を取得
-    // URL末尾のパスセグメント（英単語スラッグ）のみを取得
-    // $path = parse_url($item->url, PHP_URL_PATH);
-    // $slug = $path ? basename(rtrim($path, '/')) : '';
     // 深度に応じた数字（2階層:01, 3階層:02, 4階層:03）。start_el / start_lvl で共通利用
     $depth_number = isset($args->depth_number) ? $args->depth_number : str_pad((string) $depth + 2, 2, '0', STR_PAD_LEFT);
 
@@ -150,16 +246,11 @@ class Custom_Global_Walker_Nav_Menu extends Walker_Nav_Menu
     $inner_class = 'gnl_inner-' . $depth_number;
 
     $label = '<span>' . esc_html($title) . '</span>';
-    $item_classes = is_array($item->classes) ? $item->classes : array();
-    // Directory-map items with no approved URL stay visible and do not navigate.
-    $no_link = $item_url === '' || in_array('is-nolink', $item_classes, true);
-    $link_open = $no_link
-      ? '<span class="' . esc_attr($link_class) . '">'
-      : '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
-    $link_close = $no_link ? '</span>' : '</a>';
+    $link_open = jwsnj_menu_anchor_open($item, $link_class);
+    $link_close = jwsnj_menu_anchor_close($item);
     if ($has_children) {
       $submenu_id = 'gnl-submenu-' . absint($item->ID);
-      // 子要素あり: li._hasChild + button + a + ラッパー開始（start_lvlで続く）
+      // 子要素あり: li._hasChild + button + a/span + ラッパー開始（start_lvlで続く）
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _hasChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
@@ -236,7 +327,7 @@ class Custom_Header_Sub_Walker_Nav_Menu extends Walker_Nav_Menu
   public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
   {
     $output .= '<li class="menu-item">';
-    $output .=   jwsnj_menu_anchor_open($item, 'module_textLink') . '<span>' . esc_html($item->title) . '</span></a>';
+    $output .=   jwsnj_menu_anchor_open($item, 'module_textLink') . '<span>' . esc_html($item->title) . '</span>' . jwsnj_menu_anchor_close($item);
   }
 }
 
@@ -302,15 +393,8 @@ class Custom_Footer_Walker_Nav_Menu extends Walker_Nav_Menu
     // 子要素の有無（項目ごとに保持した値。共有の $args は子孫で上書きされる）
     $id_field = $this->db_fields['id'];
     $has_children = !empty($this->has_child_map[$item->$id_field]);
-    // ターゲット属性
-    $item_target = isset( $item->target ) ? $item->target : '';
-    $target_attribute = ( $item_target === '_blank' ) ? ' target="_blank" rel="noopener noreferrer"' : '';
     // メニュータイトル
     $title = isset( $item->title ) ? $item->title : '';
-    $item_url = isset( $item->url ) ? $item->url : '';
-    // URL末尾のパスセグメント（英単語スラッグ）のみを取得
-    $path = parse_url($item_url, PHP_URL_PATH);
-    $slug = $path ? basename(rtrim($path, '/')) : '';
     // 深度に応じた数字（2階層:01, 3階層:02, 4階層:03）。start_el / start_lvl で共通利用
     $depth_number = isset($args->depth_number) ? $args->depth_number : str_pad((string) $depth + 2, 2, '0', STR_PAD_LEFT);
 
@@ -324,14 +408,13 @@ class Custom_Footer_Walker_Nav_Menu extends Walker_Nav_Menu
 
     if ($has_children) {
       $submenu_id = 'gfl-submenu-' . absint($item->ID);
-      // 子要素あり: li._hasChild + button + a + ラッパー開始（start_lvlで続く）
+      // 子要素あり: li._hasChild + button + a/span + ラッパー開始（start_lvlで続く）
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _hasChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
       $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
-      // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
-      $output .=     '</a>';
+      $output .=     jwsnj_menu_anchor_close($item);
       $output .=     '<button class="' . esc_attr($button_class) . '" type="button" aria-expanded="false" aria-controls="' . esc_attr($submenu_id) . '" aria-label="' . esc_attr($title . 'のサブメニューを開閉') . '"><span>開閉</span></button>';
       $output .=   '</div>';
       $output .=     '<div id="' . esc_attr($submenu_id) . '" class="' . esc_attr($wrapper_class) . '">';
@@ -342,8 +425,7 @@ class Custom_Footer_Walker_Nav_Menu extends Walker_Nav_Menu
       $output .=   '<div class="' . esc_attr($title_class) . '">';
       $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
-      // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
-      $output .=     '</a>';
+      $output .=     jwsnj_menu_anchor_close($item);
       $output .=   '</div>';
     }
   }
@@ -402,7 +484,7 @@ class Custom_Footer_Sub_Walker_Nav_Menu extends Walker_Nav_Menu
   public function start_el(&$output, $item, $depth = 0, $args = null, $id = 0)
   {
     $output .= '<li class="menu-item">';
-    $output .=   jwsnj_menu_anchor_open($item, 'module_textLink') . '<span>' . esc_html($item->title) . '</span></a>';
+    $output .=   jwsnj_menu_anchor_open($item, 'module_textLink') . '<span>' . esc_html($item->title) . '</span>' . jwsnj_menu_anchor_close($item);
   }
 }
 
@@ -489,15 +571,8 @@ class Custom_Sidebar_Walker_Nav_Menu extends Walker_Nav_Menu
     // 子要素の有無（項目ごとに保持した値。共有の $args は子孫で上書きされる）
     $id_field = $this->db_fields['id'];
     $has_children = !empty($this->has_child_map[$item->$id_field]);
-    // ターゲット属性
-    $item_target = isset( $item->target ) ? $item->target : '';
-    $target_attribute = ( $item_target === '_blank' ) ? ' target="_blank" rel="noopener noreferrer"' : '';
     // メニュータイトル
     $title = isset( $item->title ) ? $item->title : '';
-    $item_url = isset( $item->url ) ? $item->url : '';
-    // URL末尾のパスセグメント（英単語スラッグ）のみを取得
-    $path = parse_url($item_url, PHP_URL_PATH);
-    $slug = $path ? basename(rtrim($path, '/')) : '';
     // 深度に応じた数字（2階層:01, 3階層:02, 4階層:03）。start_el / start_lvl で共通利用
     $depth_number = isset($args->depth_number) ? $args->depth_number : str_pad((string) $depth + 2, 2, '0', STR_PAD_LEFT);
 
@@ -512,10 +587,9 @@ class Custom_Sidebar_Walker_Nav_Menu extends Walker_Nav_Menu
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _hasChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
-      $output .=     '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
+      $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
-      // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
-      $output .=     '</a>';
+      $output .=     jwsnj_menu_anchor_close($item);
       $output .=     '<button class="' . esc_attr($button_class) . '" type="button"><span>開閉</span></button>';
       $output .=   '</div>';
       $output .=     '<div class="' . esc_attr($wrapper_class) . '">';
@@ -524,10 +598,9 @@ class Custom_Sidebar_Walker_Nav_Menu extends Walker_Nav_Menu
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _noChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
-      $output .=     '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
+      $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
-      // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
-      $output .=     '</a>';
+      $output .=     jwsnj_menu_anchor_close($item);
       $output .=   '</div>';
     }
   }
@@ -662,15 +735,8 @@ class Custom_Dropdown_Walker_Nav_Menu extends Walker_Nav_Menu
     // 子要素の有無（項目ごとに保持した値。共有の $args は子孫で上書きされる）
     $id_field = $this->db_fields['id'];
     $has_children = !empty($this->has_child_map[$item->$id_field]);
-    // ターゲット属性
-    $item_target = isset( $item->target ) ? $item->target : '';
-    $target_attribute = ( $item_target === '_blank' ) ? ' target="_blank" rel="noopener noreferrer"' : '';
     // メニュータイトル
     $title = isset( $item->title ) ? $item->title : '';
-    $item_url = isset( $item->url ) ? $item->url : '';
-    // URL末尾のパスセグメント（英単語スラッグ）のみを取得
-    $path = parse_url($item_url, PHP_URL_PATH);
-    $slug = $path ? basename(rtrim($path, '/')) : '';
     // 深度に応じた数字（2階層:01, 3階層:02, 4階層:03）。start_el / start_lvl で共通利用
     $depth_number = isset($args->depth_number) ? $args->depth_number : str_pad((string) $depth + 2, 2, '0', STR_PAD_LEFT);
 
@@ -685,10 +751,9 @@ class Custom_Dropdown_Walker_Nav_Menu extends Walker_Nav_Menu
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _hasChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
-      $output .=     '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
+      $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
-      // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
-      $output .=     '</a>';
+      $output .=     jwsnj_menu_anchor_close($item);
       $output .=     '<button class="' . esc_attr($button_class) . '" type="button"><span>開閉</span></button>';
       $output .=   '</div>';
       $output .=     '<div class="' . esc_attr($wrapper_class) . '">';
@@ -697,10 +762,9 @@ class Custom_Dropdown_Walker_Nav_Menu extends Walker_Nav_Menu
       $li_classes = trim(implode(' ', $item->classes)) . ' ' . $li_class . ' _noChild';
       $output .= '<li class="' . esc_attr($li_classes) . '">';
       $output .=   '<div class="' . esc_attr($title_class) . '">';
-      $output .=     '<a class="' . esc_attr($link_class) . '" href="' . esc_url($item_url) . '"' . $target_attribute . '>';
+      $output .=     jwsnj_menu_anchor_open($item, $link_class);
       $output .=       '<span>' . esc_html($title) . '</span>';
-      // $output .=       '<span>' . esc_html($slug) . '</span>'; // スラッグを表示する場合はコメントアウトを解除
-      $output .=     '</a>';
+      $output .=     jwsnj_menu_anchor_close($item);
       $output .=   '</div>';
     }
   }

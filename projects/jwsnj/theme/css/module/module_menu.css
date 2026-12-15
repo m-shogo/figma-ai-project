@@ -269,10 +269,10 @@
   }
   /* ステータス end */
 
-  /* MARK: hover */
+  /* MARK: hover — 実リンクだけ */
   @media (any-hover: hover) {
     .mm_title-03 {
-      &:has(.mm_link-03:hover) {
+      &:has(a.mm_link-03:hover) {
         background-color: #ccc;
       }
     }
@@ -284,9 +284,9 @@
         background-color: #ccc;
       }
     }
-    .mm_link-04,
-    .mm_link-05,
-    .mm_link-06 {
+    a.mm_link-04,
+    a.mm_link-05,
+    a.mm_link-06 {
       &:hover {
         color: var(--color-primary);
       }

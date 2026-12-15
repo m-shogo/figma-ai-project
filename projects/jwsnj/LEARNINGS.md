@@ -23,6 +23,58 @@ W は `docs/agent-human-fb-weak-spots.md` の W1–W10。
 - 一番多かった種類と、その原因:
 - 次の案件で着手前にやること:
 
+## 2026-12-15 — 未公開固定ページでもメニュー階層を崩さない（全案件契約）
+
+Human 正本を Git へ記録した。短い routing は `AGENTS.md`、詳細は `docs/wordpress-menu-unpublished-items.md`、Budokan Current Authority にも pointer。
+
+- 原因: WP が draft/private/pending/future の object 項目を閲覧者向けメニューから外し、親喪失で配下が最上位へ繰り上がる
+- 対応: 外さない・タイトル残し・リンクなし・配下は子のまま・全メニュー経路・ログアウト確認・hover は `a.クラス:hover` のみ
+- jwsnj 実装: `theme/inc/menu.php`（`wp_setup_nav_menu_item` で残す・URL 空、`wp_nav_menu_objects` で孤児剪定、全 Walker で span / `jwsnj_menu_anchor_*`）、ナビ CSS は `a…:hover` / `[href]` 限定（`module_textLink` / global_navigation / module_menu / module_dropdown / fixed_page）
+- 確認はログアウト。ログイン中は下書きを読めるためリンク付きのまま見える（契約どおり）
+
+## 2026-12-11 / 2026-12-15 — コミット報告と次案件向け反省（#921 周辺）
+
+### 報告の不足（上げる Theme と残す Theme を分けなかった）
+
+- PR #921 マージ直後の報告で、「見出し CSS と `css-qa-results/` は対象外でローカルに残した」と**一言**触れただけだった。
+- Human が求めるのは、次のように**分けて**伝えること（W12 / `AGENTS.md` 完了前チェック12）:
+  1. **Git に上げた Theme ファイル**（本番・他環境へ載せる候補）
+  2. **意図的に上げなかった Theme 差分**（何が・なぜ・テスト破壊の有無）
+  3. **上げない成果物**（`css-qa-results/` 等）
+  4. **Theme に入らない作業**（管理画面・メニュー名・投稿・ACF 値）
+- 当時の未 push Theme は `projects/jwsnj/theme/css/blocks/wp-block-heading-style.css`。`parts-heading-contract` を壊すローカル変更のため #921 に混ぜず残した。2026-12-15 時点の `cursor/jwsnj-preschool-finish` ではこのファイルの未コミット差分は無い（ブランチ切替等で消えた。必要なら別作業として再確認）。
+
+### #921 で実証した技術メモ（jwsnj / 次案件でも手順として有効）
+
+| 観測 | 対策 |
+|---|---|
+| カテゴリ chip の `min-width: 80rem相当` が `max-width: 100%` に勝ち、root 200% で行・文書がはみ出す | `width: calc(80 * var(--to-rem-func)); max-width: 100%; min-width: 0;`。短いラベルは通常 80、狭い列では縮む |
+| `min-width: min(100%, 80…)` だけだと短いラベルが 80 未満になる | 上記の `width` 固定 + `max-width`。`max(80, max-content)` も短い側は 80 だが長い文言の扱いが別 |
+| Firefox の `display: inline` タイトルは `clientWidth: 0` で `scrollWidth <= clientWidth` が偽 FAIL | 行全体の `fits` に加え、inline タイトルは painted clientRects が body 内かで判定 |
+| media sideload が `name-1.webp` / `-scaled` になる | QA はファイル名完全一致ではなく stem + 数字 suffix を許容 |
+| `$args['items'] === []` を「未指定」と扱うとサンプルが戻る | `isset($args['items']) && is_array(...)` なら空配列も明示値として採用 |
+| fiscal カテゴリ overlay の記事位置比較が Firefox 320 で間欠 FAIL | open 前後で `document.fonts.ready` と未完了画像の load/error を待つ（本番 CSS を複雑化しない） |
+| 赤 CI のまま merge しない | required が緑になるまで待つ。force / `--no-verify` しない |
+| この repo の push は `m-shogo` | `matsuzaki-codia` active だと 403。`gh auth switch --user m-shogo` |
+
+### 固定ページ I/O（runtime 共通）
+
+- 共有プラグイン `runtime/wordpress/plugins/menu-only-import-export/` に固定ページの書き出し/読み込みを追加した（v1.4.0、配布 ZIP 同梱）。
+- path で照合、欠けたページは作るが JSON に無い既存は消さない。メディア・ページ参照・ACF meta・front/posts 割当を含む。
+- **案件 Theme ではなく runtime**。次案件でもローカル間移行に使えるが、本番ライセンス・権限・破壊的 import は別判断。
+
+### 次案件の着手前にやること（移植候補・未昇格）
+
+1. コミット／マージ報告の最後に、上の4区分を必ず書く。
+2. News 系 chip や「最短幅を保ちつつ狭い列で縮む」箱は、最初から `width` + `max-width: 100%` + `min-width: 0` を検討する（案件の数値は Figma 正本で決め直す）。
+3. ブラウザ QA はエンジン差（Firefox inline / scrollWidth）を先に疑い、計測を直すか layout を直すかを切り分ける。
+4. fixture メディア名は WP の sideload 命名を前提にする。
+5. empty CMS / empty `$args` と「未指定」を混ぜない。
+6. 間欠位置比較はフォント・画像の settle を先に足し、本番 CSS を間欠用にいじらない。
+7. 共通 Foundation（色・フォント・画像形式・reset）を section より先に照合する（既存 `docs/frontend-foundation-preflight.md`）。
+
+PROJECT_ONLY の観測と手順候補。数値・fileKey・禁止事項を他案件へコピーしない。共通昇格は証拠と `docs/knowledge-promotion.md` のレビュー後。
+
 ## 2026-11-21: repeated token audit stalled (recovery)
 
 - Symptom: repeated attempts to inspect all 116 CSS/PHP/JS files consumed connector calls without completing a reference inventory or code changes. The exact previous limit/error was not captured; do **not** assume an API rate-limit diagnosis.
