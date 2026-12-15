@@ -32,12 +32,18 @@ test('fixed page visual uses the page slug and the ACF visual image',()=>{
   assert.match(search,/page_img-other/);
   assert.match(search,/_fixed-page-visual/);
   assert.doesNotMatch(search,/_visual'/);
-  for (const file of ['templates/template-form.php','templates/template-oneColumn.php','templates/template-oneColumnWide.php']) {
+  // form / search / 404 share page.php shell: MV → content → breadcrumb.
+  for (const file of ['page.php', 'search.php', '404.php', 'templates/template-form.php']) {
     const page = read(file);
-    assert.equal((page.match(/_fixed-page-visual/g) || []).length, 2);
-    assert.match(page,/jwsnj_page' => true/);
-    assert.doesNotMatch(page,/_visual'/);
+    assert.match(page, /jwsnj_fixedPageMain/);
+    assert.match(page, /jwsnj_fixedPage/);
+    assert.match(page, /_fixed-page-visual/);
+    assert.match(page, /jwsnj_page' => true/);
+    assert.ok(page.indexOf('_breadCrumb') > page.indexOf('_fixed-page-visual'));
+    assert.doesNotMatch(page, /_visual'/);
   }
+  assert.match(read('templates/template-form.php'), /jwsnj_form_content\(\)/);
+  assert.doesNotMatch(read('templates/template-form.php'), /_oneColumn|global_inner _content/);
   assert.match(read('template-parts/_type-archive-visual.php'),/page_img-' \. \$jwsnj_type/);
   assert.match(read('single.php'),/_type-archive-visual', null, \['heading' => 'p'\]/);
   assert.doesNotMatch(read('single.php'),/_visual'/);

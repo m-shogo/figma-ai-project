@@ -64,7 +64,7 @@ body:has(.jwsnj_fixedPageMain) { min-width: 0; }
     .lnl_title-03 {
       background: var(--color-secondary);
       border-bottom: calc(1 * var(--to-rem-func)) solid var(--jwsnj-color-separator);
-      &:has(.lnl_link-03:hover) {
+      &:has(a.lnl_link-03[href]:hover) {
         @media (any-hover: hover) {
           background: var(--jwsnj-color-base-lightgreen-02);
         }

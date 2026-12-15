@@ -34,6 +34,10 @@ UI / layout / hover / overlay / 開閉を触ったら、Human が「確認して
 
 13. **デザインの基本原則を自分で検出する（Human 2026-11-25）:** `docs/frontend-implementation-standard.md` §3.1。CSS boxが中央でもglyph/shapeが中央に見えるとは限らない。Figmaと実装の原寸で視覚的整列・baseline・余白・階層・素材・形・状態を見て、関連する兄弟も確認する。静的PASSと視覚PASSを混同しない。実描画未取得なら未検証。W7/W8へ割り当て、新分類を増やさない。
 
+14. **固定ページメニューの未公開階層（Human 2026-12-15）:** 親ページを下書き・非公開・確認待ち・予約にしたとき、項目を外して配下を最上位へ繰り上げない。タイトルは残しリンクなし、配下は子のまま。確認はログアウト。hover は `a.クラス[href]:hover` / `[href]` だけ。**見た目 CSS が `a` 前提なら href 無しの `<a>` を残し、いきなり span にしない**（SP lower 等が崩れる）。W9（CMS）+ W3（hover）。正本 `docs/wordpress-menu-unpublished-items.md`。
+
+15. **共通ページシェル兄弟（Human 2026-12-15）:** `page.php` を直したら `search.php` / `404.php` / form テンプレなどオリジナル以外も同じ骨格へ合わせる。パンくず位置の取りこぼしが多い。薄い oneColumn 複製で逃がさない。W8（family）+ W9。正本 `docs/wordpress-page-shell-siblings.md`。
+
 ## 弱点
 
 ### W1 閉じ / rest だけ見て終わる
@@ -54,11 +58,11 @@ UI / layout / hover / overlay / 開閉を触ったら、Human が「確認して
 
 ### W3 hover を「足す」
 
-**FB の出方:** 赤い四角、テキストが width 100%、ネガポジで枠が消える、八角の線が消える
+**FB の出方:** 赤い四角、テキストが width 100%、ネガポジで枠が消える、八角の線が消える、リンク無しタイトルにも下線
 
-hover で border / 当たり / clip を新設する。disabled にも enabled 箱を出す。
+hover で border / 当たり / clip を新設する。disabled にも enabled 箱を出す。メニュー等で URL 空のタイトルを div/span で出しても `.クラス:hover` が当たる。
 
-**自動:** rest から枠厚。当たりは文字幅（Figma が全幅でない限り）。invert は塗りと文字。**八角のネガ反転は SVG chip（白塗り + 色 stroke）。`clip-path` + `inset box-shadow` で invert しない**（白塗りにした瞬間に枠が食われる。ボタンで直したのに Local Nav で再発した）。disabled に箱を出さない。
+**自動:** rest から枠厚。当たりは文字幅（Figma が全幅でない限り）。invert は塗りと文字。**八角のネガ反転は SVG chip（白塗り + 色 stroke）。`clip-path` + `inset box-shadow` で invert しない**（白塗りにした瞬間に枠が食われる。ボタンで直したのに Local Nav で再発した）。disabled に箱を出さない。リンク見た目は `a.クラス:hover` / `[href]` だけ（`docs/wordpress-menu-unpublished-items.md`）。
 
 関連: 親にコンテンツより低い固定 `height` を置くと、子の padding/border が次行 gap を食い「上のスペースが詰まってる」に見える。`height: auto` / `min-height`。`nowrap` で Figma 1行を固定しない。
 
@@ -102,11 +106,11 @@ pager だけ、標準ボタンだけ直して輪郭・ナビ大・EN・検索を
 
 ### W9 CMS / ACF を作り足す・壊す
 
-**FB の出方:** 「なんで新しいの作った」「説明いらない」「並び順が変わった」「同期が出てる」
+**FB の出方:** 「なんで新しいの作った」「説明いらない」「並び順が変わった」「同期が出てる」「下書きにしたらヘッダー項目が増えた」
 
-既存 CPT / field group を探さずに新設する。頼まれていない instructions や field を足す。JSON の `modified` / key / 順序を崩す。
+既存 CPT / field group を探さずに新設する。頼まれていない instructions や field を足す。JSON の `modified` / key / 順序を崩す。固定ページを下書き等にしたとき WordPress 標準どおりメニュー親を外し、配下を最上位へ繰り上げてメガメニュー／ヘッダーを壊す。
 
-**自動:** 作る前に既存の CPT・group・field 名を Current Authority と Theme の `acf/json` で探す。頼まれた field だけ触る。`modified` を未来にしない。field group JSON は Human の明示なしに編集しない。
+**自動:** 作る前に既存の CPT・group・field 名を Current Authority と Theme の `acf/json` で探す。頼まれた field だけ触る。`modified` を未来にしない。field group JSON は Human の明示なしに編集しない。固定ページ紐づけメニューは `docs/wordpress-menu-unpublished-items.md`（タイトル残し・リンクなし・階層維持・ログアウト確認）。
 
 ### W10 Figma の寸法を制約にする
 

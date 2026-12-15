@@ -45,14 +45,15 @@
       margin-left: 0.25em;
     }
   }
-  &:focus-visible {
+  /* リンクのないタイトル（span / href 無し）には当てない */
+  &[href]:focus-visible {
     text-decoration-line: underline;
     outline: calc(2 * var(--to-rem-func)) solid var(--color-accent);
     outline-offset: calc(2 * var(--to-rem-func));
   }
   /* MARK: hover */
   @media (any-hover: hover) {
-    &:hover {
+    &[href]:hover {
       text-decoration-line: underline;
     }
   }

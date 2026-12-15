@@ -79,6 +79,7 @@ Figmaに「hoverで枠が付く」と書いてあっても、Webでは rest か�
 - ネガポジ反転は塗りと文字を反転する。rest の枠は残し、枠だけ反転したり hover で新設したりしない
 - テキストリンクの hover 当たりは Figma が全幅ヒットを示さない限り **文字幅**。親 `width: 100%` で色帯を出さない
 - disabled / inert に enabled と同じ hover 箱を出さない
+- **Human 2026-12-15（全案件）:** メニュー等でリンクのないタイトル（URL 空・非 `a`）に下線や色変化を付けない。`.gnl_link-03:hover` のような class-only 指定は、リンク無し要素にも当たる。`a.gnl_link-03:hover` または既存の `:where([href]):hover` にする。未公開固定ページのメニュー階層契約は `docs/wordpress-menu-unpublished-items.md`
 - `clip-path` / 八角は hover で stroke を消さない。見えていた線が消えたら clip 差し替えを疑う。ネガ反転は **SVG chip**（白塗り + 色 stroke）を優先し、`clip-path` + `inset box-shadow` で invert しない
 
 Figma の open-state が **暗幕 + オーバーレイパネル**（ハンバーガー / 検索 / modal drawer）なら、数値は案件の Figma に合わせ、次を自動判断する。Figma が明らかに違う配置なら Figma が勝つ。

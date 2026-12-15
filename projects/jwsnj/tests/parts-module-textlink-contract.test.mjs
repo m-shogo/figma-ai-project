@@ -12,8 +12,9 @@ test('legacy text-link module uses approved coral accent instead of CODIA blue',
  assert.doesNotMatch(css,/color:\s*var\(--color-link\)|white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
 });
 test('hover and keyboard focus underline, existing external/pdf/file icon variants survive',()=>{
- assert.match(css,/&:focus-visible/);
+ assert.match(css,/&\[href\]:focus-visible/);
  assert.match(css,/@media \(any-hover: hover\)/);
+ assert.match(css,/&\[href\]:hover/);
  assert.match(css,/text-decoration-line:\s*underline/);
  assert.match(css,/\&\[target='_blank'\]/);
  assert.match(css,/\&\[href\$='\.pdf'\]/);

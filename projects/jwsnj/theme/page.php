@@ -1,3 +1,10 @@
+<?php
+/**
+ * Fixed-page shell baseline: MV → content → breadcrumb (footer-side).
+ * Keep search.php / 404.php / templates/template-form.php in the same order
+ * when this shell changes. Course and other original templates stay separate.
+ */
+?>
 <?php get_header(); ?>
 <main id="global_contents" class="global_contents jwsnj_fixedPageMain" itemscope itemprop="mainContentOfPage">
   <section class="jwsnj_fixedPage">

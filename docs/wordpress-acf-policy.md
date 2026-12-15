@@ -413,6 +413,22 @@ Section単体QAはPHP fragmentだけを裸でrenderするのではなく、原�
 
 ---
 
+## Unpublished page items must keep menu hierarchy（Human 2026-12-15、全案件）
+
+固定ページに紐づくメニュー項目は、対象が draft / private / pending / future でも**メニューから外さない**。
+
+- タイトルは残す。URL は空にし、リンクにしない
+- 配下は親の子のまま残す。配下も同じルール
+- タイトルを消して配下だけ出すと階層がずれるので禁止
+- ゴミ箱・削除で項目自体が無いときだけ、配下を最上位へ出さない
+- ヘッダー、フッター、ローカルナビ、メガメニューなど固定ページ紐づけメニューすべて
+- QA はログアウト状態（ログイン中は下書きが読めてリンク付きに見える）
+- 下線・色の hover は実リンクだけ（`a.クラス:hover` または `[href]`）。リンク無しタイトルを div/span で出しても class-only `:hover` を当てない
+
+WordPress が未公開 object の項目を閲覧者向けメニューから外し、親喪失で配下が最上位へ繰り上がるのが原因。直す場所は Theme の menu filter / Walker / CSS。詳細・別案件への引き渡し文は `docs/wordpress-menu-unpublished-items.md`。
+
+---
+
 ## Editorial acceptance — edit to publish
 
 WordPressの完成画面は実データと実editor操作から成立させる。editorが操作する既存block/ACF/templateの変更では、実際の選択・入力・画像差替え・項目増減（許可されるものだけ）→保存→再読込→preview/published frontendを確認する。旧記事・既存block属性/保存値・optional fieldを不用意に壊さない。ACF Blockのpreviewだけで公開HTMLを証明しない。

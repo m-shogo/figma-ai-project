@@ -324,7 +324,7 @@ Company/Existingに指定が無い場合のみcurrent candidateを使う。
 
 - anchor smooth scroll: native CSS first + reduced motion + fixed-header offset
 - cinematic/controlled scroll: native smooth scrollと別契約
-- hover: hover/pointer capability gate + keyboard focus equivalent + touch fallback。状態で border-width を新設して箱をずらさない。ネガポジは塗りと文字、rest 枠は残す。テキストリンク当たりは文字幅。disabled に enabled 箱を出さない
+- hover: hover/pointer capability gate + keyboard focus equivalent + touch fallback。状態で border-width を新設して箱をずらさない。ネガポジは塗りと文字、rest 枠は残す。テキストリンク当たりは文字幅。disabled に enabled 箱を出さない。**メニュー等でリンクのないタイトルには下線・色変化を付けない**（`a.クラス:hover` / `[href]` のみ。Human 2026-12-15）
 - hamburger: site navigationはDisclosure patternがdefault。Figma が暗幕+パネルなら暗幕は viewport 全体・パネルはその上・ヘッダーは消さず覆う。閉じは開いた形のまま transform。詳細は `docs/frontend-quick-contract.md` 節4
 - carousel simple: CSS Scroll Snap candidate
 - carousel complex: existing/approved specialist library
@@ -367,9 +367,15 @@ Local WP runtime は php.ini デフォルト 2M のまま起動しない。正�
 
 流用しうる template part は `body.home` 等のページ身元で出さず、呼び出し側の明示パラメーターにする。ページ専用で変動しないものだけ `is_front_page()` / `is_home()` でよい。
 
+**Human確定 2026-12-15（全案件）:** 固定ページに紐づくメニューは、下書き・非公開・確認待ち・予約でも階層を崩さない。タイトルは残しリンクは付けない。配下はその子のまま残す（タイトルを消して配下だけ出さない）。ゴミ箱・削除で項目が無いときだけ配下を最上位へ出さない。ヘッダー／フッター／ローカルナビ等すべて。確認はログアウト状態。リンク見た目の hover は `a.クラス[href]:hover`（または `[href]`）だけ。見た目 CSS が `a` 前提なら href 無しの `<a>` を残し、span 化でレイアウトを壊さない。原因と直す場所まで別案件へ渡す。詳細は `docs/wordpress-menu-unpublished-items.md`。
+
+**Human確定 2026-12-15（全案件）:** `page.php` が固定ページ共通シェルの正本なら、`search.php` / `404.php` / form テンプレなど **オリジナル専用以外の兄弟** も同じ骨格（例: MV → 本文 → パンくず）に揃える。`page.php` を直したら同じ差分を兄弟へ入れる。薄い oneColumn 複製で逃がさない。詳細は `docs/wordpress-page-shell-siblings.md`。
+
 Canonical:
 
 - `docs/wordpress-acf-policy.md`
+- `docs/wordpress-menu-unpublished-items.md`
+- `docs/wordpress-page-shell-siblings.md`
 - `docs/wordpress-theme-intake.md`
 - `runtime/wordpress/README.md`
 
@@ -572,6 +578,9 @@ FIRST_PASSを消さない。
 - Verify前にFIRST_PASSを上書きする
 - hoverだけに重要情報を置く
 - hover で初めて border を足して箱をずらす
+- 下書き・非公開の固定ページでメニュー親を外し、配下を最上位へ繰り上げる（タイトル無しで配下だけ出すのも禁止）
+- リンクのないメニュータイトルに `.クラス:hover` で下線・色変化を付ける
+- `page.php` だけ直して search / 404 / form など共通シェル兄弟を古い骨格のまま残す
 - 閉じ状態・静止画だけで UI 完了と言う。現行 Figma の hover / open / overlay を Human 待ちする
 - Human が繰り返す欠落種類を、言われるまで実装チェックから外す
 - complex carouselを毎回hand-rollする

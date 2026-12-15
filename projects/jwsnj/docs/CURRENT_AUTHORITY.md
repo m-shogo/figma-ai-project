@@ -35,6 +35,8 @@
 | 記事一覧（アーカイブ / カテゴリー一覧） | `390:666` archive | `478:2615` archive_sp | Human から届いた PC リンクは `339-23`（パーツ集）だった。要確認 |
 | 記事詳細 | `392:1279` single | `480:3566` single_sp | |
 | 固定ページ | `384:1046` page | `445:3245` page_sp | PC だけ SideNavigation `476:1741` あり |
+
+**固定ページ共通シェル（Human 2026-12-15）:** `page.php` が正本（MV → 本文 → パンくず）。`search.php` / `404.php` / `templates/template-form.php` も同じ。`page.php` を直したらこれらも同じ差分で合わせる。コース等のオリジナルテンプレートは別。旧 `template-oneColumn.php` / `template-oneColumnWide.php` は削除済み。
 | コース紹介（下層） | `534:1282` course | なし | まだ作らない（Human 2026-11-20） |
 | OGP | `294:1629` ogp | — | |
 
