@@ -23,6 +23,11 @@ W は `docs/agent-human-fb-weak-spots.md` の W1–W10。
 - 一番多かった種類と、その原因:
 - 次の案件で着手前にやること:
 
+## 2026-12-15 — リンクなしメニューを span にしない / page.php シェル同期
+
+- リンクなし項目を `span` にすると、`.gn_links-02 .menu-item a` など **`a` 前提の見た目 CSS**（幅・padding・font）が外れる。**href 無しの `<a class="…">` を残し、hover だけ `[href]`**。同じ失敗を繰り返さない（正本 `docs/wordpress-menu-unpublished-items.md`）
+- **オリジナル以外の共通シェル**（`search.php` / `404.php` / `templates/template-form.php`。旧 oneColumn / oneColumnWide は削除）は、`page.php` の **MV → 本文 → パンくず（フッター側）**・`jwsnj_fixedPageMain` / `jwsnj_fixedPage` に合わせる。`page.php` を直したら同じ差分をこれらにも入れる。コース等の専用テンプレートは対象外
+
 ## 2026-12-15 — 未公開固定ページでもメニュー階層を崩さない（全案件契約）
 
 Human 正本を Git へ記録した。短い routing は `AGENTS.md`、詳細は `docs/wordpress-menu-unpublished-items.md`、Budokan Current Authority にも pointer。
