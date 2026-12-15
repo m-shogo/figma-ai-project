@@ -83,9 +83,12 @@ function jwsnj_menu_anchor_close($item)
 }
 
 /**
- * draft / private / pending / future の object でもメニュー項目を残す。
- * WP は閲覧者が読めない object を _invalid にし、array_filter で外す。
- * 親が外れると配下が最上位へ繰り上がるため、タイトルだけ残して URL を空にする。
+ * draft / private / pending / future の object でもメニュー階層を崩さない。
+ *
+ * 古い WP は閲覧不可 object を _invalid にして外し、親喪失で配下が最上位へ繰り上がる。
+ * 現行 WP 7 系は trash / 欠落以外を外さないが、下書きでも permalink 付きのまま残る。
+ * どちらでも: 閲覧者が読めない未公開はタイトルを残し URL を空・非リンクにする。
+ * ログイン中で読める場合はリンク付きのまま（確認はログアウト）。
  *
  * @see docs/wordpress-menu-unpublished-items.md
  *
@@ -94,7 +97,7 @@ function jwsnj_menu_anchor_close($item)
  */
 function jwsnj_keep_unpublished_nav_menu_item($item)
 {
-  if (is_admin() || empty($item->_invalid)) {
+  if (is_admin()) {
     return $item;
   }
   if (!isset($item->type) || $item->type !== 'post_type' || empty($item->object_id)) {
@@ -108,11 +111,18 @@ function jwsnj_keep_unpublished_nav_menu_item($item)
 
   $status = get_post_status($post);
   if ($status === false || $status === 'trash') {
+    $item->_invalid = true;
     return $item;
   }
 
   $keep = array('draft', 'pending', 'private', 'future');
   if (!in_array($status, $keep, true)) {
+    return $item;
+  }
+
+  // 読めるログインユーザーはリンク付きのまま（契約の QA 注記）。
+  if (is_user_logged_in() && current_user_can('read_post', $post->ID)) {
+    $item->_invalid = false;
     return $item;
   }
 
