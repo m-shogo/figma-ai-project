@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T23:13:37+00:00",
+  "updated_at": "2026-12-16T14:28:04+00:00",
   "fingerprints": {
     "figma-release-notes": "ca9d1078aa1932a8aea41c12995ff2b23772081378d2ae18a2c68ba410119899",
     "figma-auto-layout-current": "6aa0c637a9f86321a1db061e49edaf386a18cde066f037caaf1dabcf5482eb6e",
@@ -27,11 +27,11 @@
     "axe-core-releases": "41128be93da81d4f1b20735e80ba38cbc346ab3ee9acc1e434e3872052775c6b",
     "lighthouse-ci-releases": "a0e0b51067af1ca19142a64a011304cdfd8a7915ebed8069bb872b57eadcb25a",
     "svgo-releases": "84d12299ec1df40268307327551bbaff33fb8dd51151020ed55ab3515d82ec86",
-    "web-features-releases": "ac6f21b1c45be2aa1dde0223fb3cd6ac4f687aeaec3b9face66a05478a92e90c",
-    "mdn-browser-compat-data-releases": "4fe454395959e2778a9eec9b9fe9a45c0f06aa25beb40fe050f38818196772b4",
+    "web-features-releases": "52ef5983493172918a2ae803f2b8afff36104a066b637a20fd3928791c3c55c4",
+    "mdn-browser-compat-data-releases": "488ac3fc6427f7b82010c2927ae2e2f6c2d48e9c25e4ecf0bea4f3e067fac275",
     "w3c-wai-news": "ebda564a5756b4d17148271d767de67827a842182d682a97cedb5a36eca5f846",
     "design-tokens-spec": "e7526f9a4360fd590555d5b3a1107042f18a6ace66a09cbbfd266f86621266fb",
-    "style-dictionary-releases": "09ebef4613ffb4bb887a5d6c2959e0bde56b986932f7ad5c5e859737dbfa601b",
+    "style-dictionary-releases": "955481f7294b4f8b8d0c5086623ef1933ebe0b483af8a421ba000ebd6b365dca",
     "wordpress-releases": "47ca8097d25979b4336d052944ee9b673c5f2e5cdd3c3803b8abcaeb23b4a92a",
     "wordpress-developer-news": "8af03ba4ed33898603d18e94277f13998334c4fffd8ffd8fd7668100336b3bb6",
     "wordpress-wp-env": "4f1a3fabf08a1542c8947b58ba727690a43694d078d8c979a8d88be88552d537",
