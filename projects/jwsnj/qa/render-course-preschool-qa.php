@@ -15,14 +15,14 @@ function esc_url($s) {
 }
 function get_theme_file_path($path) { return COURSE_QA_THEME . '/' . $path; }
 function get_theme_file_uri($path) { return '/' . $path; }
-function apply_filters($hook, $course) {
+function apply_filters($hook, $value) {
   if ($hook === 'jwsnj_preschool_content' && !in_array('--official-only', $_SERVER['argv'], true)) {
     require_once __DIR__ . '/course-preschool-preview/fixture.php';
-    return jwsnj_preschool_preview_data($course, static function ($name) {
+    return jwsnj_preschool_preview_data($value, static function ($name) {
       return '/__course-qa-image/' . $name;
     });
   }
-  return $course;
+  return $value;
 }
 function get_header() {
   echo '<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/all.min.css"><link rel="stylesheet" href="/css/style.css"></head><body class="page"><div id="global_wrapper" class="global_wrapper">';
@@ -35,7 +35,15 @@ function home_url($path) { return $path; }
 function is_front_page() { return false; }
 function is_home() { return false; }
 function is_page() { return true; }
-function get_post() { return (object) ['post_parent' => 1]; }
+function get_post() {
+  $content = in_array('--editor', $_SERVER['argv'], true)
+    ? '<p>ブロックエディタ確認本文</p>'
+    : '';
+  return (object) ['post_parent' => 1, 'post_content' => $content];
+}
+function the_content() {
+  echo apply_filters('the_content', get_post()->post_content);
+}
 function get_post_ancestors($id) { return [1]; }
 function get_the_ID() { return 2; }
 function get_permalink($id) { return '/qa/course-parent'; }

@@ -96,13 +96,13 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         const previewImages = root.locator('img[src*="/jwsnj-preschool-preview/assets/"]');
         assert.equal(await previewImages.count(),0);
         const courseImages = root.locator('img[src*="/images/course/"]');
-        assert.equal(await courseImages.count(),18);
+        assert.equal(await courseImages.count(),16);
         const decoded = await courseImages.evaluateAll(async list => {
           for (const img of list) img.loading = 'eager';
           await Promise.all(list.map(img=>img.decode()));
           return list.map(img=>({src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight}));
         });
-        assert.equal(new Set(decoded.map(img=>img.src)).size,16);
+        assert.equal(new Set(decoded.map(img=>img.src)).size,14);
         assert.ok(decoded.every(img=>img.width>0 && img.height>0));
         assert.equal(await root.locator('.jwsnj_courseIntro_link > img[src*="/images/top/"]').count(),2);
         assert.equal(await root.locator('details').count(),1);
@@ -128,16 +128,7 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
               grades:box('.jwsnj_courseIntro_grades'),
               links:box('.jwsnj_courseIntro_links'),
               annualIntroColor:getComputedStyle(e.querySelector.bind(e)('.jwsnj_courseAnnual_description')).color,
-              annualRows:[...e.querySelectorAll('.jwsnj_courseAnnual_row')].map(row=>{
-                const style=getComputedStyle(row), dot=getComputedStyle(row,'::before');
-                return {
-                  font:parseFloat(style.fontSize), line:parseFloat(style.lineHeight),
-                  gap:parseFloat(style.columnGap), inset:parseFloat(style.paddingInlineStart),
-                  bottom:parseFloat(style.paddingBottom), border:parseFloat(style.borderBottomWidth),
-                  dot:parseFloat(dot.width), height:row.getBoundingClientRect().height
-                };
-              }),
-              annualRowsGap:parseFloat(getComputedStyle(e.querySelector.bind(e)('.jwsnj_courseAnnual_rows')).rowGap),
+              annualHasTimetable:!!e.querySelector('.jwsnj_courseAnnual_timetable'),
               annualHeadingFont:parseFloat(getComputedStyle(e.querySelector('.jwsnj_courseAnnual_heading h2')).fontSize),
               annualLabelFonts:[...e.querySelectorAll('.jwsnj_courseAnnual_label')].map(t=>parseFloat(getComputedStyle(t).fontSize)),
               feature:box('.jwsnj_courseFeatures_illustration img'),
@@ -225,13 +216,7 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
             assert.ok(metrics.featureHeading.height>=45.9);
             assert.equal(metrics.featureHeadingFont,metrics.desktop?32:24);
             assert.equal(metrics.annualIntroColor,'rgb(0, 0, 0)');
-            assert.equal(metrics.annualRowsGap,12);
-            assert.equal(metrics.annualRows.length,5);
-            for (const row of metrics.annualRows) {
-              assert.deepEqual([row.font,row.gap,row.inset,row.bottom,row.border,row.dot],[18,10,8,12,1,8]);
-              assert.ok(Math.abs(row.line-25.2)<=.1);
-              assert.ok(row.height>=row.line+row.bottom+row.border-1,JSON.stringify(row));
-            }
+            assert.equal(metrics.annualHasTimetable,false);
             assert.deepEqual(metrics.scheduleEntryFonts,metrics.desktop
               ? [[18,16],[18,16],[null,16],[18,16],[18,16],[18,16],[18,16],[18,16]]
               : [[16,15],[16,15],[null,15],[16,15],[16,15],[15,16],[16,15],[16,15]]);

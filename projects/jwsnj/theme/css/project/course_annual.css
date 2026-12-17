@@ -144,88 +144,9 @@
     font-size: calc(16 * var(--to-rem-func));
   }
 }
-.jwsnj_courseAnnual_timetable {
-  display: grid;
-  gap: calc(24 * var(--to-rem-func));
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    gap: calc(32 * var(--to-rem-func));
-  }
+.jwsnj_courseAnnual_editor {
+  min-width: 0;
 }
-.jwsnj_courseAnnual_timetableHeading {
-  margin: 0;
-  padding: calc(10 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
-  border-radius: calc(3 * var(--to-rem-func));
-  background-color: var(--jwsnj-color-sec);
-  color: var(--color-secondary);
-  font-size: calc(22 * var(--to-rem-func));
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: .05em;
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    font-size: calc(24 * var(--to-rem-func));
-  }
-}
-.jwsnj_courseAnnual_timetableBody {
-  display: grid;
-  align-items: center;
-  gap: calc(32 * var(--to-rem-func));
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    &:has(.jwsnj_courseAnnual_photos) {
-      grid-template-columns: minmax(0, 200fr) minmax(0, 556fr);
-      gap: calc(84 * var(--to-rem-func));
-    }
-  }
-}
-.jwsnj_courseAnnual_rows {
-  display: grid;
-  gap: calc(12 * var(--to-rem-func));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.jwsnj_courseAnnual_row {
-  display: flex;
-  align-items: baseline;
-  gap: calc(10 * var(--to-rem-func));
-  margin: 0;
-  padding: 0 0 calc(12 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
-  border-bottom: calc(1 * var(--to-rem-func)) solid var(--jwsnj-color-separator);
-  font-size: calc(18 * var(--to-rem-func));
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: .05em;
-  &::before {
-    content: '';
-    flex: none;
-    width: calc(8 * var(--to-rem-func));
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background-color: var(--color-primary);
-    align-self: start;
-    margin-top: .48em;
-  }
-}
-.jwsnj_courseAnnual_photos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(23 * var(--to-rem-func));
-  > img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 9 / 8;
-    object-fit: cover;
-    border-radius: calc(5 * var(--to-rem-func));
-    &.is-start {
-      object-position: left center;
-    }
-    &.is-end {
-      object-position: 78.5% center;
-    }
-  }
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    gap: calc(20 * var(--to-rem-func));
-    > img {
-      aspect-ratio: 268 / 238;
-    }
-  }
+.jwsnj_courseAnnual_editor > *:first-child {
+  margin-top: 0;
 }

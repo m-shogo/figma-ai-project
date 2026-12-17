@@ -1,7 +1,8 @@
 <?php
 /**
- * Annual events and timetable, new preschool design.
+ * Annual events, new preschool design.
  * Figma: GDdZXhlpKbjkcC2uRQjQah PC 664:5089 / SP 839:4691.
+ * The former timetable slot (PC 696:6037) is the page block-editor body.
  */
 defined('ABSPATH') || exit;
 
@@ -10,27 +11,33 @@ $events = array_values(array_filter(is_array($args['events'] ?? null) ? $args['e
     && is_string($event['title'] ?? null) && trim($event['title']) !== ''
     && is_string($event['text'] ?? null) && trim($event['text']) !== '';
 }));
-$timetable = array_values(array_filter(is_array($args['timetable'] ?? null) ? $args['timetable'] : [], static function ($row) {
-  return is_string($row) && trim($row) !== '';
-}));
-$photos = array_values(array_filter(is_array($args['photos'] ?? null) ? $args['photos'] : [], static function ($photo) {
-  return is_array($photo) && is_string($photo['src'] ?? null) && esc_url($photo['src']) !== '';
-}));
-if (!$events && !$timetable) {
+$show_editor = !empty($args['show_editor']);
+$heading = is_string($args['heading'] ?? null) ? trim($args['heading']) : '';
+$heading_en = is_string($args['heading_en'] ?? null) ? trim($args['heading_en']) : '';
+$intro = is_string($args['intro'] ?? null) ? trim($args['intro']) : '';
+if (!$events && $heading === '' && $heading_en === '' && $intro === '' && !$show_editor) {
   return;
 }
 ?>
 <section class="jwsnj_courseAnnual block-editor_wrap">
   <div class="jwsnj_courseAnnual_inner">
-    <div class="jwsnj_courseAnnual_intro">
-      <div class="jwsnj_courseAnnual_heading wp-block-group is-style-jwsnj-course-heading">
-        <h2 class="wp-block-heading">年間行事</h2>
-        <p lang="en">ANNUAL EVENT</p>
+    <?php if ($heading !== '' || $heading_en !== '' || $intro !== '') : ?>
+      <div class="jwsnj_courseAnnual_intro">
+        <?php if ($heading !== '' || $heading_en !== '') : ?>
+          <div class="jwsnj_courseAnnual_heading wp-block-group is-style-jwsnj-course-heading">
+            <?php if ($heading !== '') : ?>
+              <h2 class="wp-block-heading"><?php echo esc_html($heading); ?></h2>
+            <?php endif; ?>
+            <?php if ($heading_en !== '') : ?>
+              <p lang="en"><?php echo esc_html($heading_en); ?></p>
+            <?php endif; ?>
+          </div>
+        <?php endif; ?>
+        <?php if ($intro !== '') : ?>
+          <p class="jwsnj_courseAnnual_description"><?php echo nl2br(esc_html($intro), false); ?></p>
+        <?php endif; ?>
       </div>
-      <?php if (is_string($args['intro'] ?? null) && trim($args['intro']) !== '') : ?>
-        <p class="jwsnj_courseAnnual_description"><?php echo esc_html($args['intro']); ?></p>
-      <?php endif; ?>
-    </div>
+    <?php endif; ?>
     <?php if ($events) : ?>
       <div class="jwsnj_courseAnnual_events">
         <?php foreach ($events as $event) : ?>
@@ -47,27 +54,9 @@ if (!$events && !$timetable) {
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
-    <?php if ($timetable) : ?>
-      <div class="jwsnj_courseAnnual_timetable">
-        <h3 class="jwsnj_courseAnnual_timetableHeading">時間割</h3>
-        <div class="jwsnj_courseAnnual_timetableBody">
-          <ul class="jwsnj_courseAnnual_rows">
-            <?php foreach ($timetable as $row) : ?>
-              <li class="jwsnj_courseAnnual_row"><?php echo esc_html($row); ?></li>
-            <?php endforeach; ?>
-          </ul>
-          <?php if ($photos) : ?>
-            <div class="jwsnj_courseAnnual_photos">
-              <?php foreach ($photos as $photo) : ?>
-                <?php
-                $crop = $photo['crop'] ?? '';
-                $crop_class = $crop === 'start' ? ' is-start' : ($crop === 'end' ? ' is-end' : '');
-                ?>
-                <img class="jwsnj_courseAnnual_photo<?php echo $crop_class; ?>" src="<?php echo esc_url($photo['src']); ?>" alt="<?php echo esc_attr(is_string($photo['alt'] ?? null) ? $photo['alt'] : ''); ?>" loading="lazy" decoding="async">
-              <?php endforeach; ?>
-            </div>
-          <?php endif; ?>
-        </div>
+    <?php if ($show_editor) : ?>
+      <div class="jwsnj_courseAnnual_editor">
+        <?php the_content(); ?>
       </div>
     <?php endif; ?>
   </div>

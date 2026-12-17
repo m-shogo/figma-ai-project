@@ -68,7 +68,7 @@ TOP の主なパーツ（PC）:
 
 ## CMS / ACF
 
-- 既存 field group（ベース Theme の `theme/acf/json/`）: in_page_link / navigation_large / navigation_small / post_list / post_select / seo_setting / tag_setting / top_banner / top_notice / top_slider / visual_setting / visual_setting_post_type。TOP の項目はまずこれらに合うか確認する。ここに無いものは Human に確認してから作る
+- 既存 field group（ベース Theme の `theme/acf/json/`）: in_page_link / navigation_large / navigation_small / post_list / post_select / seo_setting / tag_setting / top_banner / top_notice / top_slider / visual_setting / visual_setting_post_type。加えて Human 承認済みの `group_jwsnj_top_*` と、2026-12-17 の幼児部コース `group_jwsnj_course_preschool`。TOP の項目はまずこれらに合うか確認する。ここに無いものは Human に確認してから作る
 - 既存 ACF ブロック: `theme/acf/blocks/`（customPostList / inPageLink / navigationLarge / navigationSmall / tabContainer / tabPanel）
 - `docs/SPEC.md` に書いた TOP の編集項目は Human の指示（2026-11-20）。field 名・置き場所はベース Theme に合わせる
 - 管理画面で作るもの: メニュー 3 つ（PC ヘッダー / SP ハンバーガー / フッター）、固定ページ
@@ -278,3 +278,39 @@ Human「戻りないように時間かけて良くある失敗をしないよう
 - まず Figma の見た目・全セクション・レスポンシブ・操作を仕上げる。新規 ACF JSON、field group、管理画面接続、ACF化対象の決定は Human の最後の指摘まで行わない。既存 CMS/ACF を破壊しない。表示とデータを分離し、後から差し替え可能にする。正式URL・未提示回答・写真を創作しない。
 - PC/SPの構造・高精細個別context・実画像・素材の対応を確認し、導入→特長→一日のタイムライン→年間行事と時間割→FAQ→入学CTA→Footerの全体と境界を検証する。Figmaにある装飾も省略しない。既存共通パーツ・色/フォント/spacingを優先。通常・長文・中間幅・hover/focus/open/close・reduced-motionを確認し、2スペース、自然な折り返し、0.3s transition、owner-local CSSを維持。実環境未確認を合格にしない。
 - 既存の course_page.css / template-course.php / native block styles は新旧の互換性を確認して必要部分だけ再利用する。旧デザインの数値は検証なしで転用しない。実装の新規 scope だけを優先し、既存ownerや他ページ・スケジュール・#664を変更しない。
+
+## 2026-12-17 Human指示 — 幼児部コースの ACF
+
+Human「ニュージャージーのコース acf化」と編集項目一覧。対象は `templates/template-course-preschool.php`。保存値は管理画面と DB。未入力時の表示は 2026-12-17 の後続 Human 指示で置き換える。指定以外の ACF（特長の英字 FEATURES、時間割、FAQ見出し、CTA説明・ボタン・背景）は作らない。一日の注記は後続の Human 指示で ACF ウィジウィグにする。
+
+- MV: 見出し / 英語 / キャッチコピー（`<span>` でオレンジ、テキストエリア改行） / 説明文 / 対象学年リピーター / テキストリンク（アイコン・タイトル・URL・外部リンク） / 右側画像
+- 特徴: タイトル / 画像・タイトル・テキストのリピーター
+- 一日: タイトル / 時間帯・タイトル・テキストのリピーター / 注記（ウィジウィグ） / 右側画像リピーター（置き方は上から4種、5枚目は1枚目と同じ）
+- 年間行事: タイトル / 英字 / 説明 / カード（ラベル・説明文・画像）
+- よくあるご質問: 見出しとウィジウィグ本文のリピーター
+- フッター上のタイトル
+
+## 2026-12-17 Human指示 — 幼児部コースの表示切替とブロックエディタ本文
+
+Human「それぞれのセクション？ACF毎に表示・非表示設定入れて」「Figma `696:6037` のセクションは WP のブロックエディタに入れたものが入るようにして」「セクション入ってるときと、入ってない時のスペースがきちんと取られてるかも確認して SP と PC」。
+
+- 対象は `templates/template-course-preschool.php` の導入 / 特長 / 一日 / 年間行事 / ブロックエディタ本文 / よくあるご質問 / フッター上案内。各 ACF に表示・非表示（初期値は表示する）。未設定の表示フラグは表示する。導入を非表示にしてもパンくずは残す。
+- Figma PC `696:6037`（旧・時間割ブロック）は固定ページのブロックエディタ本文（`the_content()`）を出す。ハードコードの時間割・時間割写真は出さない。本文が空、または表示オフのときはその塊ごと出さず、前後セクションの余白だけを残す。
+- 指定以外の ACF 時間割フィールドは作らない。未入力時の表示は 2026-12-17 の後続 Human 指示で置き換える。
+
+## 2026-12-17 Human指示 — 一日の注記を ACF ウィジウィグにする
+
+Human「ここの部分もACFのウィジウィグにして」「上記は年長クラスのスケジュールとなり、年中クラスは若干の違いがございます。」
+
+- 対象は幼児部の一日セクションにある注記。フィールドは `course_preschool_schedule_note`（ウィジウィグ）。※印はデザイン側に残す。
+- 未入力時の表示は 2026-12-17 の後続 Human 指示で置き換える。保存値は管理画面と DB。
+
+## 2026-12-17 Human指示 — 未入力 ACF は既定文を出さない
+
+Human「未入力の ACF は、これまでどおり Figma の既定文を出さないで」「未入力の場合は枠事出力なし」「おぼえておいて今後も ダミー文とか出さないように既定文も出さない」「未入力の場合は枠事出力なし」。
+
+- 対象は幼児部コースの ACF 項目。未入力・空のリピーター・空画像では、Figma 既定文、ダミー文、テーマ既定画像を出さない。
+- 未入力の枠は出さない。セクションの ACF 本文がすべて空なら、そのセクションごと出さない。導入が空でもパンくずは残す。
+- 年間行事が空でブロックエディタ本文があるときは、年間行事の枠を出さず本文だけ出す。
+- ACF ではないデザイン固定（FEATURES / FAQ 見出し / CTA 説明・ボタン・背景、バッジ、※）は、そのセクションが出るときに残す。
+- ACF JSON の文言 `default_value` も空にする。表示切替の初期値「表示する」は維持する。

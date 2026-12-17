@@ -156,19 +156,9 @@ try {
               }),
               ctaButtonFont:parseFloat(getComputedStyle(select('.jwsnj_courseApplicants_button .wp-block-button__link')).fontSize),
               annualIntroColor:getComputedStyle(select('.jwsnj_courseAnnual_description')).color,
-              annualRows:[...document.querySelectorAll('.jwsnj_courseAnnual_row')].map(row=>{
-                const style=getComputedStyle(row), dot=getComputedStyle(row,'::before');
-                return {
-                  font:parseFloat(style.fontSize), line:parseFloat(style.lineHeight),
-                  gap:parseFloat(style.columnGap), inset:parseFloat(style.paddingInlineStart),
-                  bottom:parseFloat(style.paddingBottom), border:parseFloat(style.borderBottomWidth),
-                  dot:parseFloat(dot.width), height:row.getBoundingClientRect().height
-                };
-              }),
-              annualRowsGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_rows')).rowGap),
               annualHeadingFont:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_heading h2')).fontSize),
               annualLabelFonts:[...document.querySelectorAll('.jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).fontSize)),
-              annualTimetableGap:parseFloat(getComputedStyle(select('.jwsnj_courseAnnual_timetable')).rowGap),
+              annualHasTimetable:!!select('.jwsnj_courseAnnual_timetable'),
               annualLabelInsets:[...document.querySelectorAll('.jwsnj_courseAnnual_event .jwsnj_courseAnnual_label')].map(e=>parseFloat(getComputedStyle(e).marginTop)),
               scheduleTimes:[...document.querySelectorAll('.jwsnj_courseSchedule_entry')].map(row=>{
                 const time=row.querySelector('.jwsnj_courseSchedule_time'), dot=row.querySelector('.jwsnj_courseSchedule_dot'), copy=row.querySelector('.jwsnj_courseSchedule_entryContent');
@@ -181,7 +171,7 @@ try {
                 return [title ? parseFloat(getComputedStyle(title).fontSize) : null, body ? parseFloat(getComputedStyle(body).fontSize) : null];
               }),
               schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
-              introDescriptionBreak:getComputedStyle(select('.jwsnj_courseIntro_descriptionBreak')).display,
+              introLeadAccent:getComputedStyle(select('.jwsnj_courseIntro_lead > span')).color,
               scheduleNoteFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteText')).fontSize),
               scheduleNoteMarkFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteMark')).fontSize),
               introIcons:[...document.querySelectorAll('.jwsnj_courseIntro_link > img')].map(e=>({box:rect(e),naturalWidth:e.naturalWidth,naturalHeight:e.naturalHeight,fit:getComputedStyle(e).objectFit,src:e.getAttribute('src')})),
@@ -264,16 +254,9 @@ try {
             assert.ok(Math.abs(metrics.featureCards.y-metrics.featureHeading.bottom-(metrics.desktop?48:24))<=1);
             assert.equal(metrics.columns.annual, metrics.desktop ? 2 : 1);
             assert.equal(metrics.annualIntroColor,'rgb(0, 0, 0)');
-            assert.equal(metrics.annualRowsGap,12);
-            assert.equal(metrics.annualRows.length,5);
-            for (const row of metrics.annualRows) {
-              assert.deepEqual([row.font,row.gap,row.inset,row.bottom,row.border,row.dot],[18,10,8,12,1,8]);
-              assert.ok(Math.abs(row.line-25.2)<=.1);
-              assert.ok(row.height>=row.line+row.bottom+row.border-1,JSON.stringify(row));
-            }
+            assert.equal(metrics.annualHasTimetable, false);
             assert.equal(metrics.annualHeadingFont,metrics.desktop?32:24);
             assert.deepEqual(metrics.annualLabelFonts,metrics.desktop?[15,15,15,15]:[13,13,15,13]);
-            assert.equal(metrics.annualTimetableGap, metrics.desktop ? 32 : 24);
             const expectedInsets = metrics.desktop ? [17.39,20,17.39,20] : [17.39,20,14.57,16.75];
             assert.equal(metrics.annualLabelInsets.length, expectedInsets.length);
             for (const [i, inset] of metrics.annualLabelInsets.entries()) {
@@ -292,7 +275,7 @@ try {
               const size = metrics.desktop ? 24 : 20;
               assert.ok(Math.abs(icon.box.width-size)<=1 && Math.abs(icon.box.height-size)<=1, JSON.stringify(icon));
             }
-            assert.equal(metrics.introDescriptionBreak === 'none', !metrics.desktop);
+            assert.notEqual(metrics.introLeadAccent, '');
             assert.equal(metrics.scheduleNoteFont, 14);
             assert.equal(metrics.scheduleNoteMarkFont, 16);
             assert.deepEqual(metrics.scheduleEntryFonts,metrics.desktop

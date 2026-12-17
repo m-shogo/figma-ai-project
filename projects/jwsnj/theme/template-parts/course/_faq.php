@@ -22,10 +22,19 @@ if (!$items) {
     </div>
     <?php foreach ($items as $item) : ?>
       <?php
+      $answer = $item['answer'];
+      if (function_exists('wp_kses_post') && preg_match('/<[a-z][\s\S]*>/i', $answer)) {
+        $answer_html = wp_kses_post($answer);
+      } else {
+        $answer_html = '<p class="jwsnj_courseFaq_answer">' . nl2br(esc_html($answer), false) . '</p>';
+      }
+      if (strpos($answer_html, 'jwsnj_courseFaq_answer') === false) {
+        $answer_html = '<div class="jwsnj_courseFaq_answer">' . $answer_html . '</div>';
+      }
       $markup = '<details class="wp-block-details is-style-jwsnj-course-faq"'
         . (!empty($item['open']) ? ' open' : '') . '><summary>'
-        . esc_html($item['question']) . '</summary><p class="jwsnj_courseFaq_answer">'
-        . nl2br(esc_html($item['answer']), false) . '</p></details>';
+        . esc_html($item['question']) . '</summary>'
+        . $answer_html . '</details>';
       echo custom_render_details_block($markup, ['blockName' => 'core/details']);
       ?>
     <?php endforeach; ?>

@@ -1,17 +1,16 @@
 <?php
 /**
  * Design-authorized copy, verified existing icons, and the 16 official media originals.
- * Unapproved FAQ answers and link destinations stay absent. ACF is deferred.
+ * Unapproved FAQ answers and link destinations stay absent.
+ * Isolated QA may load this sample. Production ACF pages do not use it as fallback.
  */
 defined('ABSPATH') || exit;
 return [
   'intro' => [
     'heading' => '幼児部について',
-    'lead_start' => '海外で暮らす子どもたちの、',
-    'lead_accent' => '心とことばの成長',
-    'lead_end' => 'を支えます。',
-    'description' => "幼児部では、担任とアシスタントの2名体制で活動を支えます。\n友達と日本語で過ごし、季節の行事や体験を楽しみながら、",
-    'description_pc_tail' => 'ことばの力と豊かな心を育みます。',
+    'heading_en' => 'PRESCHOOL',
+    'lead' => "海外で暮らす子どもたちの、\n<span>心とことばの成長</span>を支えます。",
+    'description' => "幼児部では、担任とアシスタントの2名体制で活動を支えます。\n友達と日本語で過ごし、季節の行事や体験を楽しみながら、ことばの力と豊かな心を育みます。",
     'grades' => ['年中組（満4歳以上）', '年長組（満5歳以上）'],
     'photo' => get_theme_file_uri('images/course/img_preschool-intro.webp'),
     'links' => [
@@ -20,6 +19,7 @@ return [
     ],
   ],
   'features' => [
+    'heading' => '幼児部の特長',
     'badge' => get_theme_file_uri('images/course/ico_preschool-badge.svg'),
     'cards' => [
       [
@@ -61,6 +61,8 @@ return [
     'note' => '上記は年長クラスのスケジュールとなり、年中クラスは若干の違いがございます。',
   ],
   'annual' => [
+    'heading' => '年間行事',
+    'heading_en' => 'ANNUAL EVENT',
     'intro' => 'NJ州の豊かな四季の暮らしの中で、日本の文化に合わせた楽しい活動やイベントを、充実した施設と経験豊富な教師陣により提供します。',
     'events' => [
       ['title' => '入園式', 'src' => get_theme_file_uri('images/course/img_preschool-annual-entrance.webp'), 'text' => '新年度のスタートにあたり、「入園式・入学式」を実施します。一堂に会した講堂は、熱気であふれています。'],
@@ -68,11 +70,6 @@ return [
       ['title' => '秋祭り', 'label_size' => 'large', 'src' => get_theme_file_uri('images/course/img_preschool-annual-festival.webp'), 'text' => '9月に、秋祭りを実施します。はっぴを着て、お神輿を担いだり、踊りを踊ったりして、みんなでお祭りを楽しみます。'],
       ['title' => '遠足', 'src' => get_theme_file_uri('images/course/img_preschool-annual-excursion.webp'), 'text' => '9月には近くの公園に親子で遠足に行きます。一緒にゲームをしたり、運動をして楽しみます。新たに日本から来た親子もここで周りの人たちと仲良くなることができます。'],
     ],
-    'photos' => [
-      ['src' => get_theme_file_uri('images/course/img_preschool-timetable-outdoors.webp'), 'crop' => 'start'],
-      ['src' => get_theme_file_uri('images/course/img_preschool-timetable-classroom.webp'), 'crop' => 'end'],
-    ],
-    'timetable' => ['8:50 登校', '午前1～3校時', '昼食・お昼休み', '午後4～5校時', '14:30 下校'],
   ],
   'faq' => [
     'items' => [

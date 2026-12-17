@@ -14,13 +14,16 @@ if (!$cards) {
   return;
 }
 $badge = is_string($args['badge'] ?? null) ? esc_url($args['badge']) : '';
+$heading = is_string($args['heading'] ?? null) ? trim($args['heading']) : '';
 ?>
 <section class="jwsnj_courseFeatures block-editor_wrap">
   <div class="jwsnj_courseFeatures_inner">
-    <div class="jwsnj_courseFeatures_heading wp-block-group is-style-jwsnj-course-heading">
-      <h2 class="wp-block-heading">幼児部の特長</h2>
-      <p lang="en">FEATURES</p>
-    </div>
+    <?php if ($heading !== '') : ?>
+      <div class="jwsnj_courseFeatures_heading wp-block-group is-style-jwsnj-course-heading">
+        <h2 class="wp-block-heading"><?php echo esc_html($heading); ?></h2>
+        <p lang="en">FEATURES</p>
+      </div>
+    <?php endif; ?>
     <div class="jwsnj_courseFeatures_cards wp-block-group is-style-jwsnj-course-features">
       <?php foreach ($cards as $index => $card) : ?>
         <?php $src = is_string($card['src'] ?? null) ? esc_url($card['src']) : ''; ?>

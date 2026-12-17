@@ -1,0 +1,19 @@
+@charset "utf-8";
+/* Preschool block-editor body in the former timetable slot PC 696:6037. */
+.jwsnj_courseEditor {
+  padding: calc(72 * var(--to-rem-func)) min(calc(32 * var(--to-rem-func)), 9vw);
+  background-color: var(--color-secondary);
+  font-family: var(--font-jwsnj-ja);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    padding-block: calc(100 * var(--to-rem-func));
+  }
+}
+.jwsnj_courseEditor_inner {
+  max-width: calc(840 * var(--to-rem-func));
+  margin-inline: auto;
+}
+.jwsnj_courseEditor_inner > *:first-child {
+  margin-top: 0;
+}

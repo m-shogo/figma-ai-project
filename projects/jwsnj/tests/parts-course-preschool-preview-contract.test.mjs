@@ -76,9 +76,10 @@ test('preschool preview fills only missing media in local opt-in and preserves a
     const {intro,features,schedule,annual,cta,faq} = r.after;
     const slots = [intro.photo,features.badge,...features.cards.map(c=>c.src),
       ...schedule.photos.map(p=>p.src),...annual.events.map(e=>e.src),
-      ...annual.photos.map(p=>p.src),cta.background];
-    assert.equal(slots.length,16);
-    assert.equal(new Set(slots).size,16);
+      cta.background];
+    assert.equal(slots.length,14);
+    assert.equal(new Set(slots).size,14);
+    assert.equal(annual.photos, undefined);
     assert.ok(slots.every(src=>src.startsWith('/theme/images/course/')));
     assert.deepEqual(r.after,r.before);
     assert.deepEqual(intro.links,r.before.intro.links);
