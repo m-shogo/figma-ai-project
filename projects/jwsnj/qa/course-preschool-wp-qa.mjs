@@ -40,8 +40,8 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
           await Promise.all(list.map(img => img.decode()));
           return list.map(img => ({src:img.getAttribute('src'),width:img.naturalWidth,height:img.naturalHeight}));
         });
-        assert.ok(iconMetrics[0].src.endsWith('/images/top/ico_flow.svg'));
-        assert.ok(iconMetrics[1].src.endsWith('/images/top/ico_fee.svg'));
+        assert.match(iconMetrics[0].src, /ico_flow(?:-\d+)?\.svg$/);
+        assert.match(iconMetrics[1].src, /ico_fee(?:-\d+)?\.svg$/);
         assert.ok(iconMetrics.every(img=>img.width>0 && img.height>0));
         const originalSize = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
         for (const scale of ([375,1380].includes(width) ? [1,1.5,2] : [1])) {
@@ -95,7 +95,14 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         assert.equal((await page.goto(previewURL.href,{waitUntil:'load'})).status(),200);
         const previewImages = root.locator('img[src*="/jwsnj-preschool-preview/assets/"]');
         assert.equal(await previewImages.count(),0);
-        const courseImages = root.locator('img[src*="/images/course/"]');
+        const courseImages = root.locator([
+          '.jwsnj_courseIntro_photo img',
+          '.jwsnj_courseFeatures_illustration img',
+          '.jwsnj_courseFeatures_number img',
+          '.jwsnj_courseSchedule_photo > img',
+          '.jwsnj_courseAnnual_visual img',
+          '.jwsnj_courseApplicants_background img'
+        ].join(','));
         assert.equal(await courseImages.count(),16);
         const decoded = await courseImages.evaluateAll(async list => {
           for (const img of list) img.loading = 'eager';
@@ -104,7 +111,11 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         });
         assert.equal(new Set(decoded.map(img=>img.src)).size,14);
         assert.ok(decoded.every(img=>img.width>0 && img.height>0));
-        assert.equal(await root.locator('.jwsnj_courseIntro_link > img[src*="/images/top/"]').count(),2);
+        const previewIcons = root.locator('.jwsnj_courseIntro_link > img');
+        assert.equal(await previewIcons.count(),2);
+        const previewIconSrc = await previewIcons.evaluateAll(list => list.map(img => img.getAttribute('src') || ''));
+        assert.match(previewIconSrc[0], /ico_flow(?:-\d+)?\.svg$/);
+        assert.match(previewIconSrc[1], /ico_fee(?:-\d+)?\.svg$/);
         assert.equal(await root.locator('details').count(),1);
         for (const scale of ([375,1380].includes(width) ? [1,1.5,2] : [1])) {
           const id = [engine,width,scale].join('-');

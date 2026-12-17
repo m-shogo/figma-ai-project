@@ -109,11 +109,17 @@ function jwsnj_preschool_empty_acf_slots(array $course) {
   return $course;
 }
 
+function jwsnj_preschool_design_flag(array $rows, $index, $key) {
+  $row = $rows[$index] ?? null;
+  return is_array($row) && is_string($row[$key] ?? null) ? $row[$key] : '';
+}
+
 function jwsnj_preschool_apply_acf(array $course) {
   if (!function_exists('get_field')) {
     return $course;
   }
 
+  $design = $course;
   $course = jwsnj_preschool_empty_acf_slots($course);
 
   $course['intro']['heading'] = jwsnj_preschool_acf_text(get_field('course_preschool_mv_heading'));
@@ -151,7 +157,7 @@ function jwsnj_preschool_apply_acf(array $course) {
 
   $course['features']['heading'] = jwsnj_preschool_acf_text(get_field('course_preschool_features_title'));
   $cards = [];
-  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_features_cards')) as $row) {
+  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_features_cards')) as $index => $row) {
     if (!is_array($row)) {
       continue;
     }
@@ -160,17 +166,22 @@ function jwsnj_preschool_apply_acf(array $course) {
     if ($title === '' || $text === '') {
       continue;
     }
-    $cards[] = [
+    $card = [
       'src' => jwsnj_preschool_acf_image_url($row['img'] ?? ''),
       'title' => $title,
       'text' => $text,
     ];
+    $title_size = jwsnj_preschool_design_flag($design['features']['cards'] ?? [], $index, 'title_size');
+    if ($title_size !== '') {
+      $card['title_size'] = $title_size;
+    }
+    $cards[] = $card;
   }
   $course['features']['cards'] = $cards;
 
   $course['schedule']['heading'] = jwsnj_preschool_acf_text(get_field('course_preschool_schedule_title'));
   $entries = [];
-  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_schedule_entries')) as $row) {
+  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_schedule_entries')) as $index => $row) {
     if (!is_array($row)) {
       continue;
     }
@@ -183,6 +194,10 @@ function jwsnj_preschool_apply_acf(array $course) {
     $entry = ['time' => $time, 'text' => $text];
     if ($title !== '') {
       $entry['title'] = $title;
+    }
+    $mobile_type = jwsnj_preschool_design_flag($design['schedule']['entries'] ?? [], $index, 'mobile_type');
+    if ($mobile_type !== '') {
+      $entry['mobile_type'] = $mobile_type;
     }
     $entries[] = $entry;
   }
@@ -204,7 +219,7 @@ function jwsnj_preschool_apply_acf(array $course) {
   $course['annual']['heading_en'] = jwsnj_preschool_acf_text(get_field('course_preschool_annual_title_en'));
   $course['annual']['intro'] = jwsnj_preschool_acf_text(get_field('course_preschool_annual_description'));
   $events = [];
-  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_annual_cards')) as $row) {
+  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_annual_cards')) as $index => $row) {
     if (!is_array($row)) {
       continue;
     }
@@ -213,11 +228,16 @@ function jwsnj_preschool_apply_acf(array $course) {
     if ($label === '' || $text === '') {
       continue;
     }
-    $events[] = [
+    $event = [
       'title' => $label,
       'text' => $text,
       'src' => jwsnj_preschool_acf_image_url($row['img'] ?? ''),
     ];
+    $label_size = jwsnj_preschool_design_flag($design['annual']['events'] ?? [], $index, 'label_size');
+    if ($label_size !== '') {
+      $event['label_size'] = $label_size;
+    }
+    $events[] = $event;
   }
   $course['annual']['events'] = $events;
 
