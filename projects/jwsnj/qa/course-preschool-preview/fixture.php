@@ -19,15 +19,12 @@ function jwsnj_preschool_preview_data(array $course, callable $asset): array {
     }
   }
   unset($card);
-  foreach (['schedule' => ['bus', 'crafts', 'festival', 'desk'], 'annual' => ['outdoors', 'classroom']] as $section => $names) {
-    $prefix = $section === 'annual' ? 'timetable' : 'schedule';
-    foreach ($names as $i => $name) {
-      if (empty($course[$section]['photos'][$i]['src'])) {
-        $course[$section]['photos'][$i] = $image($prefix . '-' . $name);
-      }
+  foreach (['bus', 'crafts', 'festival', 'desk'] as $i => $name) {
+    if (empty($course['schedule']['photos'][$i]['src'])) {
+      $course['schedule']['photos'][$i] = $image('schedule-' . $name);
     }
-    ksort($course[$section]['photos']);
   }
+  ksort($course['schedule']['photos']);
   $names = ['entrance', 'tanabata', 'festival', 'excursion'];
   foreach ($course['annual']['events'] as $i => &$event) {
     if (empty($event['src']) && isset($names[$i])) {

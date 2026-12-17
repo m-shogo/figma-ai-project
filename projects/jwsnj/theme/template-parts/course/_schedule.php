@@ -19,11 +19,14 @@ if (!$entries) {
   return;
 }
 ?>
-<section class="jwsnj_courseSchedule" aria-label="<?php echo esc_attr($args['heading'] ?? '幼児部の一日'); ?>">
-  <h2 class="jwsnj_courseSchedule_heading">
-    <span><?php echo esc_html($args['heading'] ?? '幼児部の一日'); ?></span>
-    <span class="jwsnj_courseSchedule_headingEn" lang="en">SCHEDULE</span>
-  </h2>
+<?php $heading = is_string($args['heading'] ?? null) ? trim($args['heading']) : ''; ?>
+<section class="jwsnj_courseSchedule"<?php echo $heading !== '' ? ' aria-label="' . esc_attr($heading) . '"' : ''; ?>>
+  <?php if ($heading !== '') : ?>
+    <h2 class="jwsnj_courseSchedule_heading">
+      <span><?php echo esc_html($heading); ?></span>
+      <span class="jwsnj_courseSchedule_headingEn" lang="en">SCHEDULE</span>
+    </h2>
+  <?php endif; ?>
   <div class="jwsnj_courseSchedule_inner">
     <ol class="jwsnj_courseSchedule_timeline">
       <?php foreach ($entries as $entry) : ?>
@@ -35,14 +38,23 @@ if (!$entries) {
               <p class="jwsnj_courseSchedule_entryTitle"><?php echo esc_html($entry['title']); ?></p>
             <?php endif; ?>
             <?php if (is_string($entry['text'] ?? null) && trim($entry['text']) !== '') : ?>
-              <p class="jwsnj_courseSchedule_entryText"><?php echo esc_html($entry['text']); ?></p>
+              <p class="jwsnj_courseSchedule_entryText"><?php echo nl2br(esc_html($entry['text']), false); ?></p>
             <?php endif; ?>
           </div>
         </li>
       <?php endforeach; ?>
     </ol>
-    <?php if (is_string($args['note'] ?? null) && trim($args['note']) !== '') : ?>
-      <p class="jwsnj_courseSchedule_note"><span class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※</span><span class="jwsnj_courseSchedule_noteText"><?php echo esc_html($args['note']); ?></span></p>
+    <?php
+    $note = is_string($args['note'] ?? null) ? trim($args['note']) : '';
+    $note_plain = function_exists('wp_strip_all_tags') ? wp_strip_all_tags($note) : strip_tags($note);
+    if ($note !== '' && trim($note_plain) !== '') :
+      if (function_exists('wp_kses_post') && preg_match('/<[a-z][\s\S]*>/i', $note)) {
+        $note_html = wp_kses_post($note);
+      } else {
+        $note_html = nl2br(esc_html($note), false);
+      }
+      ?>
+      <div class="jwsnj_courseSchedule_note"><span class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※</span><div class="jwsnj_courseSchedule_noteText"><?php echo $note_html; ?></div></div>
     <?php endif; ?>
     <?php if ($photos) : ?>
       <div class="jwsnj_courseSchedule_photos">

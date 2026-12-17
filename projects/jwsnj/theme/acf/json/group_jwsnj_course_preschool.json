@@ -1,0 +1,1106 @@
+{
+    "key": "group_jwsnj_course_preschool",
+    "title": "幼児部コース",
+    "fields": [
+        {
+            "key": "field_jwsnj_course_preschool_mv_visible",
+            "label": "導入を表示",
+            "name": "course_preschool_mv_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにすると導入セクションをページに出しません。パンくずは残します。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_heading",
+            "label": "見出し",
+            "name": "course_preschool_mv_heading",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_heading_en",
+            "label": "英語",
+            "name": "course_preschool_mv_heading_en",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_lead",
+            "label": "キャッチコピー",
+            "name": "course_preschool_mv_lead",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "&lt;span&gt; と &lt;/span&gt; で囲んだ文字がオレンジになります。改行はそのまま表示します。例：&lt;span&gt;心とことばの成長&lt;/span&gt;",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "maxlength": "",
+            "rows": 3,
+            "new_lines": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_description",
+            "label": "説明文",
+            "name": "course_preschool_mv_description",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "maxlength": "",
+            "rows": 5,
+            "new_lines": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_grades",
+            "label": "対象学年",
+            "name": "course_preschool_mv_grades",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_mv_grade_text",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "対象学年を追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_mv_grade_text",
+                    "label": "学年",
+                    "name": "text",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_mv_grades"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_links",
+            "label": "テキストリンク",
+            "name": "course_preschool_mv_links",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_mv_link_title",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "リンクを追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_mv_link_icon",
+                    "label": "アイコン画像",
+                    "name": "icon",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_mv_links"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_mv_link_title",
+                    "label": "タイトル",
+                    "name": "title",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_mv_links"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_mv_link_url",
+                    "label": "URL",
+                    "name": "url",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_mv_links"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_mv_link_target",
+                    "label": "外部リンク",
+                    "name": "target",
+                    "aria-label": "",
+                    "type": "checkbox",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "choices": {
+                        "はい": "はい"
+                    },
+                    "allow_custom": 0,
+                    "default_value": [],
+                    "layout": "vertical",
+                    "toggle": 0,
+                    "return_format": "value",
+                    "save_custom": 0,
+                    "custom_choice_button_text": "新規選択肢を追加",
+                    "parent_repeater": "field_jwsnj_course_preschool_mv_links"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_mv_photo",
+            "label": "右側画像",
+            "name": "course_preschool_mv_photo",
+            "aria-label": "",
+            "type": "image",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_mv_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "return_format": "id",
+            "preview_size": "medium",
+            "library": "all",
+            "min_width": "",
+            "min_height": "",
+            "min_size": "",
+            "max_width": "",
+            "max_height": "",
+            "max_size": "",
+            "mime_types": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_features_visible",
+            "label": "特長を表示",
+            "name": "course_preschool_features_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにすると特長セクションをページに出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_features_title",
+            "label": "特徴タイトル",
+            "name": "course_preschool_features_title",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_features_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_features_cards",
+            "label": "特徴コンテンツ",
+            "name": "course_preschool_features_cards",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_features_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_features_card_title",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "特徴を追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_features_card_img",
+                    "label": "画像",
+                    "name": "img",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_features_cards"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_features_card_title",
+                    "label": "タイトル",
+                    "name": "title",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_features_cards"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_features_card_text",
+                    "label": "テキスト",
+                    "name": "text",
+                    "aria-label": "",
+                    "type": "textarea",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "maxlength": "",
+                    "rows": 4,
+                    "new_lines": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_features_cards"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_schedule_visible",
+            "label": "一日を表示",
+            "name": "course_preschool_schedule_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにすると一日セクションをページに出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_schedule_title",
+            "label": "一日タイトル",
+            "name": "course_preschool_schedule_title",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_schedule_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_schedule_entries",
+            "label": "一日コンテンツ",
+            "name": "course_preschool_schedule_entries",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_schedule_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_schedule_entry_title",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "時間帯を追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_schedule_entry_time",
+                    "label": "時間帯",
+                    "name": "time",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_schedule_entries"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_schedule_entry_title",
+                    "label": "タイトル",
+                    "name": "title",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_schedule_entries"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_schedule_entry_text",
+                    "label": "テキスト",
+                    "name": "text",
+                    "aria-label": "",
+                    "type": "textarea",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "maxlength": "",
+                    "rows": 3,
+                    "new_lines": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_schedule_entries"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_schedule_note",
+            "label": "一日の注記",
+            "name": "course_preschool_schedule_note",
+            "aria-label": "",
+            "type": "wysiwyg",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_schedule_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "tabs": "all",
+            "toolbar": "full",
+            "media_upload": 0,
+            "default_value": "",
+            "delay": 0
+        },
+        {
+            "key": "field_jwsnj_course_preschool_schedule_photos",
+            "label": "一日の右側画像",
+            "name": "course_preschool_schedule_photos",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_schedule_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_schedule_photo_img",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "画像を追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_schedule_photo_img",
+                    "label": "画像",
+                    "name": "img",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_schedule_photos"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_annual_visible",
+            "label": "年間行事を表示",
+            "name": "course_preschool_annual_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにすると年間行事セクションをページに出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_annual_title",
+            "label": "年間行事タイトル",
+            "name": "course_preschool_annual_title",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_annual_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_annual_title_en",
+            "label": "年間行事 英字",
+            "name": "course_preschool_annual_title_en",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_annual_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_annual_description",
+            "label": "年間行事 説明",
+            "name": "course_preschool_annual_description",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_annual_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "maxlength": "",
+            "rows": 4,
+            "new_lines": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_annual_cards",
+            "label": "年間行事カード",
+            "name": "course_preschool_annual_cards",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_annual_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_annual_card_label",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "カードを追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_annual_card_label",
+                    "label": "ラベル",
+                    "name": "label",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_annual_cards"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_annual_card_text",
+                    "label": "説明文",
+                    "name": "text",
+                    "aria-label": "",
+                    "type": "textarea",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "maxlength": "",
+                    "rows": 4,
+                    "new_lines": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_annual_cards"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_annual_card_img",
+                    "label": "画像",
+                    "name": "img",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_annual_cards"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_editor_visible",
+            "label": "ブロックエディタ本文を表示",
+            "name": "course_preschool_editor_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "年間行事の下に、この固定ページのブロックエディタ本文を出します。本文が空のときは出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_faq_visible",
+            "label": "よくあるご質問を表示",
+            "name": "course_preschool_faq_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにするとよくあるご質問セクションをページに出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_faq_items",
+            "label": "よくあるご質問",
+            "name": "course_preschool_faq_items",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_faq_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_faq_question",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "質問を追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_faq_question",
+                    "label": "見出し",
+                    "name": "question",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_faq_items"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_faq_answer",
+                    "label": "アコーディオン本文",
+                    "name": "answer",
+                    "aria-label": "",
+                    "type": "wysiwyg",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "tabs": "all",
+                    "toolbar": "full",
+                    "media_upload": 0,
+                    "default_value": "",
+                    "delay": 0,
+                    "parent_repeater": "field_jwsnj_course_preschool_faq_items"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_cta_visible",
+            "label": "フッター上タイトルを表示",
+            "name": "course_preschool_cta_visible",
+            "aria-label": "",
+            "type": "true_false",
+            "instructions": "オフにするとフッター上の案内セクションをページに出しません。",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "message": "",
+            "default_value": 1,
+            "ui": 1,
+            "ui_on_text": "表示する",
+            "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_cta_title",
+            "label": "フッター上のタイトル",
+            "name": "course_preschool_cta_title",
+            "aria-label": "",
+            "type": "textarea",
+            "instructions": "例）幼児部への入学・編入をご検討の方へ。改行はそのまま表示します。",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_cta_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "maxlength": "",
+            "rows": 2,
+            "new_lines": ""
+        }
+    ],
+    "location": [
+        [
+            {
+                "param": "page_template",
+                "operator": "==",
+                "value": "templates/template-course-preschool.php"
+            }
+        ]
+    ],
+    "menu_order": 10,
+    "position": "normal",
+    "style": "default",
+    "label_placement": "top",
+    "instruction_placement": "label",
+    "hide_on_screen": "",
+    "active": true,
+    "description": "Human 2026-12-17 幼児部コースの編集項目。各セクションの表示切替とブロックエディタ本文。",
+    "show_in_rest": false,
+    "display_title": "",
+    "modified": 1797483107
+}

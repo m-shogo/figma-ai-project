@@ -24,6 +24,10 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
     padding-bottom: calc(80 * var(--to-rem-func));
   }
 }
+.jwsnj_courseIntro.is-breadcrumbOnly {
+  gap: 0;
+  padding-bottom: 0;
+}
 .jwsnj_courseIntro_inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -87,6 +91,7 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   font-weight: 500;
   line-height: 1.8;
   letter-spacing: .05em;
+  > span,
   > strong {
     color: var(--color-accent);
     font-weight: 700;
@@ -134,12 +139,6 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   letter-spacing: .05em;
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     font-size: calc(16 * var(--to-rem-func));
-  }
-}
-.jwsnj_courseIntro_descriptionBreak {
-  display: none;
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    display: inline;
   }
 }
 .jwsnj_courseIntro .jwsnj_courseIntro_grades.wp-block-group.is-style-jwsnj-course-grades {

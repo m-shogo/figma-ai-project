@@ -13,6 +13,8 @@ const render = args => execFileSync('php', ['-r', [
   'function esc_html($s){return htmlspecialchars($s, ENT_QUOTES, "UTF-8");}',
   'function esc_attr($s){return esc_html($s);}',
   'function esc_url($s){return preg_match("~^https?://~i", $s) ? esc_html($s) : "";}',
+  'function wp_kses_post($s){return strip_tags($s, "<p><br><strong><em><a><ul><ol><li>");}',
+  'function wp_strip_all_tags($s){return trim(strip_tags($s));}',
   '$args = json_decode(base64_decode($argv[1]), true);',
   'include $argv[2];',
 ].join(' '), Buffer.from(JSON.stringify(args)).toString('base64'), template], {encoding: 'utf8'});
@@ -44,7 +46,10 @@ test('course schedule preserves chronological DOM order and optional content', (
   assert.match(html, /class="jwsnj_courseSchedule_entryContent is-sp-emphasis">\s*<p class="jwsnj_courseSchedule_entryTitle">縦割り活動/);
   assert.doesNotMatch(render({entries:[{time:'8:50',title:'登園',mobile_type:'invalid'}]}), /is-sp-emphasis/);
   assert.match(html, /class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※<\/span>/);
-  assert.match(html, /class="jwsnj_courseSchedule_noteText">年中クラスは若干の違いがございます。/);
+  assert.match(html, /class="jwsnj_courseSchedule_noteText">年中クラスは若干の違いがございます。<\/div>/);
+  const rich = render({entries, note: '<p>上記は<strong>年長クラス</strong>のスケジュールです。</p>'});
+  assert.match(rich, /class="jwsnj_courseSchedule_noteText"><p>上記は<strong>年長クラス<\/strong>のスケジュールです。<\/p><\/div>/);
+  assert.doesNotMatch(render({entries, note: '<p>   </p>'}), /jwsnj_courseSchedule_note/);
   assert.doesNotMatch(html, /<img|jwsnj_courseSchedule_photos/);
 });
 
@@ -67,6 +72,9 @@ test('schedule uses flow layout and owner-local responsive rules', () => {
   assert.match(imports, /@import '\.\/project\/course_schedule\.css';/);
   assert.match(css, /minmax\(0, 5fr\) minmax\(0, 6fr\)/);
   assert.match(css, /repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /nth-child\(4n \+ 3\)/);
   assert.match(css, /&:not\(:last-child\)::before/);
+  assert.match(css, /list-style:\s*disc/);
+  assert.match(css, /a\[href\]/);
   assert.doesNotMatch(css, /white-space:\s*nowrap|figma\.com/);
 });
