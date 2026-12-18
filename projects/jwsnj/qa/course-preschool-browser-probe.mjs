@@ -172,8 +172,8 @@ try {
               }),
               schedulePhotos:[...document.querySelectorAll('.jwsnj_courseSchedule_photo > img')].map(rect),
               introLeadAccent:getComputedStyle(select('.jwsnj_courseIntro_lead > span')).color,
-              scheduleNoteFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteText')).fontSize),
-              scheduleNoteMarkFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_noteMark')).fontSize),
+              scheduleNoteFont:parseFloat(getComputedStyle(select('.jwsnj_courseSchedule_note')).fontSize),
+              scheduleNoteHasAutoMark:!!document.querySelector('.jwsnj_courseSchedule_noteMark'),
               introIcons:[...document.querySelectorAll('.jwsnj_courseIntro_link > img')].map(e=>({box:rect(e),naturalWidth:e.naturalWidth,naturalHeight:e.naturalHeight,fit:getComputedStyle(e).objectFit,src:e.getAttribute('src')})),
               introLinkFont:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).fontSize),
               introLinkTracking:parseFloat(getComputedStyle(select('.jwsnj_courseIntro_link')).letterSpacing),
@@ -277,7 +277,7 @@ try {
             }
             assert.notEqual(metrics.introLeadAccent, '');
             assert.equal(metrics.scheduleNoteFont, 14);
-            assert.equal(metrics.scheduleNoteMarkFont, 16);
+            assert.equal(metrics.scheduleNoteHasAutoMark, false);
             assert.deepEqual(metrics.scheduleEntryFonts,metrics.desktop
               ? [[18,16],[18,16],[null,16],[18,16],[18,16],[18,16],[18,16],[18,16]]
               : [[16,15],[16,15],[null,15],[16,15],[16,15],[15,16],[16,15],[16,15]]);

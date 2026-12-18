@@ -252,11 +252,7 @@ function jwsnj_preschool_apply_acf(array $course) {
     if ($question === '' || $answer === '' || trim($plain) === '') {
       continue;
     }
-    $item = ['question' => $question, 'answer' => $answer];
-    if (!$faq) {
-      $item['open'] = true;
-    }
-    $faq[] = $item;
+    $faq[] = ['question' => $question, 'answer' => $answer];
   }
   $course['faq']['items'] = $faq;
 

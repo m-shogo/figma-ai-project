@@ -38,11 +38,14 @@ test('features rejects empty data and preserves safe plain text without inventin
   assert.match(html, /&lt;b&gt;Q&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<img |has-badge|<b>Q/);
 });
-test('features reuses native group grid and constrains illustrations without stretching', () => {
+test('features reuses native group grid and covers uploaded photos in the 4:3 frame', () => {
   assert.match(readFileSync(theme('css/style.css'), 'utf8'), /@import '\.\/project\/course_features\.css';/);
   assert.match(readFileSync(theme('css/blocks/wp-block-group-style.css'), 'utf8'), /is-style-jwsnj-course-features/);
   assert.match(css, /aspect-ratio: 4 \/ 3/);
+  assert.match(css, /object-fit: cover/);
+  assert.match(css, /img\[src\*="\.svg"\]/);
   assert.match(css, /max-width: min\(100%, calc\(200 \* var\(--to-rem-func\)\)\)/);
+  assert.match(css, /&\.has-badge\s*\{[\s\S]*transform: translateY\(calc\(3 \* var\(--to-rem-func\)\)\)/);
   assert.doesNotMatch(css, /white-space:\s*nowrap|figma\.com/);
 });
 

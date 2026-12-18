@@ -639,7 +639,7 @@
             "name": "course_preschool_schedule_note",
             "aria-label": "",
             "type": "wysiwyg",
-            "instructions": "",
+            "instructions": "※が必要なときは本文に含めて入力してください。テーマ側では自動出力しません。",
             "required": 0,
             "conditional_logic": [
                 [

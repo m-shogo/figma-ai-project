@@ -145,6 +145,7 @@ test('empty preschool ACF does not restore Figma copy or theme fallback images',
   const adapter = readFileSync(project('theme/template-parts/course/preschool-acf.php'), 'utf8');
   assert.match(adapter, /jwsnj_preschool_empty_acf_slots/);
   assert.doesNotMatch(adapter, /Empty values keep the current Figma copy/);
+  assert.doesNotMatch(adapter, /\$item\['open'\]\s*=\s*true/);
   const intro = readFileSync(project('theme/template-parts/course/_intro.php'), 'utf8');
   assert.doesNotMatch(intro, /PRESCHOOL/);
   const features = readFileSync(project('theme/template-parts/course/_features.php'), 'utf8');
@@ -163,6 +164,9 @@ test('new course overrides the legacy body minimum and adapts link columns to te
   assert.doesNotMatch(intro, /white-space:\s*nowrap/);
   assert.match(intro, /\.jwsnj_courseIntro_copy\s*\{\s*display: contents;/);
   assert.doesNotMatch(intro, /grid-row:\s*1\s*\/\s*span\s*5/);
+  assert.match(intro, /aspect-ratio: 335 \/ 240/);
+  assert.match(intro, /aspect-ratio: 440 \/ 460/);
+  assert.match(intro, /\.jwsnj_courseIntro_photo[\s\S]*object-fit: cover/);
 });
 test('preschool page prints block-editor content in the former timetable slot', () => {
   const html = render('--editor');

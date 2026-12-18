@@ -112,21 +112,39 @@
     --_button-border: var(--jwsnj-color-sec);
   }
   > .wp-block-button__link.has-text-align-center {
+    box-sizing: border-box;
     background-color: var(--_button-fill);
-    border-color: var(--_button-border);
+    border: calc(1 * var(--to-rem-func)) solid var(--_button-border);
     color: var(--color-secondary);
     min-height: calc(50 * var(--to-rem-func));
     padding-block: calc(10 * var(--to-rem-func));
     padding-inline: calc(24 * var(--to-rem-func)) calc(40 * var(--to-rem-func));
+    transition:
+      background-color var(--transition-duration, 0.3s),
+      color var(--transition-duration, 0.3s),
+      border-color var(--transition-duration, 0.3s);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+    /* Invert fill/text; keep the 1px frame (do not add border-width on hover). */
     @media (any-hover: hover) {
       &[href]:hover {
         background-color: var(--color-secondary);
         color: var(--_button-fill);
+        border-color: var(--_button-border);
       }
     }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
       min-height: calc(60 * var(--to-rem-func));
       font-size: calc(18 * var(--to-rem-func));
     }
+  }
+}
+/* Beat shared .block-editor_wrap button hover so each CTA keeps its own fill color. */
+.jwsnj_courseApplicants.block-editor_wrap .jwsnj_courseApplicants_button.wp-block-button:has(> .wp-block-button__link[href]:hover) > .wp-block-button__link.has-text-align-center {
+  @media (any-hover: hover) {
+    background-color: var(--color-secondary);
+    color: var(--_button-fill);
+    border-color: var(--_button-border);
   }
 }

@@ -54,7 +54,7 @@ if (!$entries) {
         $note_html = nl2br(esc_html($note), false);
       }
       ?>
-      <div class="jwsnj_courseSchedule_note"><span class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※</span><div class="jwsnj_courseSchedule_noteText"><?php echo $note_html; ?></div></div>
+      <div class="jwsnj_courseSchedule_note"><div class="jwsnj_courseSchedule_noteText"><?php echo $note_html; ?></div></div>
     <?php endif; ?>
     <?php if ($photos) : ?>
       <div class="jwsnj_courseSchedule_photos">

@@ -45,10 +45,10 @@ test('course schedule preserves chronological DOM order and optional content', (
   assert.equal([...html.matchAll(/class="jwsnj_courseSchedule_entryContent is-sp-emphasis"/g)].length, 1);
   assert.match(html, /class="jwsnj_courseSchedule_entryContent is-sp-emphasis">\s*<p class="jwsnj_courseSchedule_entryTitle">縦割り活動/);
   assert.doesNotMatch(render({entries:[{time:'8:50',title:'登園',mobile_type:'invalid'}]}), /is-sp-emphasis/);
-  assert.match(html, /class="jwsnj_courseSchedule_noteMark" aria-hidden="true">※<\/span>/);
+  assert.doesNotMatch(html, /jwsnj_courseSchedule_noteMark|aria-hidden="true">※/);
   assert.match(html, /class="jwsnj_courseSchedule_noteText">年中クラスは若干の違いがございます。<\/div>/);
-  const rich = render({entries, note: '<p>上記は<strong>年長クラス</strong>のスケジュールです。</p>'});
-  assert.match(rich, /class="jwsnj_courseSchedule_noteText"><p>上記は<strong>年長クラス<\/strong>のスケジュールです。<\/p><\/div>/);
+  const rich = render({entries, note: '<p>※上記は<strong>年長クラス</strong>のスケジュールです。</p>'});
+  assert.match(rich, /class="jwsnj_courseSchedule_noteText"><p>※上記は<strong>年長クラス<\/strong>のスケジュールです。<\/p><\/div>/);
   assert.doesNotMatch(render({entries, note: '<p>   </p>'}), /jwsnj_courseSchedule_note/);
   assert.doesNotMatch(html, /<img|jwsnj_courseSchedule_photos/);
 });

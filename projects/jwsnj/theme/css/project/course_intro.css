@@ -113,21 +113,17 @@ body:has(.jwsnj_coursePreschool) { min-width: 0; }
   border-radius: calc(5 * var(--to-rem-func));
   > img {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: -27.274%;
+    inset: 0;
     display: block;
-    width: 131.707%;
+    width: 100%;
+    height: 100%;
     max-width: none;
-    height: auto;
+    object-fit: cover;
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     grid-column: 2;
     align-self: center;
     aspect-ratio: 440 / 460;
-    > img {
-      inset-inline-start: -31.704%;
-      width: 176.161%;
-    }
   }
 }
 .jwsnj_courseIntro_description {
