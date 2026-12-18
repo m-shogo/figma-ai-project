@@ -322,7 +322,7 @@
             justify-content: center;
         }
         .gf_contact {
-            margin-top: calc(8 * var(--to-rem-func));
+            margin-top: calc(12 * var(--to-rem-func));
             line-height: 1;
             font-family: var(--font-sansSerif-ja);
             font-size: calc(16 * var(--to-rem-func));
@@ -573,7 +573,7 @@
             .gfl_button-02 {
             }
             .gfl_wrapper-02 {
-                margin-top: calc(10 * var(--to-rem-func));
+                margin-top: calc(12 * var(--to-rem-func));
             }
             .gfl_inner-02 {
             }

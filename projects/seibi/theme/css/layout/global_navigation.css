@@ -320,11 +320,11 @@
         clip-path: unset;
         display: grid;
         grid-template-areas:
-            'gn_subMenu gn_search'
-            'gn_container gn_container';
-        grid-template-columns: 1fr calc(300 * var(--to-rem-func));
+            'gn_subMenu'
+            'gn_container';
+        grid-template-columns: 1fr;
         grid-template-rows: auto 1fr;
-        row-gap: calc(16 * var(--to-rem-func));
+        row-gap: calc(24 * var(--to-rem-func));
         justify-items: end;
         margin-top: auto;
         > .gn_container {
@@ -344,14 +344,15 @@
         .gn_subMenu {
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-end;
+            margin-right: calc(-56 * var(--to-rem-func));
         }
         .gn_search {
             display: none;
         }
         .gn_links-02 {
             display: flex;
-            gap: 0;
+            gap: calc(2 * var(--to-rem-func));
             .menu-item {
                 a {
                     display: flex;
@@ -705,7 +706,7 @@
                 display: flex;
                 align-items: stretch;
                 justify-content: end;
-                gap: 0;
+                gap: calc(2 * var(--to-rem-func));
             }
             .menu-item {
                 border-bottom: none;
