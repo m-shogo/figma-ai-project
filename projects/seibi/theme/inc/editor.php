@@ -252,4 +252,11 @@ add_action('init', function () {
       ]
     );
   }
+  register_block_style(
+    'core/columns',
+    [
+      'name'  => 'alongside',
+      'label' => '画像とテキスト',
+    ]
+  );
 });

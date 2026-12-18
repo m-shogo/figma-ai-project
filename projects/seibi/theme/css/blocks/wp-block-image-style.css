@@ -63,15 +63,18 @@
             background: none;
             text-shadow: unset;
             position: initial;
-            margin-top: var(--wp-block-margin-small);
+            margin-top: calc(16 * var(--to-rem-func));
             margin-bottom: 0;
             padding: 0;
             flex-basis: unset;
             flex-grow: unset;
             text-align: center;
+            font-family: var(--font-sansSerif-ja);
+            font-weight: 400;
             font-size: calc(14 * var(--to-rem-func));
-            line-height: 1.5;
-            color: var(--color-primary);
+            line-height: 1.6;
+            letter-spacing: 0.05em;
+            color: #555555;
         }
     }
 }
