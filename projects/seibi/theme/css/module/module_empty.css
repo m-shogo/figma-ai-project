@@ -1,0 +1,12 @@
+@charset "utf-8";
+/* // ==========================================================================
+// 空のコンテンツ
+// ========================================================================== */
+.module_empty {
+    font-weight: 700;
+    font-size: calc(18 * var(--to-rem-func));
+    line-height: 1.5;
+    color: var(--color-text);
+    text-align: center;
+    padding-block: calc(80 * var(--to-rem-func));
+}

@@ -1,0 +1,67 @@
+@charset "utf-8";
+/* // ==========================================================================
+// パンくずリスト
+// ========================================================================== */
+.module_breadCrumb {
+    position: relative;
+    font-size: calc(12 * var(--to-rem-func));
+    color: var(--color-text);
+    line-height: 1.5;
+    .mb_inner {
+    }
+    .module_breadCrumb-01 {
+        .mb_item {
+            display: inline;
+            /* 構造化データ用の meta は表示しない */
+            meta {
+                display: none;
+            }
+            &:not(:first-child) {
+                .mb_text {
+                    &::before {
+                        content: '';
+                        flex-shrink: 0;
+                        display: inline-block;
+                        width: calc(1 * var(--to-rem-func));
+                        height: calc(12 * var(--to-rem-func));
+                        margin-inline: calc(4 * var(--to-rem-func)) calc(14 * var(--to-rem-func));
+                        background-color: var(--color-separator--blue);
+                        rotate: 40deg;
+                    }
+                }
+            }
+            &:not(:last-child) {
+                margin-right: calc(10 * var(--to-rem-func));
+            }
+            &:last-child {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+        .mb_text {
+            br {
+                display: none;
+            }
+        }
+        .mb_link {
+            color: var(--color-primary);
+            text-decoration-line: underline;
+            text-decoration-color: color-mix(in oklch, var(--color-primary) 100%, transparent);
+            text-decoration-thickness: calc(1 * var(--to-rem-func));
+            text-underline-offset: calc(2 * var(--to-rem-func));
+            text-decoration-skip-ink: none;
+            transition: text-decoration-color var(--transition-duration);
+            outline-offset: calc(-2 * var(--to-rem-func));
+        }
+    }
+
+    /* MARK: hover */
+    @media (any-hover: hover) {
+        .mb_link {
+            &:hover {
+                text-decoration-color: color-mix(in oklch, var(--color-primary) 0%, transparent 100%);
+            }
+        }
+    }
+}

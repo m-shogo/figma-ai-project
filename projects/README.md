@@ -37,6 +37,8 @@ FigmaからWeb/WordPress/LPを新規実装する際は、**`docs/frontend-founda
 
 ## 新しい案件
 
+実行チェックリストの正本: **`docs/new-project-start.md`**（Human が渡すもの → scaffold → Theme → Docker / `.wpress` → Foundation）。
+
 ```powershell
 .\wp.ps1 new <slug>
 ```

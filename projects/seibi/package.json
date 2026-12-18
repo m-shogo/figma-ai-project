@@ -1,0 +1,21 @@
+{
+  "name": "seibi",
+  "type": "module",
+  "version": "0.0.1",
+  "packageManager": "pnpm@12.22.0",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cache:clear": "rm -rf node_modules/.vite && rm -rf dist"
+  },
+  "dependencies": {
+    "vite": "^8.3.8",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "glob": "^14.0.6",
+    "vite-plugin-full-reload": "^1.2.0"
+  }
+}
