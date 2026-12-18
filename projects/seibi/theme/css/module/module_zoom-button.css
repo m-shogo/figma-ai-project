@@ -54,7 +54,7 @@
 }
 
 @media (width < calc(768 * (1 / 16 * 1rem))) {
-    .wp-block-columns.is-not-stacked-on-mobile {
+    .wp-block-columns.is-not-stacked-on-mobile:not(.is-style-alongside) {
         .lightbox_wrap {
             &::after {
                 width: 2em;

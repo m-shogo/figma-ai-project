@@ -148,7 +148,7 @@ function get_theme_editor_color_palette()
     array('name' => 'セカンダリー', 'slug' => 'secondary', 'color' => 'var(--color-secondary)'),
     array('name' => 'アクセント', 'slug' => 'accent', 'color' => 'var(--color-accent)'),
     array('name' => 'ホワイト', 'slug' => 'white', 'color' => '#ffffff'),
-    array('name' => 'グレー', 'slug' => 'gray', 'color' => '#f8f8f8'),
+    array('name' => 'グレー', 'slug' => 'gray', 'color' => '#f0f0f0'),
     array('name' => 'ブラック', 'slug' => 'black', 'color' => '#000000'),
   );
 }
@@ -241,6 +241,22 @@ add_action('init', function () {
     [
       'name'  => 'small',
       'label' => 'サイズ小',
+    ]
+  );
+  foreach (array('core/group', 'core/column') as $block) {
+    register_block_style(
+      $block,
+      [
+        'name'  => 'bordered',
+        'label' => '枠線',
+      ]
+    );
+  }
+  register_block_style(
+    'core/columns',
+    [
+      'name'  => 'alongside',
+      'label' => '画像とテキスト',
     ]
   );
 });

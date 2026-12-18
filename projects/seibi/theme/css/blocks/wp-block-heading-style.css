@@ -40,14 +40,14 @@
         overflow-wrap: anywhere;
         word-break: normal;
         line-break: strict;
-        @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-            background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
             font-size: calc(26 * var(--to-rem-func));
+            @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+                background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
         }
         &::after {
             content: '';
@@ -101,7 +101,7 @@
         font-weight: 500;
         font-size: calc(18 * var(--to-rem-func));
         line-height: 1.4;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.12em;
         color: var(--color-primary);
         margin-bottom: calc(16 * var(--to-rem-func));
         overflow-wrap: anywhere;
@@ -109,6 +109,7 @@
         line-break: strict;
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
             font-size: calc(20 * var(--to-rem-func));
+            letter-spacing: 0.05em;
         }
         & + :is(h1, h2, h3, h4, h5, h6):is(:not([class]), .wp-block-heading) {
             margin-top: var(--wp-block-margin-small);

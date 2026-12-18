@@ -112,6 +112,13 @@
     src: local('Zen Kaku Gothic New Medium'), url('../../fonts/ZenKakuGothicNew-Medium.woff2') format('woff2');
 }
 @font-face {
+    font-family: 'local Zen Kaku Gothic New';
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    src: local('Zen Kaku Gothic New Bold'), url('../../fonts/ZenKakuGothicNew-Bold.woff2') format('woff2');
+}
+@font-face {
     font-family: 'local Zen Old Mincho';
     font-weight: 500;
     font-style: normal;
