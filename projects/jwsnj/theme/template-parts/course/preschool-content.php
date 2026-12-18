@@ -58,7 +58,7 @@ return [
       ['src' => get_theme_file_uri('images/course/img_preschool-schedule-festival.webp')],
       ['src' => get_theme_file_uri('images/course/img_preschool-schedule-desk.webp')],
     ],
-    'note' => '上記は年長クラスのスケジュールとなり、年中クラスは若干の違いがございます。',
+    'note' => '※上記は年長クラスのスケジュールとなり、年中クラスは若干の違いがございます。',
   ],
   'annual' => [
     'heading' => '年間行事',
@@ -90,8 +90,8 @@ return [
     'heading' => "幼児部への入学・\n編入をご検討の方へ",
     'description' => "入学・編入に関する手続きの流れをご案内しています。\nお子さまの学習や入学に関してご不明な点がございましたら、お気軽にお問い合わせください。",
     'links' => [
-      ['label' => 'お問い合わせはこちら'],
-      ['label' => '入学・編入案内はこちら'],
+      ['label' => 'お問い合わせはこちら', 'href' => '/contact/'],
+      ['label' => '入学・編入案内はこちら', 'href' => '/about/admission/'],
     ],
   ],
 ];

@@ -167,21 +167,11 @@
   }
 }
 .jwsnj_courseSchedule_note {
-  display: flex;
-  align-items: flex-start;
-  gap: calc(15 * var(--to-rem-func));
   margin: 0;
   font-size: calc(14 * var(--to-rem-func));
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: .05em;
-  > .jwsnj_courseSchedule_noteMark {
-    flex: none;
-    font-size: calc(16 * var(--to-rem-func));
-    line-height: 1.75;
-    letter-spacing: .1em;
-    color: #d50b0b;
-  }
   > .jwsnj_courseSchedule_noteText {
     min-width: 0;
     > :first-child {
@@ -224,7 +214,6 @@
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     grid-column: 1 / -1;
     grid-row: 2;
-    align-items: flex-start;
   }
 }
 .jwsnj_courseSchedule_photos {
@@ -264,6 +253,7 @@
   > img {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 3 / 2;
     object-fit: cover;
     border-radius: calc(5 * var(--to-rem-func));

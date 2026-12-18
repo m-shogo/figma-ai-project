@@ -81,7 +81,13 @@ function jwsnj_load_legacy_top_mv_rows($value, $post_id, $field)
   for ($index = 0; $index < $count; $index++) {
     $row = [];
     foreach ($field['sub_fields'] as $image) {
-      $row[$image['key']] = get_post_meta($post_id, 'top_slider-01_' . $index . '_' . $image['name'], true);
+      // ACF load_value rows must use field names, not keys.
+      $name = is_string($image['name'] ?? null) ? $image['name'] : '';
+      if ($name === '') {
+        continue;
+      }
+      $attachment = get_post_meta($post_id, 'top_slider-01_' . $index . '_' . $name, true);
+      $row[$name] = is_numeric($attachment) ? (int) $attachment : $attachment;
     }
     $rows[] = $row;
   }

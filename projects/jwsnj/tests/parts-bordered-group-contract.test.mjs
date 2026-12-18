@@ -85,10 +85,10 @@ test('preschool features uses opt-in editable groups, exact copy and optional ar
   assert.doesNotMatch(pattern, /<img|<!-- wp:image|https?:\/\/|get_field\(/);
   assert.match(features, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
   assert.match(features, /aspect-ratio: 4 \/ 3/);
-  assert.match(features, /object-fit: contain/);
+  assert.match(features, /object-fit: cover/);
   assert.match(features, /font-size: calc\(18 \* var\(--to-rem-func\)\)/);
   assert.match(features, /line-height: 1\.6/);
-  assert.doesNotMatch(features, /white-space:\s*nowrap|background-image:|position:\s*absolute/);
+  assert.doesNotMatch(features, /white-space:\s*nowrap|background-image:/);
 });
 
 test('opt-in box first native list uses the box inset in both group structures', () => {

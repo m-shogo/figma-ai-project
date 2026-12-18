@@ -82,6 +82,7 @@
     display: block;
     grid-area: 1 / 1;
     width: 100%;
+    height: auto;
     aspect-ratio: 3 / 2;
     object-fit: cover;
     border-radius: calc(5 * var(--to-rem-func));

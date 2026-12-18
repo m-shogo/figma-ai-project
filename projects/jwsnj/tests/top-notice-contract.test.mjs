@@ -139,6 +139,11 @@ test('TOP MV editor groups existing image inputs by device without changing thei
       assert.equal(field.return_format, 'id');
     });
   }
+  const fieldPhp = read('inc/field.php');
+  assert.match(fieldPhp, /jwsnj_load_legacy_top_mv_rows/);
+  assert.match(fieldPhp, /\$row\[\$name\]/);
+  assert.doesNotMatch(fieldPhp, /\$row\[\$image\['key'\]\]/);
+  assert.match(read('template-parts/_top-mv-grid.php'), /get_field\('top_slider_' \. \$device, \$mv_post_id\)/);
 });
 
 test('TOP Applicants preserves approved fixed copy and exact stored illustration/photo paths without fake links',()=>{
@@ -170,7 +175,7 @@ test('TOP MV block is four phone images and three PC images, alternating PC layo
   const part=read('template-parts/_top-mv-grid.php');
   function render(sp, pc = sp){
     const fields = {top_slider_sp: sp, top_slider_pc: pc, top_visit_visible: 1, top_visit_text: '編入・学校見学は\nこちら'};
-    const stub='$fixture_fields=json_decode(base64_decode("'+Buffer.from(JSON.stringify(fields)).toString('base64')+'"),true); function get_field($n){return $GLOBALS["fixture_fields"][$n]??null;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+    const stub='$fixture_fields=json_decode(base64_decode("'+Buffer.from(JSON.stringify(fields)).toString('base64')+'"),true); function get_field($n,$id=null){return $GLOBALS["fixture_fields"][$n]??null;} function get_queried_object_id(){return 5;} function get_the_ID(){return 5;} function is_front_page(){return true;} function get_option($n){return $n==="page_on_front"?5:null;} function wp_attachment_is_image($id){return $id>0 && $id<100;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." fetchpriority=".$q.$attrs["fetchpriority"].$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
     return execFileSync('php',['-r',stub+part],{encoding:'utf8'}).trim();
   }
   const block=(start)=>({
@@ -224,7 +229,7 @@ test('TOP MV block image sizes follow the fixed phone and PC slots',()=>{
     img_sp_1:11,img_sp_2:12,img_sp_3:13,img_sp_4:14,
     img_pc_1:15,img_pc_2:16,img_pc_3:17
   }];
-  const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n){global $rows;return $rows;} function wp_attachment_is_image($id){return $id>0;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
+  const stub='$rows=json_decode(base64_decode("'+Buffer.from(JSON.stringify(rows)).toString('base64')+'"),true); function get_field($n,$id=null){global $rows;return $rows;} function get_queried_object_id(){return 5;} function get_the_ID(){return 5;} function is_front_page(){return true;} function get_option($n){return $n==="page_on_front"?5:null;} function wp_attachment_is_image($id){return $id>0;} function wp_get_attachment_image($id,$s,$icon,$attrs){$q=chr(34);return "<img src=".$q."/media/".$id.".webp".$q." sizes=".$q.$attrs["sizes"].$q.">";} function get_theme_file_uri($s){return "/theme/".$s;} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES);} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} ?>';
   const html=execFileSync('php',['-r',stub+part],{encoding:'utf8'});
   const sizes=[...html.matchAll(/sizes="([^"]+)"/g)].map(x=>x[1]);
   assert.deepEqual(sizes,[

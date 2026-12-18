@@ -43,8 +43,15 @@ if ($mv_still_only) {
     ],
   ];
 } else {
+  $mv_post_id = get_queried_object_id();
+  if (!$mv_post_id && function_exists('is_front_page') && is_front_page()) {
+    $mv_post_id = (int) get_option('page_on_front');
+  }
+  if (!$mv_post_id) {
+    $mv_post_id = get_the_ID();
+  }
   foreach (['sp' => 4, 'pc' => 3] as $device => $count) {
-    $rows = get_field('top_slider_' . $device);
+    $rows = get_field('top_slider_' . $device, $mv_post_id);
     foreach (is_array($rows) ? $rows : [] as $row) {
       $ids = is_array($row) ? $mv_ids($row, 'img_' . $device . '_', $count) : [];
       if ($ids) {
