@@ -4,39 +4,38 @@
 // ========================================================================== */
 .module_breadCrumb {
     position: relative;
-    font-size: calc(12 * var(--to-rem-func));
+    padding-block: calc(24 * var(--to-rem-func));
+    font-size: calc(14 * var(--to-rem-func));
     color: var(--color-text);
-    line-height: 1.5;
-    .mb_inner {
-    }
+    line-height: 1;
+    letter-spacing: 0.05em;
     .module_breadCrumb-01 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         .mb_item {
-            display: inline;
+            display: inline-flex;
+            align-items: center;
+            font-family: var(--font-serif-ja);
+            font-weight: 500;
             /* 構造化データ用の meta は表示しない */
             meta {
                 display: none;
             }
-            &:not(:first-child) {
+            &:not(:last-child)::after {
+                content: "";
+                flex-shrink: 0;
+                width: 1px;
+                height: calc(10 * var(--to-rem-func));
+                margin-inline: calc(15 * var(--to-rem-func));
+                background-color: #96969680;
+            }
+            &:first-child {
+                .mb_link,
                 .mb_text {
-                    &::before {
-                        content: '';
-                        flex-shrink: 0;
-                        display: inline-block;
-                        width: calc(1 * var(--to-rem-func));
-                        height: calc(12 * var(--to-rem-func));
-                        margin-inline: calc(4 * var(--to-rem-func)) calc(14 * var(--to-rem-func));
-                        background-color: var(--color-separator--blue);
-                        rotate: 40deg;
-                    }
+                    font-family: var(--font-serif-en);
+                    font-weight: 400;
                 }
-            }
-            &:not(:last-child) {
-                margin-right: calc(10 * var(--to-rem-func));
-            }
-            &:last-child {
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
             }
         }
         .mb_text {
@@ -47,21 +46,18 @@
         .mb_link {
             color: var(--color-primary);
             text-decoration-line: underline;
-            text-decoration-color: color-mix(in oklch, var(--color-primary) 100%, transparent);
-            text-decoration-thickness: calc(1 * var(--to-rem-func));
+            text-decoration-color: var(--color-primary);
+            text-decoration-thickness: 1px;
             text-underline-offset: calc(2 * var(--to-rem-func));
             text-decoration-skip-ink: none;
             transition: text-decoration-color var(--transition-duration);
-            outline-offset: calc(-2 * var(--to-rem-func));
         }
     }
 
     /* MARK: hover */
     @media (any-hover: hover) {
-        .mb_link {
-            &:hover {
-                text-decoration-color: color-mix(in oklch, var(--color-primary) 0%, transparent 100%);
-            }
+        .mb_link:hover {
+            text-decoration-color: transparent;
         }
     }
 }
