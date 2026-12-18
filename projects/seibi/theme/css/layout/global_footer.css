@@ -1,0 +1,725 @@
+@charset "utf-8";
+/* // ==========================================================================
+// サイト共通フッター
+// ========================================================================== */
+.global_footer {
+    position: relative;
+    background-color: var(--color-secondary);
+    color: var(--color-text);
+    a {
+        color: var(--color-text);
+        text-decoration: none;
+        transition: color var(--transition-duration);
+    }
+    .gf_links-wrap {
+        display: none;
+    }
+
+    .gf_logo {
+        a {
+            display: flex;
+            align-items: center;
+            gap: calc(20 * var(--to-rem-func));
+            color: var(--color-text);
+            transition: opacity var(--transition-duration);
+        }
+        .gf_logo_mark {
+            width: calc(65 * var(--to-rem-func));
+            height: calc(72 * var(--to-rem-func));
+            object-fit: contain;
+        }
+        .gf_logo_words {
+            display: flex;
+            align-items: baseline;
+            gap: calc(10 * var(--to-rem-func));
+            font-family: var(--font-serif-ja);
+            font-weight: 500;
+            line-height: 1.2;
+        }
+        .gf_logo_label {
+            font-size: calc(14 * var(--to-rem-func));
+        }
+        .gf_logo_name {
+            font-size: calc(22 * var(--to-rem-func));
+        }
+    }
+    .gf_menu {
+    }
+    .gf_links-01 {
+        display: grid;
+        pointer-events: auto;
+        /* MARK: 共通 全階層に影響あり start */
+        .gfl_item-02,
+        .gfl_item-03,
+        .gfl_item-04,
+        .gfl_item-05,
+        .gfl_item-06 {
+            border-top: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+        }
+        .gfl_item-02 {
+            &:first-child {
+                border-top: none;
+            }
+            &:last-child {
+                border-bottom: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+            }
+        }
+        .gfl_title-02,
+        .gfl_title-03,
+        .gfl_title-04,
+        .gfl_title-05,
+        .gfl_title-06 {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .gfl_link-02,
+        .gfl_link-03,
+        .gfl_link-04,
+        .gfl_link-05,
+        .gfl_link-06 {
+            display: block;
+            padding-block: calc(20 * var(--to-rem-func));
+            padding-inline: calc(20 * var(--to-rem-func));
+            flex-grow: 1;
+            overflow-wrap: anywhere;
+            word-break: normal;
+            line-break: strict;
+            &::after {
+                content: none;
+            }
+        }
+        .gfl_button-02,
+        .gfl_button-03,
+        .gfl_button-04,
+        .gfl_button-05,
+        .gfl_button-06 {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+            width: calc(60 * var(--to-rem-func));
+            height: calc(60 * var(--to-rem-func));
+            background-color: transparent;
+            pointer-events: auto;
+            touch-action: manipulation;
+            &::before,
+            &::after {
+                content: '';
+                display: block;
+                position: absolute;
+                left: calc(50% - calc(5 * var(--to-rem-func)));
+                top: calc(50% - calc(1 * var(--to-rem-func)));
+                border-radius: calc(1 * var(--to-rem-func));
+                width: calc(10 * var(--to-rem-func));
+                height: calc(2 * var(--to-rem-func));
+                background-color: var(--color-text);
+                transition: background-color var(--transition-duration);
+            }
+            &::after {
+                transform: rotate(-90deg);
+            }
+            span {
+                display: none;
+            }
+        }
+        .gfl_wrapper-02,
+        .gfl_wrapper-03,
+        .gfl_wrapper-04,
+        .gfl_wrapper-05,
+        .gfl_wrapper-06 {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows var(--transition-duration);
+        }
+        .gfl_inner-02,
+        .gfl_inner-03,
+        .gfl_inner-04,
+        .gfl_inner-05,
+        .gfl_inner-06 {
+            overflow: hidden;
+        }
+        .gfl_list-02,
+        .gfl_list-03,
+        .gfl_list-04,
+        .gfl_list-05,
+        .gfl_list-06 {
+        }
+        /* MARK: 共通 3階層以降に影響あり start */
+        .gfl_item-03,
+        .gfl_item-04,
+        .gfl_item-05,
+        .gfl_item-06 {
+        }
+        .gfl_title-03,
+        .gfl_title-04,
+        .gfl_title-05,
+        .gfl_title-06 {
+        }
+        .gfl_link-03,
+        .gfl_link-04,
+        .gfl_link-05,
+        .gfl_link-06 {
+        }
+        .gfl_button-03,
+        .gfl_button-04,
+        .gfl_button-05,
+        .gfl_button-06 {
+        }
+        .gfl_wrapper-03,
+        .gfl_wrapper-04,
+        .gfl_wrapper-05,
+        .gfl_wrapper-06 {
+        }
+        .gfl_inner-03,
+        .gfl_inner-04,
+        .gfl_inner-05,
+        .gfl_inner-06 {
+        }
+        .gfl_list-03,
+        .gfl_list-04,
+        .gfl_list-05,
+        .gfl_list-06 {
+        }
+        /* 3階層以降に影響あり end */
+        /* MARK: ステータス start */
+        .gfl_item-02 {
+            /* &.current_page_parent, */
+            /* &.current-menu-ancestor, */
+            &.current-menu-item {
+                .gfl_link-02 {
+                    color: var(--color-primary);
+                }
+            }
+        }
+        .gfl_item-03 {
+            &.current-menu-item {
+                .gfl_link-03 {
+                    color: var(--color-primary);
+                }
+            }
+        }
+        .gfl_item-04 {
+            &.current-menu-item {
+                .gfl_link-04 {
+                    color: var(--color-primary);
+                }
+            }
+        }
+        .gfl_item-05 {
+            &.current-menu-item {
+                .gfl_link-05 {
+                    color: var(--color-primary);
+                }
+            }
+        }
+        .gfl_item-06 {
+            &.current-menu-item {
+                .gfl_link-06 {
+                    color: var(--color-primary);
+                }
+            }
+        }
+        /* ステータス end */
+        /* 共通 end */
+
+        /* MARK: 階層別 3階層 start */
+        .gfl_item-03 {
+        }
+        .gfl_title-03 {
+        }
+        .gfl_link-03 {
+        }
+        .gfl_button-03 {
+        }
+        .gfl_wrapper-03 {
+        }
+        .gfl_inner-03 {
+        }
+        .gfl_list-03 {
+        }
+        /* 3階層 end */
+
+        /* MARK: 階層別 4階層 start */
+        .gfl_item-04 {
+        }
+        .gfl_title-04 {
+        }
+        .gfl_link-04 {
+        }
+        .gfl_button-04 {
+        }
+        .gfl_wrapper-04 {
+        }
+        .gfl_inner-04 {
+        }
+        .gfl_list-04 {
+        }
+        /* 4階層 end */
+
+        /* MARK: 階層別 5階層 start */
+        /* あれば追加 */
+        /* 5階層 end */
+
+        /* MARK: 階層別 6階層 start */
+        /* あれば追加 */
+        /* 6階層 end */
+
+        /* MARK: ステータス start */
+        .gfl_item-02,
+        .gfl_item-03,
+        .gfl_item-04,
+        .gfl_item-05,
+        .gfl_item-06 {
+            &[data-open='true'] {
+                > [class*='gfl_title'] {
+                    > [class*='gfl_button'] {
+                        &::after {
+                            transform: rotate(0deg);
+                        }
+                    }
+                }
+                > [class*='gfl_wrapper'] {
+                    grid-template-rows: 1fr;
+                }
+            }
+            &[data-open='false'] {
+                > [class*='gfl_wrapper'] {
+                    grid-template-rows: 0fr;
+                }
+            }
+        }
+        /* ステータス end */
+    }
+    .gf_subMenu {
+    }
+    .gf_links-02 {
+        &.menu {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .menu-item {
+            border-bottom: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+            a {
+                display: block;
+                padding-block: calc(20 * var(--to-rem-func));
+                padding-inline: calc(20 * var(--to-rem-func));
+            }
+            &:nth-child(odd) {
+                border-right: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+            }
+        }
+    }
+    .gf_information {
+        background-color: var(--color-secondary);
+        color: var(--color-text);
+        padding: calc(32 * var(--to-rem-func)) calc(16 * var(--to-rem-func)) calc(24 * var(--to-rem-func));
+        box-shadow: 0 0 calc(30 * var(--to-rem-func)) #00000024;
+        text-align: center;
+        .gf_logo a {
+            justify-content: center;
+        }
+        .gf_contact {
+            margin-top: calc(8 * var(--to-rem-func));
+            line-height: 1;
+            font-family: var(--font-sansSerif-ja);
+            font-size: calc(16 * var(--to-rem-func));
+            a {
+                color: var(--color-text);
+            }
+            .gf_address {
+                a {
+                }
+            }
+            .gf_tel {
+                span {
+                }
+            }
+        }
+    }
+    .gf_copyright {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(45 * var(--to-rem-func));
+        padding: 0 calc(12 * var(--to-rem-func));
+        background-color: var(--color-primary);
+        font-family: var(--font-serif-en);
+        font-size: calc(13 * var(--to-rem-func));
+        color: var(--color-secondary);
+        line-height: 1;
+        text-align: center;
+    }
+    .gf_pageTop {
+        display: none;
+    }
+    .gf_pageTop {
+        position: fixed;
+        right: calc(20 * var(--to-rem-func));
+        bottom: calc(20 * var(--to-rem-func));
+        z-index: 50;
+        a {
+            display: block;
+            border-radius: 50%;
+            width: calc(40 * var(--to-rem-func));
+            height: calc(40 * var(--to-rem-func));
+            background-color: var(--color-primary);
+            &::before {
+                content: '\f106';
+                display: block;
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                font-family: var(--font-awesome);
+                color: var(--color-secondary);
+                transform: translate(-50%, -50%);
+            }
+            &:hover {
+            }
+            span {
+                display: none;
+            }
+        }
+    }
+
+    @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
+        padding-top: 0;
+        .gf_links-wrap {
+            display: flex;
+            background-color: var(--color-footer);
+            padding-block: calc(56 * var(--to-rem-func));
+            padding-inline: calc(110 * var(--to-rem-func));
+            margin-inline: auto;
+            max-width: none;
+        }
+        .gf_links-01 {
+            .gfl_list-02 {
+                gap: calc(12 * var(--to-rem-func));
+            }
+            .gfl_wrapper-02 {
+                margin-top: calc(12 * var(--to-rem-func));
+            }
+            .gfl_link-02 {
+                font-family: var(--font-serif-ja);
+                font-weight: 500;
+                font-size: calc(16 * var(--to-rem-func));
+                line-height: 1.3;
+            }
+            .gfl_item-02._hasChild > .gfl_title-02 {
+                padding-bottom: calc(12 * var(--to-rem-func));
+                border-bottom: 1px solid #ffffff66;
+            }
+            .gfl_item-02._noChild > .gfl_title-02 {
+                padding-bottom: 0;
+                border-bottom: 0;
+            }
+            .gfl_link-03 {
+                font-family: var(--font-sansSerif-ja);
+                font-weight: 400;
+                font-size: calc(15 * var(--to-rem-func));
+                line-height: 1.3;
+            }
+        }
+        .gf_information .global_inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: calc(24 * var(--to-rem-func));
+        }
+        .gf_contact {
+            margin-top: 0;
+        }
+        .gf_links-wrap a {
+            color: var(--color-secondary);
+        }
+        .gf_information {
+            box-shadow: none;
+            text-align: left;
+            .gf_logo a {
+                justify-content: flex-start;
+            }
+        }
+        .gf_address br {
+            display: none;
+        }
+        .gf_copyright {
+            background-color: transparent;
+            color: var(--color-gray-text);
+            font-size: calc(14 * var(--to-rem-func));
+            min-height: 0;
+            position: absolute;
+            right: calc(110 * var(--to-rem-func));
+            bottom: calc(28 * var(--to-rem-func));
+            padding: 0;
+            text-align: right;
+        }
+
+        .gf_links-01 {
+            display: grid;
+            grid-template-columns: max-content max-content max-content max-content;
+            column-gap: calc(56 * var(--to-rem-func));
+            row-gap: calc(15 * var(--to-rem-func));
+            > .gfl_item-02:nth-child(-n + 3) {
+                grid-row: 1 / span 7;
+                align-self: start;
+            }
+            > .gfl_item-02:nth-child(n + 4) {
+                grid-column: 4;
+            }
+            /* MARK: 共通 全階層に影響あり start */
+            .gfl_item-02,
+            .gfl_item-03,
+            .gfl_item-04,
+            .gfl_item-05,
+            .gfl_item-06 {
+                border-top: none;
+                position: relative;
+                z-index: 0;
+            }
+            .gfl_item-02 {
+                min-width: 0;
+                &:last-child {
+                    border-bottom: none;
+                }
+            }
+            .gfl_title-02,
+            .gfl_title-03,
+            .gfl_title-04,
+            .gfl_title-05,
+            .gfl_title-06 {
+                width: auto;
+            }
+            .gfl_link-02,
+            .gfl_link-03,
+            .gfl_link-04,
+            .gfl_link-05,
+            .gfl_link-06 {
+                padding-block: 0;
+                padding-inline: 0;
+            }
+            .gfl_button-02,
+            .gfl_button-03,
+            .gfl_button-04,
+            .gfl_button-05,
+            .gfl_button-06 {
+                display: none;
+            }
+            .gfl_wrapper-02,
+            .gfl_wrapper-03,
+            .gfl_wrapper-04,
+            .gfl_wrapper-05,
+            .gfl_wrapper-06 {
+                grid-template-rows: 1fr;
+            }
+            .gfl_inner-02,
+            .gfl_inner-03,
+            .gfl_inner-04,
+            .gfl_inner-05,
+            .gfl_inner-06 {
+            }
+            /* MARK: 共通 3階層以降に影響あり start */
+            .gfl_list-03,
+            .gfl_list-04,
+            .gfl_list-05,
+            .gfl_list-06 {
+            }
+            .gfl_item-03,
+            .gfl_item-04,
+            .gfl_item-05,
+            .gfl_item-06 {
+            }
+            .gfl_title-03,
+            .gfl_title-04,
+            .gfl_title-05,
+            .gfl_title-06 {
+            }
+            .gfl_link-03,
+            .gfl_link-04,
+            .gfl_link-05,
+            .gfl_link-06 {
+            }
+            .gfl_button-03,
+            .gfl_button-04,
+            .gfl_button-05,
+            .gfl_button-06 {
+            }
+            .gfl_wrapper-03,
+            .gfl_wrapper-04,
+            .gfl_wrapper-05,
+            .gfl_wrapper-06 {
+            }
+            .gfl_inner-03,
+            .gfl_inner-04,
+            .gfl_inner-05,
+            .gfl_inner-06 {
+            }
+            /* 3階層以降に影響あり end */
+            /* 共通 end */
+
+            /* MARK: 階層別 2階層 start */
+            .gfl_list-02 {
+                display: grid;
+                gap: calc(12 * var(--to-rem-func));
+            }
+            .gfl_item-02 {
+            }
+            .gfl_title-02 {
+            }
+            .gfl_link-02 {
+                font-weight: 500;
+            }
+            .gfl_button-02 {
+            }
+            .gfl_wrapper-02 {
+                margin-top: calc(10 * var(--to-rem-func));
+            }
+            .gfl_inner-02 {
+            }
+            /* 3階層 end */
+
+            /* MARK: 階層別 3階層 start */
+            .gfl_list-03 {
+                display: grid;
+                gap: calc(10 * var(--to-rem-func));
+            }
+            .gfl_item-03 {
+            }
+            .gfl_title-03 {
+                gap: calc(8 * var(--to-rem-func));
+                &::before {
+                    content: var(--icon-chevron-right);
+                    font-family: var(--font-awesome);
+                    flex-shrink: 0;
+                    pointer-events: none;
+                    font-size: calc(12 * var(--to-rem-func));
+                }
+            }
+            .gfl_link-03 {
+            }
+            .gfl_button-03 {
+            }
+            .gfl_wrapper-03 {
+                margin-top: calc(10 * var(--to-rem-func));
+            }
+            .gfl_inner-03 {
+            }
+            /* 3階層 end */
+
+            /* MARK: 階層別 4階層 start */
+            .gfl_list-04 {
+                display: grid;
+                gap: calc(10 * var(--to-rem-func));
+            }
+            .gfl_item-04 {
+            }
+            .gfl_title-04 {
+                padding-left: calc(24 * var(--to-rem-func));
+                position: relative;
+                z-index: 0;
+                &::before {
+                    content: var(--icon-chevron-right);
+                    font-family: var(--font-awesome);
+                    position: absolute;
+                    left: calc(12 * var(--to-rem-func));
+                    top: 50%;
+                    transform: translateY(-50%);
+                    font-size: calc(10 * var(--to-rem-func));
+                }
+            }
+            .gfl_link-04 {
+            }
+            .gfl_button-04 {
+            }
+            .gfl_wrapper-04 {
+                margin-top: calc(10 * var(--to-rem-func));
+            }
+            .gfl_inner-04 {
+            }
+            /* 4階層 end */
+
+            /* MARK: 階層別 5階層 start */
+            .gfl_list-05 {
+            }
+            .gfl_item-05 {
+            }
+            .gfl_title-05 {
+                padding-left: calc(36 * var(--to-rem-func));
+                font-size: calc(14 * var(--to-rem-func));
+                position: relative;
+                z-index: 0;
+                &::before {
+                    content: var(--icon-chevron-right);
+                    font-family: var(--font-awesome);
+                    position: absolute;
+                    left: calc(24 * var(--to-rem-func));
+                    top: 50%;
+                    transform: translateY(-50%);
+                    font-size: calc(10 * var(--to-rem-func));
+                }
+            }
+            .gfl_link-05 {
+            }
+            .gfl_button-05 {
+            }
+            .gfl_wrapper-05 {
+            }
+            .gfl_inner-05 {
+            }
+            /* 5階層 end */
+
+            /* MARK: 階層別 6階層 start */
+            /* あれば追加 */
+            /* 6階層 end */
+
+            /* MARK: ステータス start */
+            /* ステータス end */
+        }
+        .gf_menu {
+        }
+        .gf_subMenu {
+            flex-shrink: 0;
+            min-width: calc(240 * var(--to-rem-func));
+        }
+        .gf_links-02 {
+            &.menu {
+                grid-template-columns: 1fr;
+                gap: calc(8 * var(--to-rem-func));
+            }
+            .menu-item {
+                border-bottom: none;
+                a {
+                    padding-block: 0;
+                    padding-inline: 0;
+                }
+                &:nth-child(odd) {
+                    border-right: none;
+                }
+            }
+        }
+    }
+
+    /* MARK: hover */
+    @media (any-hover: hover) {
+        .gf_logo {
+            a {
+                &:hover {
+                    opacity: var(--opacity-hover);
+                }
+            }
+        }
+        a {
+            &:hover {
+                color: var(--color-link);
+            }
+        }
+        @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            .gf_links-wrap a:hover {
+                color: var(--color-secondary);
+                text-decoration-line: underline;
+                text-underline-offset: 0.25em;
+            }
+        }
+    }
+}

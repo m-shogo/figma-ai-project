@@ -1,0 +1,240 @@
+@charset "utf-8";
+/*
+ * CSS用変数・関数の設定
+ */
+/*===============================================
+# MARK: 変数の設定
+=============================================== */
+@property --root-font-size {
+    syntax: '<length>';
+    initial-value: 16px;
+    inherits: false;
+}
+
+:where(:root) {
+    /*
+  「1px を rem に変換する」計算式
+  実質：　calc((1px / 16px) * 1rem)
+  この計算式は、1px を rem に変換するための計算式です。
+  */
+    --to-rem-func: calc(tan(atan2(1px, var(--root-font-size))) * 1rem);
+}
+/*============================
+// MARK: フォント
+//============================*/
+@font-face {
+    font-family: 'local Noto Sans JP';
+    font-weight: 400;
+    font-style: normal;
+    src: local('NotoSansJP-Regular'), url('../../fonts/NotoSansJP-Regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Noto Sans JP';
+    font-weight: 500;
+    font-style: normal;
+    src: local('NotoSansJP-Medium'), url('../../fonts/NotoSansJP-Medium.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Noto Sans JP';
+    font-weight: 600;
+    font-style: normal;
+    src: local('NotoSansJP-SemiBold'), url('../../fonts/NotoSansJP-SemiBold.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Noto Sans JP';
+    font-weight: 700;
+    font-style: normal;
+    src: local('NotoSansJP-Bold'), url('../../fonts/NotoSansJP-Bold.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'local Noto Serif JP';
+    font-weight: 400;
+    font-style: normal;
+    src: local('NotoSerifJP-Regular'), url('../../fonts/NotoSerifJP-Regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Noto Serif JP';
+    font-weight: 500;
+    font-style: normal;
+    src: local('NotoSerifJP-Medium'), url('../../fonts/NotoSerifJP-Medium.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Noto Serif JP';
+    font-weight: 600;
+    font-style: normal;
+    src: local('NotoSerifJP-SemiBold'), url('../../fonts/NotoSerifJP-SemiBold.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Noto Serif JP';
+    font-weight: 700;
+    font-style: normal;
+    src: local('NotoSerifJP-Bold'), url('../../fonts/NotoSerifJP-Bold.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'local Roboto';
+    font-weight: 400;
+    font-style: normal;
+    src: local('Roboto-Regular'), url('../../fonts/Roboto-Regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Roboto';
+    font-weight: 500;
+    font-style: normal;
+    src: local('Roboto-Medium'), url('../../fonts/Roboto-Medium.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Roboto';
+    font-weight: 600;
+    font-style: normal;
+    src: local('Roboto-SemiBold'), url('../../fonts/Roboto-SemiBold.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Roboto';
+    font-weight: 700;
+    font-style: normal;
+    src: local('Roboto-Bold'), url('../../fonts/Roboto-Bold.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'local Zen Kaku Gothic New';
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: local('Zen Kaku Gothic New Regular'), url('../../fonts/ZenKakuGothicNew-Regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Zen Kaku Gothic New';
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+    src: local('Zen Kaku Gothic New Medium'), url('../../fonts/ZenKakuGothicNew-Medium.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Zen Old Mincho';
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+    src: local('Zen Old Mincho Medium'), url('../../fonts/ZenOldMincho-Medium.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Zen Old Mincho';
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+    src: local('Zen Old Mincho SemiBold'), url('../../fonts/ZenOldMincho-SemiBold.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Libre Baskerville';
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: local('Libre Baskerville'), url('../../fonts/LibreBaskerville-Regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'local Libre Baskerville';
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    src: local('Libre Baskerville Bold'), url('../../fonts/LibreBaskerville-Bold.woff2') format('woff2');
+}
+
+/* ==========================================================================
+ * 変数
+ * ========================================================================== */
+:where(:root) {
+    /* ホワイト */
+    --color-neutral-white: #fff;
+    /* プライマリーカラー（Figma color/foreground/main--colorblue） */
+    --color-primary: #003b9a;
+    --color-primary-light: #3167bd;
+    /* セカンダリーカラー */
+    --color-secondary: #fff;
+    --color-tertiary: #f0f7fc;
+    /* アクセント（黄バー・赤）。旧サンプル橙は使わない */
+    --color-accent: #e0cc0c;
+    --color-red: #d55176;
+    /* --color-accent-yellow: #bd9620; */
+    /* --color-accent-purple: #a73073; */
+    /* グレー */
+    --color-gray-text: #707070;
+    --color-gray-border: #ababab;
+    --color-gray-border-02: #eaeaea;
+    --color-gray-border-03: #eeeeee;
+    --color-gray-background: #f8f8f8;
+    /* テキストカラー */
+    --color-text: #00173f;
+    --color-link: #3b64a1;
+    /* ボーダーカラー */
+    --color-separator: #eaeaea;
+    --color-separator--soft: #e7e7e7;
+    --color-separator--blue: #86a3b5;
+    /* 背景カラー */
+    --color-base--bg-blue-soft: #e8fafd;
+    /* エラーカラー */
+    --color-error-text: #e53935;
+    --color-error-border: #e53935;
+    --color-error-background: #ffebee;
+    /* ベース幅 */
+    --width-base: calc(1160 * var(--to-rem-func));
+    --width-base-small: calc(960 * var(--to-rem-func));
+    --width-content: calc(1000 * var(--to-rem-func));
+    --width-main: calc(860 * var(--to-rem-func));
+    --width-side: calc(260 * var(--to-rem-func));
+    /* ベース余白 */
+    --padding-SP: calc(16 * var(--to-rem-func));
+    --padding-TB: calc(60 * var(--to-rem-func));
+    /* transition */
+    --transition-duration: 0.3s;
+    /* opacity */
+    --opacity-hover: 0.7;
+    /* --transition-timing-function: ease-in; */
+    /* ヘッダー高さ */
+    --header-height-SP: calc(72 * var(--to-rem-func));
+    --header-height-PC: calc(103 * var(--to-rem-func));
+    --color-footer: #002c74;
+    --color-beige: #f4f3e9;
+    /* ブロック間の下余白 */
+    --wp-block-margin: calc(24 * var(--to-rem-func));
+    --wp-block-margin-small: calc(16 * var(--to-rem-func));
+    --wp-block-margin-medium: calc(32 * var(--to-rem-func));
+    --wp-block-margin-large: calc(48 * var(--to-rem-func));
+    --wp-block-margin-xlarge: calc(64 * var(--to-rem-func));
+    --wp-block-margin-xxlarge: calc(80 * var(--to-rem-func));
+
+    /* ==========================================================================
+   * フォント
+   * ========================================================================== */
+    /* 日本語サンセリフ体 */
+    --font-sansSerif-ja: 'local Zen Kaku Gothic New', 'Zen Kaku Gothic New', sans-serif;
+    /* 日本語セリフ体 */
+    --font-serif-ja: 'local Zen Old Mincho', 'Zen Old Mincho', serif;
+    /* 英語サンセリフ体 */
+    --font-sansSerif-en: 'local Libre Baskerville', 'Libre Baskerville', serif;
+    /* 英語セリフ体 */
+    --font-serif-en: 'local Libre Baskerville', 'Libre Baskerville', serif;
+    /* FontAwesome */
+    --font-awesome: 'Font Awesome 6 Pro';
+    /* FontAwesome Brands */
+    --font-awesomeBrands: 'Font Awesome 6 Brands';
+
+    /* ==========================================================================
+   * アイコン定義（FontAwesomeのcontent値）
+   * ========================================================================== */
+    --icon-blank: '\f2d2';
+    --icon-file: '\f15c';
+    --icon-pdf: '\f1c1';
+    --icon-zoom: '\f002';
+    --icon-chevron-right: '\f054';
+    --icon-chevron-down: '\f078';
+    --icon-arrow-left: '\f060';
+    --icon-arrow-right: '\f061';
+    --icon-arrow-up: '\f062';
+    --icon-arrow-down: '\f063';
+    --icon-youtube: '\f167';
+    --icon-calendar: '\e0d5';
+    --icon-clock: '\f017';
+    --icon-map-marker-alt: '\f3c5';
+    --icon-check: '\f00c';
+}

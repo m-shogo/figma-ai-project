@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="162" height="14" viewBox="0 0 162 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="star">
+<path id="cross" d="M157 7H93V8H157V11H158V8H162V7H158V4H157V7Z" fill="url(#paint0_linear_0_4)"/>
+<path id="Star 1" d="M81 0L82.8186 4.4969L87.6574 4.83688L83.9426 7.9561L85.1145 12.6631L81 10.094L76.8855 12.6631L78.0574 7.9561L74.3426 4.83688L79.1814 4.4969L81 0Z" fill="url(#paint1_linear_0_4)"/>
+<path id="cross_2" d="M5 7H69V8H5V11H4V8H0V7H4V4H5V7Z" fill="url(#paint2_linear_0_4)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="162" y1="7.5" x2="93" y2="7.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3167BD"/>
+<stop offset="1" stop-color="#003B9A"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_4" x1="74" y1="7" x2="88" y2="7" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3167BD"/>
+<stop offset="1" stop-color="#003B9A"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_4" x1="0" y1="7.5" x2="69" y2="7.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3167BD"/>
+<stop offset="1" stop-color="#003B9A"/>
+</linearGradient>
+</defs>
+</svg>

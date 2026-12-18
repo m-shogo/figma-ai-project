@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="li_marker">
+<path id="Vector" d="M8 2L2 2L2 8H8V2Z" fill="url(#paint0_linear_0_7)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_7" x1="2" y1="5" x2="8" y2="5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#3167BD"/>
+<stop offset="1" stop-color="#003B9A"/>
+</linearGradient>
+</defs>
+</svg>

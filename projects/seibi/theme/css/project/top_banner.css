@@ -1,0 +1,83 @@
+@charset "utf-8";
+/* // ==========================================================================
+// トップバナー top_banner
+// ========================================================================== */
+.top_banner-01 {
+    padding-block: calc(60 * var(--to-rem-func));
+    padding-inline: 0;
+    .list {
+        display: grid;
+        gap: calc(30 * var(--to-rem-func));
+        .row {
+            position: relative;
+            z-index: 0;
+            aspect-ratio: 265 / 80;
+            .item {
+                display: block;
+                width: 100%;
+                height: 100%;
+                transition: opacity var(--transition-duration);
+                &[target='_blank'] {
+                    .title {
+                        &::after {
+                            content: var(--icon-blank);
+                            font-family: var(--font-awesome);
+                        }
+                    }
+                }
+            }
+            &._noImage {
+                .item {
+                    background-color: var(--color-gray-border);
+                }
+            }
+            .image {
+                position: relative;
+                z-index: -1;
+                width: 100%;
+                height: 100%;
+                img {
+                    height: 100%;
+                }
+            }
+            .title {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: absolute;
+                top: 0;
+                left: 0;
+                padding: calc(10 * var(--to-rem-func));
+                width: 100%;
+                height: 100%;
+                color: var(--color-secondary);
+                font-weight: 700;
+                text-align: center;
+                text-decoration: none;
+            }
+        }
+    }
+
+    @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
+        .list {
+            grid-template-columns: repeat(4, 1fr);
+            .row {
+                .item {
+                }
+            }
+        }
+    }
+
+    /* MARK: hover */
+    @media (any-hover: hover) {
+        .list {
+            .row {
+                a.item {
+                    &:hover {
+                        opacity: var(--opacity-hover);
+                    }
+                }
+            }
+        }
+    }
+}

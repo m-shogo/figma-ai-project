@@ -1,0 +1,146 @@
+@charset "utf-8";
+/* // ==========================================================================
+// サイト共通ローカルナビ
+// ========================================================================== */
+.local_navigation {
+    width: calc(260 * var(--to-rem-func));
+    max-width: 100%;
+    padding: calc(40 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+    background-color: var(--color-secondary);
+    box-shadow: 0 0 calc(20 * var(--to-rem-func)) #00000029;
+    .module_menu {
+    .mm_title-02,
+    .lnl_title-02 {
+        display: block;
+        background-color: transparent;
+        text-align: left;
+    }
+    .mm_link-02,
+    .lnl_link-02 {
+        display: inline;
+        padding: 0;
+        background-color: transparent;
+        color: var(--color-primary);
+        font-family: var(--font-serif-ja);
+        font-weight: 500;
+        font-size: calc(16 * var(--to-rem-func));
+        letter-spacing: 0.1em;
+        line-height: 1;
+    }
+    .mm_title-02::after,
+    .lnl_title-02::after {
+        content: "";
+        display: block;
+        width: calc(220 * var(--to-rem-func));
+        height: calc(7 * var(--to-rem-func));
+        margin-top: calc(20 * var(--to-rem-func));
+        background-image: url("../../images/common/local-nav-rule.svg");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: calc(220 * var(--to-rem-func)) calc(7 * var(--to-rem-func));
+    }
+    .mm_button-02,
+    .mm_button-03,
+    .mm_button-04,
+    .lnl_button-02,
+    .lnl_button-03,
+    .lnl_button-04 {
+        display: none;
+    }
+    .mm_wrapper-02,
+    .lnl_wrapper-02 {
+        margin-top: calc(20 * var(--to-rem-func));
+        grid-template-rows: 1fr;
+    }
+    .mm_list-02,
+    .lnl_list-02 {
+        display: flex;
+        flex-direction: column;
+        gap: calc(20 * var(--to-rem-func));
+    }
+    .mm_item-03,
+    .mm_item-04,
+    .lnl_item-03,
+    .lnl_item-04 {
+        border: 0;
+    }
+    .mm_title-03,
+    .mm_title-04,
+    .lnl_title-03,
+    .lnl_title-04 {
+        background-color: transparent;
+    }
+    .mm_link-03,
+    .mm_link-04,
+    .lnl_link-03,
+    .lnl_link-04 {
+        display: flex;
+        align-items: flex-start;
+        gap: calc(10 * var(--to-rem-func));
+        padding: 0;
+        background-color: transparent;
+        color: var(--color-primary);
+        font-family: var(--font-serif-ja);
+        font-weight: 500;
+        font-size: calc(14 * var(--to-rem-func));
+        line-height: 1.3;
+        text-decoration: none;
+    }
+    .mm_item-03._noChild .mm_link-03::before,
+    .lnl_item-03._noChild .lnl_link-03::before,
+    .mm_link-03::before,
+    .lnl_link-03::before {
+        content: "";
+        flex: 0 0 auto;
+        width: calc(10 * var(--to-rem-func));
+        height: calc(10 * var(--to-rem-func));
+        margin-top: calc(4 * var(--to-rem-func));
+        background-image: url("../../images/common/local-nav-marker.svg");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: calc(10 * var(--to-rem-func)) calc(10 * var(--to-rem-func));
+    }
+    .mm_item-03._noChild .mm_link-03::after,
+    .lnl_item-03._noChild .lnl_link-03::after,
+    .mm_link-03::after,
+    .lnl_link-03::after,
+    .mm_link-04::after,
+    .lnl_link-04::after {
+        content: none;
+    }
+    .current-menu-item > .mm_title-03 .mm_link-03,
+    .current-menu-item > .lnl_title-03 .lnl_link-03,
+    .current-menu-ancestor > .mm_title-03 .mm_link-03,
+    .current-menu-ancestor > .lnl_title-03 .lnl_link-03 {
+        color: #003b9a80;
+    }
+    .mm_list-03,
+    .lnl_list-03 {
+        display: flex;
+        flex-direction: column;
+        gap: calc(16 * var(--to-rem-func));
+        margin-top: calc(16 * var(--to-rem-func));
+        padding-left: calc(20 * var(--to-rem-func));
+    }
+    .mm_link-04::before,
+    .lnl_link-04::before {
+        content: "";
+        flex: 0 0 auto;
+        width: calc(6 * var(--to-rem-func));
+        height: 1px;
+        margin-top: 0.65em;
+        background-image: url("../../images/common/local-nav-dash.svg");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: calc(6 * var(--to-rem-func)) 1px;
+    }
+    @media (any-hover: hover) {
+        .mm_link-03:hover,
+        .lnl_link-03:hover,
+        .mm_link-04:hover,
+        .lnl_link-04:hover {
+            color: #003b9a80;
+        }
+    }
+    }
+}

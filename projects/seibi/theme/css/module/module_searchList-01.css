@@ -1,0 +1,52 @@
+@charset "utf-8";
+/* // ==========================================================================
+// 検索結果リストモジュール
+// ========================================================================== */
+.module_searchList-01 {
+    .row {
+        position: relative;
+        border-bottom: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+        &:first-child {
+            border-top: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+        }
+        .item {
+            display: block;
+            padding-block: calc(20 * var(--to-rem-func));
+            padding-inline: 0 calc(40 * var(--to-rem-func));
+            color: var(--color-text);
+            text-decoration: none;
+            transition: color var(--transition-duration);
+            &::after {
+                content: '\f105';
+                display: block;
+                position: absolute;
+                right: calc(20 * var(--to-rem-func));
+                top: 50%;
+                font-family: var(--font-awesome);
+                font-size: calc(20 * var(--to-rem-func));
+                transform: translateY(-50%);
+                transition: color var(--transition-duration);
+            }
+        }
+    }
+
+    @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+        .row {
+            .item {
+                padding-block: calc(20 * var(--to-rem-func));
+                padding-inline: calc(20 * var(--to-rem-func)) calc(40 * var(--to-rem-func));
+            }
+        }
+    }
+
+    /* MARK: hover */
+    @media (any-hover: hover) {
+        .row {
+            a.item {
+                &:hover {
+                    color: var(--color-link);
+                }
+            }
+        }
+    }
+}

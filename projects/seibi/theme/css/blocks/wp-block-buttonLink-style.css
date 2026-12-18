@@ -1,0 +1,250 @@
+@charset "utf-8";
+/*　// ------------------------------
+// ボタンリンク
+// ------------------------------　*/
+/* ///////// デフォルト設定 ///////// */
+.block-editor_wrap,
+.editor-styles-wrapper {
+    .wp-block-buttons {
+        margin-top: var(--wp-block-margin);
+        display: flex;
+        flex-wrap: wrap;
+            gap: calc(12 * var(--to-rem-func));
+        & + & {
+            margin-top: var(--wp-block-margin-large);
+        }
+        .wp-block-button {
+            display: block;
+            &:not(.has-custom-width) {
+                /* デフォルトサイズ */
+                width: 100%;
+            }
+            .wp-block-button__link {
+                position: relative;
+                text-decoration: none;
+                font-family: var(--font-serif-ja);
+                font-size: calc(14 * var(--to-rem-func));
+                min-height: calc(60 * var(--to-rem-func));
+                font-weight: 500;
+                line-height: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                box-sizing: border-box;
+                border: 1px solid transparent;
+                border-radius: 0;
+                background-color: transparent;
+                background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
+                color: var(--color-secondary);
+                padding-block: calc(12 * var(--to-rem-func));
+                padding-inline: calc(40 * var(--to-rem-func));
+                letter-spacing: 0.05em;
+                transition: background-color var(--transition-duration), background-image var(--transition-duration), color var(--transition-duration), border-color var(--transition-duration);
+                max-width: 100%;
+                &.has-text-align-center {
+                    justify-content: center;
+                    padding-block: calc(12 * var(--to-rem-func));
+                    padding-inline: calc(35 * var(--to-rem-func));
+                }
+                &.has-text-align-right {
+                    justify-content: flex-end;
+                }
+                &::after {
+                    content: '';
+                    position: absolute;
+                    right: calc(20 * var(--to-rem-func));
+                    top: 50%;
+                    width: calc(16.3 * var(--to-rem-func));
+                    height: calc(3.9 * var(--to-rem-func));
+                    transform: translateY(-50%);
+                    background: url('../../images/common/icon-button-arrow.svg') center / 100% 100% no-repeat;
+                    transition: transform var(--transition-duration);
+                }
+                &[target='_blank'] {
+                    &::after {
+                        content: var(--icon-blank);
+                        width: auto;
+                        height: auto;
+                        background: none;
+                        font-family: var(--font-awesome);
+                        font-weight: 400;
+                        font-size: calc(14 * var(--to-rem-func));
+                    }
+                }
+                &[href$='.pdf'] {
+                    &::after {
+                        content: var(--icon-pdf);
+                        width: auto;
+                        height: auto;
+                        background: none;
+                        font-family: var(--font-awesome);
+                        font-weight: 400;
+                        font-size: calc(14 * var(--to-rem-func));
+                    }
+                }
+                &[href$='.doc'],
+                &[href$='.docx'],
+                &[href$='.docm'],
+                &[href$='.xls'],
+                &[href$='.xlsx'],
+                &[href$='.xlsm'],
+                &[href$='.png'],
+                &[href$='.jpg'],
+                &[href$='.jpeg'],
+                &[href$='.gif'],
+                &[href$='.webp'] {
+                    &::after {
+                        content: var(--icon-file);
+                        width: auto;
+                        height: auto;
+                        background: none;
+                        font-family: var(--font-awesome);
+                        font-weight: 400;
+                        font-size: calc(14 * var(--to-rem-func));
+                    }
+                }
+            }
+            &.is-style-outline {
+                .wp-block-button__link {
+                    background-image: none;
+                    background-color: var(--color-secondary);
+                    color: var(--color-primary);
+                    border-color: var(--color-primary-light);
+                    &::after {
+                        background-image: url('../../images/common/icon-button-arrow-hover.svg');
+                    }
+                }
+            }
+            /* ///////// 個別設定 /////////　*/
+            /* ボタン小 */
+            &.is-style-small {
+                .wp-block-button__link {
+                    min-height: calc(36 * var(--to-rem-func));
+                    gap: calc(8 * var(--to-rem-func));
+                    border: none;
+                    border-radius: 0;
+                    background-color: transparent;
+                    background-image: none;
+                    color: var(--color-text);
+                    padding-block: 0;
+                    padding-inline: 0;
+                    transition: none;
+                    max-width: 100%;
+                    &.has-text-align-center {
+                        justify-content: left;
+                        text-align: center;
+                    }
+                    &.has-text-align-right {
+                        justify-content: left;
+                        text-align: right;
+                    }
+                    &::before {
+                        content: var(--icon-arrow-right);
+                        font-family: var(--font-awesome);
+                        font-weight: 400;
+                        font-size: calc(17 * var(--to-rem-func));
+                        color: var(--color-secondary);
+                        flex-shrink: 0;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: calc(36 * var(--to-rem-func));
+                        height: calc(36 * var(--to-rem-func));
+                        border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
+                        border-radius: 50%;
+                        background-color: var(--color-primary);
+                        transition: background-color var(--transition-duration), color var(--transition-duration);
+                    }
+                    &::after {
+                        content: none;
+                    }
+                    &[target='_blank'] {
+                        &::before {
+                            content: var(--icon-blank);
+                        }
+                    }
+                    &[href$='.doc'],
+                    &[href$='.docx'],
+                    &[href$='.docm'],
+                    &[href$='.xls'],
+                    &[href$='.xlsx'],
+                    &[href$='.xlsm'],
+                    &[href$='.png'],
+                    &[href$='.jpg'],
+                    &[href$='.jpeg'],
+                    &[href$='.gif'],
+                    &[href$='.webp'] {
+                        &::before {
+                            content: var(--icon-file);
+                        }
+                    }
+                    &[href$='.pdf'] {
+                        &::before {
+                            content: var(--icon-pdf);
+                        }
+                    }
+                }
+            }
+        }
+
+        @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
+            gap: calc(12 * var(--to-rem-func));
+            .wp-block-button {
+                &.has-custom-width {
+                    width: 100%;
+                }
+                &:not(.has-custom-width) {
+                    width: auto;
+                    min-width: calc(278 * var(--to-rem-func));
+                }
+                .wp-block-button__link {
+                    padding-block: calc(16 * var(--to-rem-func));
+                    padding-inline: calc(40 * var(--to-rem-func));
+                    min-height: calc(60 * var(--to-rem-func));
+                    font-size: calc(14 * var(--to-rem-func));
+                }
+            }
+        }
+    }
+}
+
+.block-editor_wrap {
+    /* MARK: hover */
+    @media (any-hover: hover) {
+        .wp-block-button {
+            &:has(.wp-block-button__link[href]:hover) {
+                .wp-block-button__link {
+                    background-image: none;
+                    background-color: var(--color-secondary);
+                    color: var(--color-primary);
+                    border-color: var(--color-primary-light);
+                    &::after {
+                        background-image: url('../../images/common/icon-button-arrow-hover.svg');
+                    }
+                }
+                &.is-style-outline {
+                    .wp-block-button__link {
+                        background-color: var(--color-primary);
+                        color: var(--color-secondary);
+                    }
+                }
+                &.is-style-small {
+                    .wp-block-button__link {
+                        color: var(--color-text);
+                        &::before {
+                            background-color: var(--color-secondary);
+                            color: var(--color-primary);
+                        }
+                        &[href$='.pdf'] {
+                            &::before {
+                                background-color: var(--color-primary);
+                                color: var(--color-secondary);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

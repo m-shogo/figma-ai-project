@@ -1,0 +1,47 @@
+@charset "utf-8";
+/*
+ * 印刷用CSS
+ */
+
+@media print {
+    @page {
+        size: A4 portrait !important; /* A4縦向きを指定 */
+    }
+    body {
+        width: 1280px !important;
+        zoom: 0.6 !important; /* A4縦（約794px）に収まるよう縮小（794 ÷ 1280 ≒ 0.62） */
+    }
+    details {
+        height: auto !important;
+        max-height: none !important;
+    }
+    .gf_pageTop {
+        display: none !important;
+    }
+    .global_header {
+        transform: none !important;
+    }
+    .global_footer [class*='gfl_wrapper'],
+    .global_navigation [class*='gnl_wrapper'],
+    .module_dropdown [class*='mdd_wrapper'],
+    .module_menu [class*='mm_wrapper'] {
+        grid-template-rows: 1fr !important;
+    }
+    .swiper-wrapper {
+        transition-duration: 0ms !important;
+        transition-delay: 0ms !important;
+    }
+    .swiper-slide {
+        width: 100% !important;
+        opacity: 1 !important;
+        transition-duration: 0ms !important;
+        transition-delay: 0ms !important;
+        &:first-child {
+            position: relative !important;
+            left: 0 !important;
+            top: 0 !important;
+            transform: none !important;
+            z-index: 1 !important;
+        }
+    }
+}
