@@ -20,9 +20,9 @@
     span[style*='text-decoration: underline'] {
         /* ブロックにstyle属性で吐き出されるため、!importantを使用して上書き */
         text-decoration-line: underline !important;
-        text-decoration-color: currentColor !important;
-        text-decoration-thickness: calc(1 * var(--to-rem-func)) !important;
-        text-underline-offset: calc(2 * var(--to-rem-func)) !important;
+        text-decoration-color: var(--color-red) !important;
+        text-decoration-thickness: 0.1em !important;
+        text-underline-offset: 0.2em !important;
         text-decoration-skip-ink: none !important;
     }
     p.has-small-font-size {
@@ -39,7 +39,7 @@
     }
     p:is(:not([class]), .wp-block-paragraph, .block-editor-rich-text__editable, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
         margin-top: var(--wp-block-margin);
-        & + p:is(:not([class]), .has-text-align-left, .has-text-align-right, .has-text-align-center) {
+        & + p:is(:not([class]), .wp-block-paragraph, .has-text-align-left, .has-text-align-right, .has-text-align-center) {
             margin-top: calc(15 * var(--to-rem-func));
         }
         &:first-child {
@@ -55,7 +55,6 @@
     }
 
     /* MARK: 特定のブロックとの余白 */
-    p:is(:not([class]), .has-background, .has-text-align-left, .has-text-align-right, .has-text-align-center),
     ul,
     ol,
     .wp-block-flexible-table-block-table,
@@ -69,14 +68,47 @@
         }
     }
 
-    /* MARK: 背景色があるブロック */
+    /* MARK: 背景色・枠線のテキストボックス */
     div.wp-block-group.has-background,
     div.wp-block-column.has-background,
+    div.wp-block-group.is-style-bordered,
+    div.wp-block-column.is-style-bordered,
     p.has-background {
-        background-color: var(--color-secondary);
-        padding: calc(32 * var(--to-rem-func));
+        padding: calc(32 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
-            padding: calc(40 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
+            padding: calc(40 * var(--to-rem-func));
+        }
+        h4:is(:not([class]), .wp-block-heading) {
+            margin-bottom: calc(20 * var(--to-rem-func));
+            @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+                margin-bottom: calc(16 * var(--to-rem-func));
+            }
+            & + p {
+                margin-top: 0;
+            }
+        }
+    }
+    div.wp-block-group.is-style-bordered,
+    div.wp-block-column.is-style-bordered {
+        background-color: var(--color-secondary);
+        border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
+    }
+    .wp-block-group.is-style-bordered,
+    .wp-block-group.has-background {
+        margin-top: calc(20 * var(--to-rem-func));
+        @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            margin-top: calc(48 * var(--to-rem-func));
+        }
+    }
+    p + .wp-block-group.is-style-bordered,
+    p + .wp-block-group.has-background,
+    p + .wp-block-columns:has(.is-style-bordered) {
+        margin-top: calc(40 * var(--to-rem-func));
+    }
+    .wp-block-columns:has(.is-style-bordered) {
+        margin-top: calc(20 * var(--to-rem-func));
+        @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            margin-top: calc(48 * var(--to-rem-func));
         }
     }
 }

@@ -10,9 +10,10 @@
             margin-top: var(--wp-block-margin-large);
         }
         &.is-layout-flex {
-            gap: calc(32 * var(--to-rem-func)) calc(24 * var(--to-rem-func));
+            align-items: stretch;
+            gap: calc(20 * var(--to-rem-func));
             @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
-                gap: calc(32 * var(--to-rem-func));
+                gap: calc(40 * var(--to-rem-func));
             }
         }
         .wp-block-column {
