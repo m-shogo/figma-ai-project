@@ -1,25 +1,39 @@
 {
   "manifest_version": 3,
   "name": "Figma Chat Continuation — Experimental",
-  "version": "0.2.3",
-  "description": "指定した既存チャットへFigma選択付き指示を送信。既定は停止。外部通信・回答本文の収集なし。",
+  "version": "0.20.5",
+  "description": "指定した既存チャットへFigma選択付き指示を送信。既定は停止。通信はSlack通知とGitHub公開APIのみ。回答本文の収集なし（画像制作では自分の依頼で生成された画像だけをダウンロードフォルダへ保存）。",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
     "alarms",
-    "scripting"
+    "scripting",
+    "notifications",
+    "downloads"
   ],
   "optional_host_permissions": [
-    "https://chatgpt.com/*"
+    "https://chatgpt.com/*",
+    "https://slack.com/*",
+    "https://api.github.com/*"
   ],
   "background": {
     "service_worker": "worker.mjs",
     "type": "module"
   },
   "action": {
-    "default_popup": "popup.html"
+    "default_title": "Figma継続送信（クリックでダッシュボードを開く）",
+    "default_icon": {
+      "16": "icons/icon-off-16.png",
+      "32": "icons/icon-off-32.png"
+    }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'"
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://slack.com https://api.github.com"
+  },
+  "icons": {
+    "16": "icons/icon-off-16.png",
+    "32": "icons/icon-off-32.png",
+    "48": "icons/icon-off-48.png",
+    "128": "icons/icon-off-128.png"
   }
 }

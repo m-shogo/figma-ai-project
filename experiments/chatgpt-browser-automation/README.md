@@ -39,6 +39,8 @@ Authority: ../../AGENTS.md、../../docs/agent-recurring-work-preflight.md、../.
 - README.md: ゴール・対象・設計の正本
 - LEARNINGS.md: 失敗、観測、回復、次回試験の記録
 - ACCEPTANCE.md: 実装・機種別QA・無人運用へのゲート
+- REBUILD-SPEC.md: 消失した0.29.0を0.2.3から作り直すための機能一覧と段階計画（2026-12-01）
+- tests/popup-preview.html: 設定画面をサンプルデータで表示するローカル専用プレビュー（`?s=ok|dup|auth|unknown`。ChatGPTへは接続しない）
 - 将来の実装は common/、modern/、legacy/、tests/ に必要に応じて分離する。未作成の実装ディレクトリを完成扱いしない。
 
 ## 現状
