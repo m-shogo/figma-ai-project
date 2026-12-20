@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19T09:17:31+00:00",
+  "updated_at": "2026-12-20T09:26:58+00:00",
   "fingerprints": {
     "figma-release-notes": "c89a9f61288cb2c301e2e7862137d859f254959c0a2300916a384bd165c0e716",
     "figma-auto-layout-current": "6aa0c637a9f86321a1db061e49edaf386a18cde066f037caaf1dabcf5482eb6e",
@@ -14,7 +14,7 @@
     "figma-mcp-tools": "8a1ff6cce5b19d19c9cd80460bd7de55ff09f332dd6656f4be43c5503cbb0c95",
     "figma-code-connect-releases": "c37ed59330eb9b592ea32c2d6a502d84cbd19614c7edc53717894b35c28417aa",
     "mcp-spec-releases": "98a021f7b460f9a3980efeb31c5af68395d6c2beaa5c809f0bd640ab3c83d210",
-    "mcp-spec-latest": "62c304ed285e8728010b2fa9934bb8ce1687491c3ea7d57d00c5b2b7492e6172",
+    "mcp-spec-latest": "f00c7b6adf3b723e5e57d3613d9bc0cc5724b4f296805ceacbe03a76085db2f4",
     "openai-product-release-notes": "96cdeb7a927134e0f9fd6ae705d86d74a050865296a7cefb3569ea803defda4d",
     "openai-codex-changelog": "46189526d70df10960867b4bbc6c5a15a48d2589767d1cb00ee7ce920891b22f",
     "claude-code-releases": "69a487927faf317af258adc886d976e0d1ddf55d8679f7f45847ba6281d4d1a4",
@@ -28,7 +28,7 @@
     "lighthouse-ci-releases": "3d6e3cf301062289dc841de529b4ef646d53be743462a3b9ff43f2da436fcb1c",
     "svgo-releases": "84d12299ec1df40268307327551bbaff33fb8dd51151020ed55ab3515d82ec86",
     "web-features-releases": "939e0df37967fc7de07f4ceb880517b8270d4866eae2fae61b3c47b4bac19b2c",
-    "mdn-browser-compat-data-releases": "041112aacff4120195726002ed7e8a104a9d0e21ab5074ed8e06c4fbd9af286b",
+    "mdn-browser-compat-data-releases": "072fb98318073316d3aad6fbf97b4dde5cbfdd9c655f69f463016c836fe0ba0e",
     "w3c-wai-news": "ebda564a5756b4d17148271d767de67827a842182d682a97cedb5a36eca5f846",
     "design-tokens-spec": "e7526f9a4360fd590555d5b3a1107042f18a6ace66a09cbbfd266f86621266fb",
     "style-dictionary-releases": "955481f7294b4f8b8d0c5086623ef1933ebe0b483af8a421ba000ebd6b365dca",
