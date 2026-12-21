@@ -39,6 +39,7 @@
         font-weight: 400;
         font-size: calc(16 * var(--to-rem-func));
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     .top_intro_button {
@@ -175,6 +176,7 @@
         font-size: calc(16 * var(--to-rem-func));
         font-weight: 400;
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     .top_origin_cards {
@@ -353,6 +355,7 @@
         font-size: calc(16 * var(--to-rem-func));
         font-weight: 400;
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     .top_history_button {
@@ -604,6 +607,7 @@
         font-family: var(--font-sansSerif-ja);
         font-size: calc(16 * var(--to-rem-func));
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     .top_school_about {
