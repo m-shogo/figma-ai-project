@@ -80,7 +80,7 @@
                 height: calc(2 * var(--to-rem-func));
                 content: '';
                 background-color: var(--color-tertiary);
-                transition: background-color var(--transition-duration);
+                transition: background-color var(--transition-duration), rotate var(--transition-duration);
             }
             &::before {
             }
