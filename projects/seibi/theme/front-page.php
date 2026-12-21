@@ -67,6 +67,17 @@
     <?php endif; ?>
 </div>
 <div id="global_contents" class="global_contents">
+    <section class="top_intro">
+        <h2 class="top_intro_title">一人ひとりを大切にする教育の土台</h2>
+        <p class="top_intro_text">星美学園では、理性・宗教・慈愛に基づく「予防教育法による全人間教育」を建学の精神とし、<br>一人ひとりをかけがえのない存在として大切にする教育を実践しています。<br>青少年・保護者・教育者が一つになって教育共同体を築くことも、学園の教育理念として大切にしています。</p>
+        <div class="top_intro_button block-editor_wrap">
+            <div class="wp-block-buttons">
+                <div class="wp-block-button">
+                    <a class="wp-block-button__link" href="<?php echo esc_url(home_url('/about_us/policy/')); ?>">建学の精神・教育理念</a>
+                </div>
+            </div>
+        </div>
+    </section>
     <section id="top_news-01" class="top_news-01">
         <div class="top_news_layout">
             <h2 class="top_heading">
