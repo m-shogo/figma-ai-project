@@ -69,3 +69,7 @@ if (locate_template('inc/shortcode.php') !== '') {
 if (locate_template('inc/menu.php') !== '') {
     require_once locate_template('inc/menu.php');
 }
+
+if (locate_template('inc/school-news.php') !== '') {
+    require_once locate_template('inc/school-news.php');
+}

@@ -211,27 +211,16 @@
             </h2>
             <div class="top_news_main">
                 <div class="top_news_tabs">
-                    <a class="top_news_tab" href="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ</a>
-                    <a class="top_news_tab is-current" href="<?php echo esc_url(home_url('/news/')); ?>" aria-current="true">学園からのお知らせ</a>
+                    <a class="top_news_tab is-current" href="<?php echo esc_url(home_url('/school_news/')); ?>" aria-current="true">各学校のお知らせ</a>
+                    <a class="top_news_tab" href="<?php echo esc_url(home_url('/news/')); ?>">学園からのお知らせ</a>
                 </div>
                 <label class="top_news_select">
                     <select onchange="if (this.value) location.href = this.value">
-                        <option value="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ</option>
-                        <option value="<?php echo esc_url(home_url('/news/')); ?>" selected>学園からのお知らせ</option>
+                        <option value="<?php echo esc_url(home_url('/school_news/')); ?>" selected>各学校のお知らせ</option>
+                        <option value="<?php echo esc_url(home_url('/news/')); ?>">学園からのお知らせ</option>
                     </select>
                 </label>
-                <?php
-                $arg = array(
-                    'posts_per_page' => 5,
-                    'orderby' => 'date',
-                    'order' => 'DESC'
-                );
-                $posts = get_posts($arg);
-                if ($posts): ?>
-                    <?php get_template_part('template-parts/_list-news'); ?>
-                <?php else: ?>
-                    <p>お知らせはありません。</p>
-                <?php endif; ?>
+                <?php get_template_part('template-parts/_list-school-news', null, array('context' => 'top')); ?>
                 <div class="top_news_buttons block-editor_wrap">
                     <div class="wp-block-buttons">
                         <div class="wp-block-button"><a class="wp-block-button__link" href="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ一覧</a></div>
