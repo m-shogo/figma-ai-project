@@ -73,8 +73,7 @@ function get_breadcrumb_trail()
 
   if (is_home()) {
     // 投稿一覧ページ
-    $post_top_id = get_option('page_for_posts');
-    $trail->addItem(get_the_title($post_top_id));
+    $trail->addItem('お知らせ');
     return $trail;
   }
 
@@ -124,6 +123,11 @@ function get_breadcrumb_trail()
   // ===========================================
   // デフォルト設定
   // ===========================================
+  if (is_page('school_news')) {
+    $trail->addItem('お知らせ');
+    return $trail;
+  }
+
   if (is_page() && !get_post()->post_parent) {
     // 親なし固定ページ
     $trail->addItem(get_the_title());
@@ -143,7 +147,7 @@ function get_breadcrumb_trail()
   if (is_singular('post')) {
     // 投稿詳細ページ
     $post_top_id = get_option('page_for_posts');
-    $trail->addItem(get_the_title($post_top_id), get_permalink($post_top_id));
+    $trail->addItem('お知らせ', get_permalink($post_top_id));
 
     // カテゴリがある場合は最初のカテゴリを表示
     // $categories = get_the_category();
@@ -208,7 +212,7 @@ function get_breadcrumb_trail()
   if (is_category()) {
     // カテゴリアーカイブ
     $post_top_id = get_option('page_for_posts');
-    $trail->addItem(get_the_title($post_top_id), get_permalink($post_top_id));
+    $trail->addItem('お知らせ', get_permalink($post_top_id));
 
     $category = get_queried_object();
 
@@ -275,7 +279,7 @@ function get_breadcrumb_trail()
 
     if ($post_type === 'post') {
       $post_top_id = get_option('page_for_posts');
-      $trail->addItem(get_the_title($post_top_id), get_permalink($post_top_id));
+      $trail->addItem('お知らせ', get_permalink($post_top_id));
     } else {
       $post_type_obj = get_post_type_object($post_type);
       $trail->addItem($post_type_obj->label, get_post_type_archive_link($post_type));
