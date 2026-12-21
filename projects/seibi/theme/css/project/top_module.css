@@ -915,12 +915,6 @@
     }
 
     @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
-        position: absolute;
-        left: 0;
-        bottom: calc(50 * var(--to-rem-func));
-        z-index: 10;
-        padding-top: 0;
-        width: 100%;
         .notice {
             display: grid;
             grid-template-columns: calc(200 * var(--to-rem-func)) 1fr;
