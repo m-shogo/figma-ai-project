@@ -678,14 +678,19 @@
         font-family: var(--font-sansSerif-ja);
         font-size: calc(14 * var(--to-rem-func));
         line-height: 1;
+        letter-spacing: 0;
     }
     .top_school_name {
         font-family: var(--font-serif-ja);
         font-weight: 500;
-        font-size: calc(20 * var(--to-rem-func));
-        line-height: 1;
+        font-size: calc(18 * var(--to-rem-func));
+        line-height: 1.2;
+        letter-spacing: 0;
         color: var(--color-primary);
         margin-bottom: calc(8 * var(--to-rem-func));
+    }
+    .top_school_card[href*="salesian-setagaya"] .top_school_name {
+        letter-spacing: -0.05em;
     }
     .top_school_text {
         font-family: var(--font-sansSerif-ja);
@@ -760,6 +765,13 @@
         .top_school_tag,
         .top_school_name {
             margin-bottom: 0;
+        }
+        .top_school_name {
+            font-size: calc(20 * var(--to-rem-func));
+            line-height: 1;
+        }
+        .top_school_card[href*="salesian-setagaya"] .top_school_name {
+            letter-spacing: 0;
         }
         .top_school_text {
             max-width: calc(485 * var(--to-rem-func));
