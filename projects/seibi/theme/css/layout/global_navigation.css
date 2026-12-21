@@ -338,8 +338,10 @@
         }
 
         .gn_container {
+            width: fit-content;
             height: fit-content;
             margin-left: auto;
+            background-color: transparent;
         }
         .gn_subMenu {
             display: flex;
