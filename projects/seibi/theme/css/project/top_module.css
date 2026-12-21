@@ -80,29 +80,54 @@
 .global_contents > .top_origin {
     position: relative;
     overflow: hidden;
-    padding-block: calc(40 * var(--to-rem-func));
+    padding-block: calc(64 * var(--to-rem-func));
     background-color: var(--color-beige);
     .top_origin_photo {
-        position: relative;
-        z-index: 1;
-        height: calc(220 * var(--to-rem-func));
-        margin-bottom: calc(24 * var(--to-rem-func));
+        position: absolute;
+        z-index: 0;
+        top: calc(332 * var(--to-rem-func));
+        left: 0;
+        width: 100%;
+        height: calc(455 * var(--to-rem-func));
+        margin: 0;
         overflow: hidden;
         img {
             position: absolute;
-            width: calc(1363 * var(--to-rem-func));
-            height: calc(633 * var(--to-rem-func));
+            width: calc(1037 * var(--to-rem-func));
+            height: calc(481 * var(--to-rem-func));
             max-width: none;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -42%);
+            left: calc(-494 * var(--to-rem-func));
+            top: calc(-8 * var(--to-rem-func));
         }
     }
     .top_origin_layout {
         display: grid;
-        gap: calc(24 * var(--to-rem-func));
+        grid-template-columns: calc(64 * var(--to-rem-func)) minmax(0, 1fr);
+        column-gap: calc(32 * var(--to-rem-func));
+        align-items: start;
+        position: relative;
+        z-index: 1;
         width: min(100% - calc(32 * var(--to-rem-func)), calc(1161 * var(--to-rem-func)));
         margin-inline: auto;
+    }
+    .top_origin_main {
+        display: contents;
+    }
+    .top_heading {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    .top_origin_lead {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .top_origin_cards {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .top_origin_button {
+        grid-column: 1 / -1;
+        grid-row: 3;
     }
     .top_heading {
         display: flex;
@@ -144,7 +169,7 @@
         color: var(--color-primary);
     }
     .top_origin_lead {
-        max-width: calc(680 * var(--to-rem-func));
+        max-width: calc(247 * var(--to-rem-func));
         margin: 0;
         font-family: var(--font-sansSerif-ja);
         font-size: calc(16 * var(--to-rem-func));
@@ -154,15 +179,16 @@
     }
     .top_origin_cards {
         display: grid;
-        gap: calc(12 * var(--to-rem-func));
-        margin: calc(40 * var(--to-rem-func)) 0 0;
+        gap: calc(8 * var(--to-rem-func));
+        margin: calc(24 * var(--to-rem-func)) 0 0;
         padding: 0;
         list-style: none;
     }
     .top_origin_card {
         position: relative;
-        min-height: calc(224 * var(--to-rem-func));
-        padding: calc(32 * var(--to-rem-func)) calc(24 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
+        width: calc(230 * var(--to-rem-func));
+        min-height: 0;
+        padding: calc(24 * var(--to-rem-func)) calc(24 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
         background-color: var(--color-secondary);
     }
     .top_origin_name {
@@ -206,7 +232,7 @@
         margin-top: calc(40 * var(--to-rem-func));
         .wp-block-buttons {
             margin-top: 0;
-            justify-content: flex-start;
+            justify-content: center;
         }
         .wp-block-button:not(.has-custom-width) {
             width: min(100%, calc(300 * var(--to-rem-func)));
@@ -221,25 +247,42 @@
     @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
         padding-block: calc(80 * var(--to-rem-func));
         .top_origin_photo {
-            position: absolute;
+            z-index: 1;
             top: 0;
             right: 0;
+            left: auto;
             width: calc(570 * var(--to-rem-func));
             height: 100%;
-            margin: 0;
             img {
+                width: calc(1363 * var(--to-rem-func));
+                height: calc(633 * var(--to-rem-func));
                 left: calc(-444 * var(--to-rem-func));
                 top: calc(-2 * var(--to-rem-func));
-                transform: none;
             }
         }
         .top_origin_layout {
+            z-index: auto;
             grid-template-columns: calc(74 * var(--to-rem-func)) minmax(0, 1fr);
             column-gap: calc(40 * var(--to-rem-func));
-            align-items: start;
+        }
+        .top_origin_main {
+            display: block;
+        }
+        .top_origin_lead {
+            max-width: calc(680 * var(--to-rem-func));
         }
         .top_origin_cards {
             grid-template-columns: repeat(3, calc(230 * var(--to-rem-func)));
+            gap: calc(12 * var(--to-rem-func));
+            margin-top: calc(40 * var(--to-rem-func));
+        }
+        .top_origin_card {
+            width: auto;
+            min-height: calc(224 * var(--to-rem-func));
+            padding: calc(32 * var(--to-rem-func)) calc(24 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
+        }
+        .top_origin_button .wp-block-buttons {
+            justify-content: flex-start;
         }
     }
 }
