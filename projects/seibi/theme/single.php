@@ -55,7 +55,7 @@ if (get_field('post_type') === 'file') {
     <?php if (!post_password_required($post->ID)) : ?>
         <section>
             <?php get_template_part('template-parts/_visual'); ?>
-            <div class="global_inner _content">
+            <div class="global_inner _content<?php echo get_post_type() === 'post' ? ' _postDetail' : ''; ?>">
                 <div class="gc_main _oneColumn">
                     <article itemscope itemtype="https://schema.org/NewsArticle">
                         <meta itemprop="datePublished" content="<?php echo esc_attr(get_the_time('c')); ?>">
@@ -67,7 +67,7 @@ if (get_field('post_type') === 'file') {
                             <meta itemprop="name" content="<?php echo esc_attr(get_bloginfo('name')); ?>">
                             <meta itemprop="url" content="<?php echo esc_url(home_url('/')); ?>">
                         </span>
-                        <div class="module_titleSingle">
+                        <div class="module_titleSingle<?php echo get_post_type() === 'post' ? ' _postDetail' : ''; ?>">
                             <div class="thumbnail">
                                 <?php
                                 // PHP 8.3: wp_get_attachment_image_src は添付が存在しない・削除済みなどのとき false を返す。false に対する配列オフセットアクセスを避けるため $thumb も判定する。
