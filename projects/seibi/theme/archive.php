@@ -4,13 +4,10 @@
         <?php get_template_part('template-parts/_visual'); ?>
         <?php if (get_post_type() === 'post' || is_category()): //通常投稿 
         ?>
-            <div class="global_inner _column">
+            <div class="global_inner">
                 <div class="gc_main">
                     <?php get_template_part('template-parts/_list-news'); ?>
                 </div>
-                <aside class="gc_sub">
-                    <?php get_sidebar('archive'); ?>
-                </aside>
             </div>
         <?php else: //その他カスタム投稿 
         ?>
