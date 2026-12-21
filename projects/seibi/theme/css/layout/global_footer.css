@@ -315,7 +315,7 @@
     .gf_information {
         background-color: var(--color-secondary);
         color: var(--color-text);
-        padding: calc(32 * var(--to-rem-func)) calc(16 * var(--to-rem-func)) calc(24 * var(--to-rem-func));
+        padding: calc(32 * var(--to-rem-func)) calc(16 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
         box-shadow: 0 0 calc(30 * var(--to-rem-func)) #00000024;
         text-align: center;
         .gf_logo a {
@@ -323,7 +323,7 @@
         }
         .gf_contact {
             margin-top: calc(12 * var(--to-rem-func));
-            line-height: 1;
+            line-height: 1.6;
             font-family: var(--font-sansSerif-ja);
             font-size: calc(16 * var(--to-rem-func));
             a {
