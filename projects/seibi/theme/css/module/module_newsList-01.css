@@ -21,7 +21,7 @@
     margin-bottom: calc(40 * var(--to-rem-func));
     select {
         width: 100%;
-        height: calc(42 * var(--to-rem-func));
+        min-height: calc(42 * var(--to-rem-func));
         padding-inline: calc(16 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
         border: 1px solid #969696;
         background-color: #fff;
