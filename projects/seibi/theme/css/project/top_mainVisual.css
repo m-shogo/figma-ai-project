@@ -50,6 +50,7 @@
             width: min(calc(288 * var(--to-rem-func)), calc(100% - calc(32 * var(--to-rem-func))));
         }
         .tm_title {
+            width: 100%;
             margin: 0;
             font-family: var(--font-serif-ja);
             font-weight: 600;
