@@ -116,6 +116,36 @@
             </div>
         </div>
     </section>
+    <section class="top_history">
+        <div class="top_history_layout">
+            <h2 class="top_heading">
+                <span class="top_heading_ja">学園の歩み</span>
+                <span class="top_heading_en">history</span>
+            </h2>
+            <div class="top_history_main">
+                <div class="top_history_head">
+                    <p class="top_history_lead">星美学園は、ドン・ボスコの教育の源流と扶助者聖母会の精神を受け継ぎ、その歩みを重ねてきました。1929年のシスター来日、1940年の三河島星美学園園舎の落成、戦後の再建を経て、小学校・中学校・高等学校・幼稚園・短期大学へと教育の場を広げながら、今日まで歴史を紡いでいます。</p>
+                    <div class="top_history_button block-editor_wrap">
+                        <div class="wp-block-buttons">
+                            <div class="wp-block-button">
+                                <a class="wp-block-button__link" href="<?php echo esc_url(home_url('/about_us/history/')); ?>">沿革</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <ol class="top_history_list">
+                    <li><span class="top_history_year">1872<span>年</span></span><p>サレジアン・シスターズ（扶助者聖母会）創立</p></li>
+                    <li><span class="top_history_year">1929<span>年</span></span><p>Sr.レティツィア・ベリアッティ他5名来日</p></li>
+                    <li><span class="top_history_year">1940<span>年</span></span><p>東京三河島 星美学園園舎落成</p></li>
+                    <li><span class="top_history_year">1947~1960<span>年</span></span><p>小学校・中学校・高等学校設置認可、学校法人設立、幼稚園・短期大学へ発展</p></li>
+                </ol>
+            </div>
+        </div>
+        <div class="top_history_photos">
+            <p class="top_history_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/history-class.webp" alt="" width="1820" height="780"></p>
+            <p class="top_history_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/history-hall.webp" alt="" width="1820" height="780"></p>
+        </div>
+    </section>
     <section id="top_news-01" class="top_news-01">
         <div class="top_news_layout">
             <h2 class="top_heading">
