@@ -76,7 +76,7 @@
 <div id="global_contents" class="global_contents">
     <section class="top_intro">
         <h2 class="top_intro_title">一人ひとりを大切にする教育の土台</h2>
-        <p class="top_intro_text">星美学園では、理性・宗教・慈愛に基づく「予防教育法による全人間教育」を建学の精神とし、<br>一人ひとりをかけがえのない存在として大切にする教育を実践しています。<br>青少年・保護者・教育者が一つになって教育共同体を築くことも、学園の教育理念として大切にしています。</p>
+        <p class="top_intro_text">星美学園では、理性・宗教・慈愛に基づく<br class="sp">「予防教育法による全人間教育」を<br class="sp">建学の精神とし、<br class="pc">一人ひとりをかけがえのない存在として大切にする教育を実践しています。<br>青少年・保護者・教育者が一つになって<br class="sp">教育共同体を築くことも、学園の教育理念として大切にしています。</p>
         <div class="top_intro_button block-editor_wrap">
             <div class="wp-block-buttons">
                 <div class="wp-block-button">
@@ -262,62 +262,5 @@
             </div>
         </div>
     </section>
-    <section id="top_news-02" class="top_news-02 _bg_color-gray-01">
-        <div class="global_inner">
-            <h2 class="top_title-01"><span class="title-main">［カスタム投稿名］</span><span class="title-sub">Sub title</span></h2>
-            <?php
-            $arg = array(
-                'posts_per_page' => 6,
-                'has_password' => false,
-                'post_type' => 'event',
-                'orderby' => 'date',
-                'order' => 'DESC'
-            );
-            $posts = get_posts($arg);
-            if ($posts): ?>
-                <?php get_template_part('template-parts/_list-card'); ?>
-            <?php else: ?>
-                <p>記事はありません。</p>
-            <?php endif; ?>
-            <div class="top_button">
-                <div class="block-editor_wrap">
-                    <div class="wp-block-buttons">
-                        <div class="wp-block-button is-style-outline">
-                            <a class="wp-block-button__link has-text-align-center" href="<?php echo get_post_type_archive_link('event'); ?>">［カスタム投稿名］一覧へ</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <div id="top_banner-01" class="top_banner-01">
-        <div class="global_inner">
-            <?php if (have_rows('top_banner-01')): ?>
-                <ul class="list">
-                    <?php while (have_rows('top_banner-01')): the_row(); ?>
-                        <?php
-                        $img = get_sub_field('img');
-                        $thumb = wp_get_attachment_image_src($img, 'top_banner');
-                        $title = get_sub_field('title');
-                        $alt = isset(get_post($img)->ID) ? get_post_meta(get_post($img)->ID, '_wp_attachment_image_alt', true) : "";
-                        $url = get_sub_field('url');
-                        $target = get_sub_field('target');
-                        $target_attrs = $target ? ' target="_blank" rel="noreferrer external"' : '';
-                        $html_tag = $url ? 'a' : 'div';
-                        $html_attrs = $url ? 'href="' . esc_url($url) . '" ' . $target_attrs : '';
-                        $title_suffix = $title && $target ? wp_strip_all_tags($title, true) . 'のリンクを別タブで開く' : wp_strip_all_tags($title, true) . 'のページに移動する';
-                        $title_attr = $title && $url ? ' title="' . esc_attr($title_suffix) . '"' : '';
-                        ?>
-                        <li class="row<?php if (empty($img)): ?> _noImage<?php endif; ?>">
-                            <<?php echo $html_tag; ?> class="item" <?php echo $html_attrs; ?> <?php echo $title_attr; ?>>
-                                <?php if ($img): ?><p class="image"><img src="<?php echo $thumb[0]; ?>" alt="<?php echo $alt; ?>" width="335" height="101" loading="lazy"></p><?php endif; ?>
-                                <?php if ($title): ?><p class="title"><?php echo $title; ?></p><?php endif; ?>
-                            </<?php echo $html_tag; ?>>
-                        </li>
-                    <?php endwhile; ?>
-                </ul>
-            <?php endif; ?>
-        </div>
-    </div>
 </div>
 <?php get_footer(); ?>
