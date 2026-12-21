@@ -6,19 +6,20 @@
 .editor-styles-wrapper {
     .wp-block-details {
         /* 基本スタイル */
-        border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
-        margin-top: var(--wp-block-margin);
-        background-color: var(--color-secondary);
-        --_padding-block: calc(24 * var(--to-rem-func));
-        --_padding-inline: calc(20 * var(--to-rem-func));
-        --_button-width: calc(52 * var(--to-rem-func));
-        --_summary-gap: calc(8 * var(--to-rem-func));
+        border: none;
+        margin-top: calc(20 * var(--to-rem-func));
+        background-color: transparent;
+        --_padding-block: calc(16 * var(--to-rem-func));
+        --_padding-inline: calc(16 * var(--to-rem-func));
+        --_button-width: calc(48 * var(--to-rem-func));
+        --_summary-gap: calc(24 * var(--to-rem-func));
         summary.wp-block-details__summary {
             display: block;
             list-style-type: '';
             position: relative;
             padding-block: var(--_padding-block);
             padding-inline: var(--_padding-inline) calc(var(--_button-width) + var(--_summary-gap));
+            background-color: #f0f0f0;
             cursor: pointer;
             touch-action: manipulation;
             &::-webkit-details-marker {
@@ -28,11 +29,12 @@
 
         .wp-block-details__title {
             display: block;
-            font-weight: 700;
-            font-size: calc(18 * var(--to-rem-func));
-            letter-spacing: 0.1em;
-            line-height: 1.5;
-            color: var(--color-text);
+            font-family: var(--font-serif-ja);
+            font-weight: 500;
+            font-size: calc(16 * var(--to-rem-func));
+            letter-spacing: 0.05em;
+            line-height: 1.4;
+            color: #333333;
             overflow-wrap: anywhere;
             word-break: normal;
             line-break: strict;
@@ -49,8 +51,10 @@
             justify-content: center;
             width: var(--_button-width);
             height: 100%;
-            background-color: transparent;
-            transition: background-color var(--transition-duration);
+            background-color: var(--color-primary);
+            border: 1px solid var(--color-primary);
+            box-sizing: border-box;
+            transition: background-color var(--transition-duration), border-color var(--transition-duration);
             overflow: hidden;
             /* &::before {
                 content: '';
@@ -72,10 +76,10 @@
                 left: 50%;
                 translate: -50% -50%;
                 display: block;
-                width: calc(20 * var(--to-rem-func));
+                width: calc(16 * var(--to-rem-func));
                 height: calc(2 * var(--to-rem-func));
                 content: '';
-                background-color: var(--color-primary);
+                background-color: var(--color-tertiary);
                 transition: background-color var(--transition-duration);
             }
             &::before {
@@ -88,21 +92,13 @@
         .wp-block-details__content {
             position: relative;
             z-index: 0;
-            padding-block: var(--_padding-block);
-            padding-inline: var(--_padding-inline);
+            padding-top: calc(24 * var(--to-rem-func));
+            padding-bottom: 0;
+            padding-inline: 0;
+            color: #111111;
             overflow-wrap: anywhere;
             word-break: normal;
             line-break: strict;
-            &::after {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: var(--_padding-inline);
-                height: calc(1 * var(--to-rem-func));
-                width: calc(100% - var(--_padding-inline) * 2);
-                background-color: var(--color-primary);
-                z-index: 1;
-            }
         }
         .wp-block-details__inner {
             flex-grow: 1;
@@ -150,11 +146,15 @@
 
         /* hover */
         @media (any-hover: hover) {
-            &:hover {
+            &:hover:not([open]) {
                 .wp-block-details__button {
-                    &::before {
-                        opacity: 1;
-                        visibility: visible;
+                    background-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+                    border-color: transparent;
+                }
+                .wp-block-details__button-icon {
+                    &::before,
+                    &::after {
+                        background-color: var(--color-secondary);
                     }
                 }
             }
@@ -166,11 +166,14 @@
             transition: opacity var(--transition-duration), content-visibility var(--transition-duration) allow-discrete;
         } */
         &[open] {
-            /* &::details-content {
-                opacity: 1;
-            } */
             .wp-block-details__button {
+                background-color: var(--color-secondary);
+                border-color: var(--color-primary);
                 > span {
+                    &::before,
+                    &::after {
+                        background-color: var(--color-primary);
+                    }
                     &::after {
                         rotate: 0deg;
                     }
@@ -179,10 +182,19 @@
         }
 
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
-            --_padding-inline: calc(24 * var(--to-rem-func));
-            --_button-width: calc(68 * var(--to-rem-func));
+            --_padding-block: calc(20 * var(--to-rem-func));
+            --_padding-inline: calc(32 * var(--to-rem-func));
+            --_button-width: calc(60 * var(--to-rem-func));
+            --_summary-gap: calc(20 * var(--to-rem-func));
             .wp-block-details__title {
                 font-size: calc(20 * var(--to-rem-func));
+            }
+            .wp-block-details__content {
+                padding-top: calc(40 * var(--to-rem-func));
+                padding-inline: calc(24 * var(--to-rem-func));
+            }
+            .wp-block-columns.is-style-alongside {
+                gap: calc(20 * var(--to-rem-func));
             }
             &._qa {
                 summary.wp-block-details__summary,
