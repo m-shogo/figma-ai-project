@@ -387,7 +387,7 @@
         display: grid;
         gap: calc(24 * var(--to-rem-func));
         margin: calc(32 * var(--to-rem-func)) 0 0;
-        padding: calc(16 * var(--to-rem-func)) 0 calc(39 * var(--to-rem-func));
+        padding: calc(11 * var(--to-rem-func)) 0 calc(39 * var(--to-rem-func));
         list-style: none;
         &::before {
             content: '';
