@@ -55,7 +55,7 @@ if (get_field('post_type') === 'file') {
     <?php if (!post_password_required($post->ID)) : ?>
         <section>
             <?php get_template_part('template-parts/_visual'); ?>
-            <div class="global_inner _content">
+            <div class="global_inner _content<?php echo get_post_type() === 'post' ? ' _postDetail' : ''; ?>">
                 <div class="gc_main _oneColumn">
                     <article itemscope itemtype="https://schema.org/NewsArticle">
                         <meta itemprop="datePublished" content="<?php echo esc_attr(get_the_time('c')); ?>">
@@ -67,7 +67,7 @@ if (get_field('post_type') === 'file') {
                             <meta itemprop="name" content="<?php echo esc_attr(get_bloginfo('name')); ?>">
                             <meta itemprop="url" content="<?php echo esc_url(home_url('/')); ?>">
                         </span>
-                        <div class="module_titleSingle">
+                        <div class="module_titleSingle<?php echo get_post_type() === 'post' ? ' _postDetail' : ''; ?>">
                             <div class="thumbnail">
                                 <?php
                                 // PHP 8.3: wp_get_attachment_image_src は添付が存在しない・削除済みなどのとき false を返す。false に対する配列オフセットアクセスを避けるため $thumb も判定する。
@@ -79,7 +79,7 @@ if (get_field('post_type') === 'file') {
                             </div>
                             <div class="head">
                                 <p class="date">
-                                    <time datetime="<?php echo esc_attr(get_the_time('Y-m-d')); ?>"><?php the_time('Y/m/d'); ?></time>
+                                    <time datetime="<?php echo esc_attr(get_the_time('Y-m-d')); ?>"><?php the_time('Y.m.d'); ?></time>
                                 </p>
                                 <?php
                                 get_template_part('template-parts/_label-category', null, [
@@ -95,6 +95,16 @@ if (get_field('post_type') === 'file') {
                             <?php the_content(); ?>
                         </div>
                     </article>
+                    <?php if (get_post_type() === 'post') : ?>
+                        <?php $back_link = get_permalink(get_option('page_for_posts')); ?>
+                        <div class="block-editor_wrap single_back">
+                            <div class="wp-block-buttons">
+                                <div class="wp-block-button">
+                                    <a class="wp-block-button__link" href="<?php echo esc_url($back_link); ?>">一覧を見る</a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php else : ?>
                     <ul class="module_pager-02">
                         <?php
                         // ACF「投稿選択」が「記事（post）」の投稿のみを前後ナビの対象とする
@@ -137,6 +147,7 @@ if (get_field('post_type') === 'file') {
                             </li>
                         <?php endif; ?>
                     </ul>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>

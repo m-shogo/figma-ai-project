@@ -44,3 +44,104 @@
         }
     }
 }
+
+/* お知らせ詳細。日付・カテゴリー・タイトル・一覧へ戻るボタン */
+.global_inner._postDetail {
+    @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+        max-width: calc(960 * var(--to-rem-func));
+    }
+}
+.module_titleSingle._postDetail {
+        border: 0;
+        padding: 0;
+        margin-bottom: calc(40 * var(--to-rem-func));
+        .thumbnail {
+            display: none;
+        }
+        .head {
+            gap: calc(16 * var(--to-rem-func));
+            margin-bottom: calc(25 * var(--to-rem-func));
+            @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+                margin-bottom: calc(32 * var(--to-rem-func));
+            }
+            .date {
+                margin-right: 0;
+                flex: 0 0 calc(99 * var(--to-rem-func));
+                time {
+                    font-family: var(--font-serif-en);
+                    font-weight: 400;
+                    font-size: calc(16 * var(--to-rem-func));
+                    line-height: 1;
+                    letter-spacing: 0.05em;
+                    color: var(--color-text);
+                }
+            }
+            .category {
+                gap: calc(8 * var(--to-rem-func));
+                .label {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    box-sizing: border-box;
+                    min-height: calc(25 * var(--to-rem-func));
+                    padding: calc(6 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
+                    border: 0;
+                    background-color: #f0f0f0;
+                    color: var(--color-primary);
+                    font-family: var(--font-sansSerif-ja);
+                    font-weight: 400;
+                    font-size: calc(13 * var(--to-rem-func));
+                    line-height: 1;
+                    letter-spacing: 0.05em;
+                }
+            }
+        }
+        .body {
+            margin-top: 0;
+            .module_title-01 {
+                max-width: 100%;
+                margin-bottom: calc(32 * var(--to-rem-func));
+                font-family: var(--font-serif-ja);
+                font-weight: 500;
+                font-size: calc(22 * var(--to-rem-func));
+                line-height: 1.4;
+                letter-spacing: 0.05em;
+                text-align: left;
+                background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+                @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+                    max-width: calc(860 * var(--to-rem-func));
+                    font-size: calc(26 * var(--to-rem-func));
+                }
+            }
+        }
+    &::after {
+        content: '';
+        display: block;
+        height: 1px;
+        background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
+    }
+}
+.single_back {
+    .wp-block-buttons {
+            margin-top: calc(72 * var(--to-rem-func));
+            padding-top: calc(40 * var(--to-rem-func));
+            border-top: 1px solid rgb(150 150 150 / 0.5);
+            @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+                margin-top: calc(124 * var(--to-rem-func));
+                padding-top: 0;
+                border-top: 0;
+            }
+        }
+    .wp-block-buttons .wp-block-button:not(.has-custom-width) {
+            width: min(100%, calc(300 * var(--to-rem-func)));
+            min-width: 0;
+            max-width: none;
+            .wp-block-button__link {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+}
