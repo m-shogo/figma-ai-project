@@ -9,15 +9,17 @@
         margin-top: var(--wp-block-margin);
         display: flex;
         flex-wrap: wrap;
-            gap: calc(12 * var(--to-rem-func));
+        justify-content: center;
+        gap: calc(12 * var(--to-rem-func));
         & + & {
             margin-top: var(--wp-block-margin-large);
         }
         .wp-block-button {
             display: block;
             &:not(.has-custom-width) {
-                /* デフォルトサイズ */
-                width: 100%;
+                width: auto;
+                max-width: 100%;
+                min-width: min(100%, calc(278 * var(--to-rem-func)));
             }
             .wp-block-button__link {
                 position: relative;
@@ -26,7 +28,7 @@
                 font-size: calc(14 * var(--to-rem-func));
                 min-height: calc(60 * var(--to-rem-func));
                 font-weight: 500;
-                line-height: 1;
+                line-height: 1.5;
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -37,7 +39,7 @@
                 background-color: transparent;
                 background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
                 color: var(--color-secondary);
-                padding-block: calc(12 * var(--to-rem-func));
+                padding-block: calc(16 * var(--to-rem-func));
                 padding-inline: calc(40 * var(--to-rem-func));
                 letter-spacing: 0.05em;
                 transition: background-color var(--transition-duration), background-image var(--transition-duration), color var(--transition-duration), border-color var(--transition-duration);
@@ -63,13 +65,13 @@
                 }
                 &[target='_blank'] {
                     &::after {
-                        content: var(--icon-blank);
+                        content: '\f14c';
                         width: auto;
                         height: auto;
                         background: none;
                         font-family: var(--font-awesome);
-                        font-weight: 400;
-                        font-size: calc(14 * var(--to-rem-func));
+                        font-weight: 300;
+                        font-size: calc(16 * var(--to-rem-func));
                     }
                 }
                 &[href$='.pdf'] {
@@ -79,8 +81,8 @@
                         height: auto;
                         background: none;
                         font-family: var(--font-awesome);
-                        font-weight: 400;
-                        font-size: calc(14 * var(--to-rem-func));
+                        font-weight: 300;
+                        font-size: calc(16 * var(--to-rem-func));
                     }
                 }
                 &[href$='.doc'],
@@ -100,8 +102,8 @@
                         height: auto;
                         background: none;
                         font-family: var(--font-awesome);
-                        font-weight: 400;
-                        font-size: calc(14 * var(--to-rem-func));
+                        font-weight: 300;
+                        font-size: calc(16 * var(--to-rem-func));
                     }
                 }
             }
@@ -189,14 +191,11 @@
         }
 
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
+            justify-content: flex-start;
             gap: calc(12 * var(--to-rem-func));
             .wp-block-button {
                 &.has-custom-width {
                     width: 100%;
-                }
-                &:not(.has-custom-width) {
-                    width: auto;
-                    min-width: calc(278 * var(--to-rem-func));
                 }
                 .wp-block-button__link {
                     padding-block: calc(16 * var(--to-rem-func));
@@ -221,6 +220,24 @@
                     border-color: var(--color-primary-light);
                     &::after {
                         background-image: url('../../images/common/icon-button-arrow-hover.svg');
+                    }
+                    &[target='_blank'],
+                    &[href$='.pdf'],
+                    &[href$='.doc'],
+                    &[href$='.docx'],
+                    &[href$='.docm'],
+                    &[href$='.xls'],
+                    &[href$='.xlsx'],
+                    &[href$='.xlsm'],
+                    &[href$='.png'],
+                    &[href$='.jpg'],
+                    &[href$='.jpeg'],
+                    &[href$='.gif'],
+                    &[href$='.webp'] {
+                        &::after {
+                            background-image: none;
+                            color: var(--color-primary);
+                        }
                     }
                 }
                 &.is-style-outline {
