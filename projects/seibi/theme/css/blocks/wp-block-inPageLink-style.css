@@ -6,91 +6,56 @@
 .editor-styles-wrapper {
     .module_inPageLink-01 {
         display: flex;
-        flex-direction: column;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        column-gap: calc(32 * var(--to-rem-func));
+        row-gap: calc(24 * var(--to-rem-func));
         list-style: none;
-        padding: 0;
+        width: 100%;
         margin-top: var(--wp-block-margin);
-        & + & {
-            margin-top: var(--wp-block-margin-large);
-        }
+        margin-bottom: 0;
+        padding: calc(24 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
+        background-color: #fffdef;
+        border-radius: calc(10 * var(--to-rem-func));
         .inPageLink {
-            width: 100%;
+            display: flex;
+            width: auto;
+            max-width: 100%;
             .item {
-                color: var(--color-text);
+                display: inline-flex;
+                align-items: flex-start;
+                column-gap: calc(8 * var(--to-rem-func));
+                max-width: 100%;
+                padding: 0;
+                border: none;
+                color: #111111;
                 text-decoration: none;
-                font-size: calc(14 * var(--to-rem-func));
-                letter-spacing: 0.1em;
-                line-height: 1.2;
-                padding-block: calc(20 * var(--to-rem-func));
-                padding-inline: calc(10 * var(--to-rem-func));
-                border-bottom: calc(2 * var(--to-rem-func)) solid var(--color-primary);
-                display: flex;
-                align-items: center;
-                width: 100%;
-                transition: border-color var(--transition-duration);
+                font-family: var(--font-sansSerif-ja);
+                font-size: calc(15 * var(--to-rem-func));
+                font-weight: 400;
+                line-height: 1.6;
+                letter-spacing: 0.05em;
+                &::before {
+                    content: '\f107';
+                    flex-shrink: 0;
+                    color: var(--color-primary);
+                    font-family: var(--font-awesome);
+                    font-weight: 900;
+                    font-size: calc(12 * var(--to-rem-func));
+                    line-height: 1.6;
+                }
                 .title {
-                    padding-right: calc(24 * var(--to-rem-func));
-                    position: relative;
-                    width: 100%;
-                    overflow-wrap: anywhere;
-                    word-break: normal;
-                    line-break: strict;
+                    padding: 0;
+                    width: auto;
                     &::after {
-                        content: '';
-                        display: block;
-                        color: var(--color-primary);
-                        font-size: calc(22 * var(--to-rem-func));
-                        position: absolute;
-                        right: 0;
-                        top: 50%;
-                        line-height: 1;
-                        transform: translateY(-50%);
-                        font-family: var(--font-awesome);
-                        content: var(--icon-chevron-down);
+                        content: none;
                     }
                 }
             }
         }
-
-        @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
-            gap: calc(0 * var(--to-rem-func)) calc(20 * var(--to-rem-func));
-            display: grid;
-            &[data-column='4'] {
-                grid-template-columns: repeat(4, 1fr);
-            }
-            &[data-column='3'] {
-                grid-template-columns: repeat(3, 1fr);
-            }
-            &[data-column='2'] {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            &[data-column='1'] {
-                grid-template-columns: repeat(1, 1fr);
-            }
-            .inPageLink {
-                .item {
-                    font-size: calc(16 * var(--to-rem-func));
-                    border-color: color-mix(in oklch, var(--color-primary) 40%, transparent);
-                    padding-block: calc(24 * var(--to-rem-func));
-                    padding-inline: calc(16 * var(--to-rem-func));
-                }
-            }
-        }
-
-        /* MARK: hover */
-        @media (any-hover: hover) {
-            .inPageLink {
-                a.item {
-                    &:hover {
-                        border-color: var(--color-primary);
-                        .title {
-                            &::before {
-                                background-color: var(--color-primary);
-                            }
-                        }
-                    }
-                }
-            }
+        @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            row-gap: calc(8 * var(--to-rem-func));
+            padding: calc(32 * var(--to-rem-func));
         }
     }
 }
