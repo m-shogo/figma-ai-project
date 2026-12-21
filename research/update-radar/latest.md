@@ -1,13 +1,13 @@
 # Update Radar — Latest Official Source Scan
 
-Generated: `2026-12-20T09:26:58+00:00`
+Generated: `2026-12-21T10:41:07+00:00`
 
 Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, FRONTEND_TOOLING, MCP, WEB_PLATFORM, WORDPRESS_ACF
 
 ## Summary
 
 - Sources checked: 37
-- Changed since previous snapshot: 2
+- Changed since previous snapshot: 3
 - First observations: 0
 - Fetch errors: 1
 - RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_LAYOUT_GENERATION, FIGMA_MCP, SCROLL, VISUAL_QA_TOOLING
@@ -21,6 +21,14 @@ Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, 
 - Impacts: MCP, CLIENT_SERVER_COMPAT, TOOL_SEMANTICS
 - RETEST: ASSET_FIDELITY, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, VISUAL_QA_TOOLING, CSS_TOOLING, AGENT_CONTEXT
 - Source: https://modelcontextprotocol.io/specification/latest
+
+### browserslist-releases
+
+- Lane: `FRONTEND_TOOLING`
+- Latest title: 4.30.0
+- Impacts: BROWSER_SUPPORT, CSS, JS, ENVIRONMENT_CONTRACT
+- RETEST: ACCESSIBILITY, VISUAL_QA_TOOLING, CSS_TOOLING
+- Source: https://api.github.com/repos/browserslist/browserslist/releases?per_page=12
 
 ### mdn-browser-compat-data-releases
 
