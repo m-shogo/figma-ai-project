@@ -161,6 +161,13 @@
             </h2>
             <div class="top_school_main">
                 <p class="top_school_lead">学校法人星美学園では、中学校・高等学校2校、小学校2校、幼稚園1園を設置しています。<br>それぞれの特色ある教育については、各校の公式サイトをご覧ください。</p>
+                <div class="top_school_about block-editor_wrap">
+                    <div class="wp-block-buttons">
+                        <div class="wp-block-button">
+                            <a class="wp-block-button__link" href="<?php echo esc_url(home_url('/about_us/')); ?>">学園について</a>
+                        </div>
+                    </div>
+                </div>
                 <ul class="top_school_list">
                     <li><a class="top_school_card" href="https://www.salesian.international.seibi.ac.jp/" target="_blank" rel="noreferrer">
                         <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-jsh.webp" alt="" width="1120" height="560"></span>

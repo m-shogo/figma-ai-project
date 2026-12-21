@@ -540,13 +540,22 @@
     }
 }
 .global_contents > .top_school {
-    padding-block: calc(40 * var(--to-rem-func));
+    padding-block: calc(64 * var(--to-rem-func));
     background-color: #f0f0f0;
     .top_school_layout {
         display: grid;
-        gap: calc(24 * var(--to-rem-func));
+        grid-template-columns: calc(64 * var(--to-rem-func)) minmax(0, 1fr);
+        column-gap: calc(32 * var(--to-rem-func));
+        align-items: start;
         width: min(100% - calc(32 * var(--to-rem-func)), calc(1161 * var(--to-rem-func)));
         margin-inline: auto;
+    }
+    .top_school_main {
+        display: contents;
+    }
+    .top_heading {
+        grid-column: 1;
+        grid-row: 1;
     }
     .top_heading {
         display: flex;
@@ -588,13 +597,36 @@
         color: var(--color-primary);
     }
     .top_school_lead {
+        grid-column: 2;
+        grid-row: 1;
+        max-width: calc(247 * var(--to-rem-func));
         margin: 0;
         font-family: var(--font-sansSerif-ja);
         font-size: calc(16 * var(--to-rem-func));
         line-height: 1.6;
         color: var(--color-text);
     }
+    .top_school_about {
+        grid-column: 2;
+        grid-row: 2;
+        width: calc(247 * var(--to-rem-func));
+        margin-top: calc(40 * var(--to-rem-func));
+        .wp-block-buttons {
+            margin-top: 0;
+        }
+        .wp-block-button:not(.has-custom-width) {
+            width: 100%;
+            min-width: 0;
+            max-width: none;
+            .wp-block-button__link {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    }
     .top_school_list {
+        grid-column: 1 / -1;
+        grid-row: 3;
         display: grid;
         gap: calc(24 * var(--to-rem-func));
         margin: calc(40 * var(--to-rem-func)) 0 0;
@@ -612,7 +644,7 @@
     }
     .top_school_photo {
         display: block;
-        height: calc(182 * var(--to-rem-func));
+        height: calc(189 * var(--to-rem-func));
         overflow: hidden;
         img {
             width: 100%;
@@ -624,10 +656,11 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: calc(16 * var(--to-rem-func));
-        padding: calc(24 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
+        gap: 0;
+        padding: calc(24 * var(--to-rem-func)) calc(16 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
     }
     .top_school_tag {
+        margin-bottom: calc(16 * var(--to-rem-func));
         display: inline-flex;
         align-items: center;
         padding: calc(8 * var(--to-rem-func)) calc(16 * var(--to-rem-func));
@@ -643,6 +676,7 @@
         font-size: calc(20 * var(--to-rem-func));
         line-height: 1;
         color: var(--color-primary);
+        margin-bottom: calc(8 * var(--to-rem-func));
     }
     .top_school_text {
         font-family: var(--font-sansSerif-ja);
@@ -655,7 +689,7 @@
         align-items: center;
         justify-content: center;
         gap: calc(16 * var(--to-rem-func));
-        min-height: calc(56 * var(--to-rem-func));
+        min-height: calc(63 * var(--to-rem-func));
         border-top: 1px solid rgb(0 59 154 / 0.5);
         font-family: var(--font-serif-ja);
         font-weight: 500;
@@ -689,7 +723,18 @@
         .top_school_layout {
             grid-template-columns: calc(74 * var(--to-rem-func)) minmax(0, 1fr);
             column-gap: calc(40 * var(--to-rem-func));
-            align-items: start;
+        }
+        .top_school_main {
+            display: block;
+        }
+        .top_school_lead {
+            max-width: none;
+        }
+        .top_school_about {
+            display: none;
+        }
+        .top_school_list {
+            margin-top: calc(40 * var(--to-rem-func));
         }
         .top_school_card {
             grid-template-columns: calc(330 * var(--to-rem-func)) minmax(0, 1fr) calc(160 * var(--to-rem-func));
@@ -698,7 +743,12 @@
             height: 100%;
         }
         .top_school_body {
+            gap: calc(16 * var(--to-rem-func));
             padding: calc(24 * var(--to-rem-func)) calc(40 * var(--to-rem-func)) calc(24 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
+        }
+        .top_school_tag,
+        .top_school_name {
+            margin-bottom: 0;
         }
         .top_school_text {
             max-width: calc(485 * var(--to-rem-func));
