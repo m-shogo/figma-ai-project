@@ -214,6 +214,12 @@
                     <a class="top_news_tab" href="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ</a>
                     <a class="top_news_tab is-current" href="<?php echo esc_url(home_url('/news/')); ?>" aria-current="true">学園からのお知らせ</a>
                 </div>
+                <label class="top_news_select">
+                    <select onchange="if (this.value) location.href = this.value">
+                        <option value="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ</option>
+                        <option value="<?php echo esc_url(home_url('/news/')); ?>" selected>学園からのお知らせ</option>
+                    </select>
+                </label>
                 <?php
                 $arg = array(
                     'posts_per_page' => 5,
