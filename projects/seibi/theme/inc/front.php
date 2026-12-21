@@ -323,10 +323,9 @@ function get_archive_title()
     return single_tag_title("", false);
   }
   if (get_post_type() === 'post' && is_home()) { //投稿トップ
-    return single_post_title('', false);
+    return 'お知らせ';
   } elseif (get_post_type() === 'post' && is_single() && is_singular('post') && !is_date()) { // シングルタイトル
-    $postType_name = esc_html(get_post_type_object(get_post_type())->labels->singular_name);
-    return $postType_name;
+    return 'お知らせ';
   } elseif (get_post_type() === 'post' && is_category()) { // カテゴリトップのタイトル
     return single_term_title('', false);
   }

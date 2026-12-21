@@ -59,7 +59,7 @@ global $post;
       }
       ?>
       <div class="gm_background" style="background-image: url(<?php echo esc_url($img_url); ?>)"></div>
-      <h1 class="gm_title"><span><?php the_title(); ?></span></h1>
+      <h1 class="gm_title"><span><?php echo ($post && $post->post_name === 'school_news') ? 'お知らせ' : get_the_title(); ?></span></h1>
     <?php endif; ?>
   </div>
 </div>
