@@ -216,6 +216,7 @@
         font-family: var(--font-sansSerif-ja);
         font-size: calc(16 * var(--to-rem-func));
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     .top_origin_num {
@@ -686,6 +687,7 @@
         font-family: var(--font-sansSerif-ja);
         font-size: calc(16 * var(--to-rem-func));
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     .top_school_go {
@@ -838,6 +840,7 @@
         font-family: var(--font-sansSerif-ja);
         font-size: calc(16 * var(--to-rem-func));
         line-height: 1.6;
+        letter-spacing: 0;
         color: var(--color-text);
     }
     @media (any-hover: hover) {
