@@ -478,7 +478,7 @@
         .top_history_layout {
             grid-template-columns: calc(74 * var(--to-rem-func)) minmax(0, 1fr);
             column-gap: calc(40 * var(--to-rem-func));
-            padding-top: 0;
+            padding-top: calc(80 * var(--to-rem-func));
         }
         .top_history_main {
             display: block;
@@ -544,6 +544,7 @@
     }
 }
 .global_contents > .top_school {
+    margin-top: calc(64 * var(--to-rem-func));
     padding-block: calc(64 * var(--to-rem-func));
     background-color: #f0f0f0;
     .top_school_layout {
@@ -725,6 +726,7 @@
         }
     }
     @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+        margin-top: calc(80 * var(--to-rem-func));
         padding-block: calc(80 * var(--to-rem-func));
         .top_school_layout {
             grid-template-columns: calc(74 * var(--to-rem-func)) minmax(0, 1fr);
