@@ -146,6 +146,49 @@
             <p class="top_history_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/history-hall.webp" alt="" width="1820" height="780"></p>
         </div>
     </section>
+    <section class="top_school">
+        <div class="top_school_layout">
+            <h2 class="top_heading">
+                <span class="top_heading_ja">星美学園設置校</span>
+                <span class="top_heading_en">school-list</span>
+            </h2>
+            <div class="top_school_main">
+                <p class="top_school_lead">学校法人星美学園では、中学校・高等学校2校、小学校2校、幼稚園1園を設置しています。<br>それぞれの特色ある教育については、各校の公式サイトをご覧ください。</p>
+                <ul class="top_school_list">
+                    <li><a class="top_school_card" href="https://www.salesian.international.seibi.ac.jp/" target="_blank" rel="noreferrer">
+                        <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-jsh.webp" alt="" width="1120" height="560"></span>
+                        <span class="top_school_body"><span class="top_school_tag">中学校・高等学校</span><span class="top_school_name">サレジアン国際学園中学校高等学校</span><span class="top_school_text">「世界市民」の育成を目指し、5つの教育重点項目とPBL型授業を軸に学びを育んでいます。</span></span>
+                        <span class="top_school_go">Go website</span>
+                    </a></li>
+                    <li><a class="top_school_card" href="https://salesian-setagaya.ed.jp/" target="_blank" rel="noreferrer">
+                        <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-setagaya.webp" alt="" width="1120" height="560"></span>
+                        <span class="top_school_body"><span class="top_school_tag">中学校・高等学校</span><span class="top_school_name">サレジアン国際学園世田谷中学高等学校</span><span class="top_school_text">「世界市民力」の育成を目指し、PBL型授業、心の教育、英語による学びを実践しています。</span></span>
+                        <span class="top_school_go">Go website</span>
+                    </a></li>
+                    <li><a class="top_school_card" href="https://www.el.seibi.ac.jp/" target="_blank" rel="noreferrer">
+                        <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-el.webp" alt="" width="1120" height="560"></span>
+                        <span class="top_school_body"><span class="top_school_tag">小学校</span><span class="top_school_name">サレジアン国際学園小学校</span><span class="top_school_text">予防教育法を土台に、宗教教育・英語教育・総合的な学習・宿泊学習を通して、一人ひとりを大切にする教育を実践しています。</span></span>
+                        <span class="top_school_go">Go website</span>
+                    </a></li>
+                    <li><a class="top_school_card" href="https://www.meguroseibisho.ed.jp/" target="_blank" rel="noreferrer">
+                        <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-meguro.webp" alt="" width="1120" height="560"></span>
+                        <span class="top_school_body"><span class="top_school_tag">小学校</span><span class="top_school_name">サレジアン国際学園目黒星美小学校</span><span class="top_school_text">「Walk with Children」を教育理念に掲げ、4つの喜びを大切にし、国際教育やフィールドワークを実践しています。</span></span>
+                        <span class="top_school_go">Go website</span>
+                    </a></li>
+                    <li><a class="top_school_card" href="https://salesian-intlkinder-seibi.ed.jp/" target="_blank" rel="noreferrer">
+                        <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-kinder.webp" alt="" width="1120" height="560"></span>
+                        <span class="top_school_body"><span class="top_school_tag">幼稚園</span><span class="top_school_name">サレジアン国際学園幼稚園</span><span class="top_school_text">全人間教育を土台に、関わりの教育と英語に親しむ環境を大切にし、一人ひとりの成長を育んでいます。</span></span>
+                        <span class="top_school_go">Go website</span>
+                    </a></li>
+                    <li><a class="top_school_card _page" href="<?php echo esc_url(home_url('/college/')); ?>">
+                        <span class="top_school_photo"><img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/school-college.webp" alt="" width="1120" height="560"></span>
+                        <span class="top_school_body"><span class="top_school_tag">短期大学</span><span class="top_school_name">星美学園短期大学</span><span class="top_school_text">2027年３月をもちまして閉学いたしました。各種証明書発行などをご案内しています。</span></span>
+                        <span class="top_school_go">Go page</span>
+                    </a></li>
+                </ul>
+            </div>
+        </div>
+    </section>
     <section id="top_news-01" class="top_news-01">
         <div class="top_news_layout">
             <h2 class="top_heading">
