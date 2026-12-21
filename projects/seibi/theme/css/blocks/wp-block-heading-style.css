@@ -36,11 +36,12 @@
         letter-spacing: 0.05em;
         text-align: center;
         color: var(--color-primary);
-        margin-bottom: calc(32 * var(--to-rem-func));
+        margin-bottom: calc(24 * var(--to-rem-func));
         overflow-wrap: anywhere;
         word-break: normal;
         line-break: strict;
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            margin-bottom: calc(32 * var(--to-rem-func));
             font-size: calc(26 * var(--to-rem-func));
             @supports ((-webkit-background-clip: text) or (background-clip: text)) {
                 background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));

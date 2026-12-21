@@ -8,6 +8,12 @@
         /* 基本スタイル */
         border: none;
         margin-top: calc(20 * var(--to-rem-func));
+        & + .wp-block-details {
+            margin-top: calc(32 * var(--to-rem-func));
+        }
+        &._qa + .wp-block-details._qa {
+            margin-top: calc(24 * var(--to-rem-func));
+        }
         background-color: transparent;
         --_padding-block: calc(16 * var(--to-rem-func));
         --_padding-inline: calc(16 * var(--to-rem-func));
@@ -192,6 +198,10 @@
         }
 
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            & + .wp-block-details,
+            &._qa + .wp-block-details._qa {
+                margin-top: calc(20 * var(--to-rem-func));
+            }
             --_padding-block: calc(20 * var(--to-rem-func));
             --_padding-inline: calc(32 * var(--to-rem-func));
             --_button-width: calc(60 * var(--to-rem-func));
