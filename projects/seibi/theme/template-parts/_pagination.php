@@ -22,9 +22,15 @@ $paged = (get_query_var('paged')) ? get_query_var('paged') : 1;
         'after_page_number'  => ''
     );
     ?>
+    <?php if ((int) $paged <= 1 && (int) $max_num_pages > 1) : ?>
+        <span class="prev page-numbers" aria-hidden="true"><span></span></span>
+    <?php endif; ?>
     <?php if ($max_num_pages == 1) : ?>
         <span aria-current="page" class="page-numbers current">1</span>
     <?php else : ?>
         <?php echo paginate_links($pagenate_args); ?>
+    <?php endif; ?>
+    <?php if ((int) $paged >= (int) $max_num_pages && (int) $max_num_pages > 1) : ?>
+        <span class="next page-numbers" aria-hidden="true"><span></span></span>
     <?php endif; ?>
 </div>

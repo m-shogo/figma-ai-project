@@ -4,7 +4,7 @@
 // ========================================================================== */
 /* // 一覧用 */
 .module_pager-01 {
-    margin-top: calc(50 * var(--to-rem-func));
+    margin-top: calc(64 * var(--to-rem-func));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -16,18 +16,19 @@
             display: block flex;
             align-items: center;
             justify-content: center;
-            width: calc(40 * var(--to-rem-func));
-            height: auto;
+            box-sizing: border-box;
+            width: calc(51 * var(--to-rem-func));
             aspect-ratio: 1 / 1;
-            border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
-            font-family: var(--enText);
-            font-weight: 400;
+            border: 1px solid var(--color-primary);
+            font-family: var(--font-serif-en);
+            font-weight: 500;
             font-size: calc(16 * var(--to-rem-func));
             line-height: 1;
+            letter-spacing: 0.05em;
             text-decoration: none;
             background-color: var(--color-secondary);
             color: var(--color-primary);
-            transition: color var(--transition-duration), background-color var(--transition-duration);
+            transition: color var(--transition-duration), background-color var(--transition-duration), border-color var(--transition-duration);
             &.current {
                 border-color: var(--color-primary);
                 background-color: var(--color-primary);
@@ -39,35 +40,33 @@
         &.next {
             flex-shrink: 0;
             text-decoration: none;
-            width: calc(40 * var(--to-rem-func));
-            height: auto;
-            aspect-ratio: 1 / 1;
+            width: auto;
             display: flex;
             align-items: center;
             justify-content: center;
+            transition: opacity var(--transition-duration);
             span {
                 line-height: 1;
                 &::before {
-                    font-family: var(--font-awesome);
-                    font-weight: 400;
-                    font-size: calc(24 * var(--to-rem-func));
-                    color: var(--color-text);
+                    content: '';
+                    display: block;
+                    width: calc(18 * var(--to-rem-func));
+                    height: calc(3 * var(--to-rem-func));
+                    background-color: var(--color-primary);
+                    mask: url('../../images/common/icon-button-arrow.svg') center / 100% 100% no-repeat;
                 }
             }
         }
         &.prev {
+            margin-right: calc(22 * var(--to-rem-func));
             span {
                 &::before {
-                    content: '\f104';
+                    transform: rotate(180deg);
                 }
             }
         }
         &.next {
-            span {
-                &::before {
-                    content: '\f105';
-                }
-            }
+            margin-left: calc(22 * var(--to-rem-func));
         }
         /* ドット */
         &.dots {
@@ -91,13 +90,12 @@
         .page-numbers {
             &:hover {
                 &:not(.prev):not(.next):not(.current):not(.dots) {
-                    background-color: var(--color-primary);
-                    color: var(--color-secondary);
+                    background-color: var(--color-beige);
+                    color: var(--color-text);
                 }
                 &.prev,
                 &.next {
-                    & span {
-                    }
+                    opacity: 0.7;
                 }
             }
         }
