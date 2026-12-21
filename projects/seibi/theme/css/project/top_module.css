@@ -3,12 +3,13 @@
 // トップモジュール top_module
 // ========================================================================== */
 .global_contents > .top_intro {
-    padding-top: calc(80 * var(--to-rem-func));
-    padding-bottom: calc(80 * var(--to-rem-func));
+    padding-top: calc(64 * var(--to-rem-func));
+    padding-bottom: calc(64 * var(--to-rem-func));
     padding-inline: var(--padding-SP);
     text-align: center;
     .top_intro_title {
-        margin: 0;
+        max-width: calc(286 * var(--to-rem-func));
+        margin: 0 auto;
         font-family: var(--font-serif-ja);
         font-weight: 500;
         font-size: calc(26 * var(--to-rem-func));
@@ -22,15 +23,18 @@
             display: block;
             width: calc(162 * var(--to-rem-func));
             height: calc(14 * var(--to-rem-func));
-            margin-top: calc(24 * var(--to-rem-func));
+            margin-top: calc(16 * var(--to-rem-func));
             margin-inline: auto;
             background: url('../../images/common/heading-star.svg') center / 100% 100% no-repeat;
         }
     }
     .top_intro_text {
         max-width: calc(959 * var(--to-rem-func));
-        margin-top: calc(32 * var(--to-rem-func));
+        margin-top: calc(24 * var(--to-rem-func));
         margin-inline: auto;
+        br.pc {
+            display: none;
+        }
         font-family: var(--font-sansSerif-ja);
         font-weight: 400;
         font-size: calc(16 * var(--to-rem-func));
@@ -53,9 +57,23 @@
         }
     }
     @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+        padding-block: calc(80 * var(--to-rem-func));
         .top_intro_title {
+            max-width: none;
             font-size: calc(34 * var(--to-rem-func));
             line-height: 1;
+            &::after {
+                margin-top: calc(24 * var(--to-rem-func));
+            }
+        }
+        .top_intro_text {
+            margin-top: calc(32 * var(--to-rem-func));
+            br.sp {
+                display: none;
+            }
+            br.pc {
+                display: inline;
+            }
         }
     }
 }
