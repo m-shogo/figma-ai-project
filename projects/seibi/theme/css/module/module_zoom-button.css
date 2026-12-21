@@ -25,7 +25,7 @@
         border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
         color: var(--color-secondary);
         font-size: calc(18 * var(--to-rem-func));
-        transition: opacity var(--transition-duration);
+        transition: background-color var(--transition-duration), color var(--transition-duration), border-color var(--transition-duration), opacity var(--transition-duration);
         font-family: var(--font-awesome);
         font-weight: 400;
         line-height: 1;

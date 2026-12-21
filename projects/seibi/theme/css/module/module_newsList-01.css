@@ -149,7 +149,11 @@
                 line-height: 1.6;
                 letter-spacing: 0.05em;
                 color: #000b32;
-                transition: color var(--transition-duration);
+                text-decoration-line: underline;
+                text-decoration-color: transparent;
+                text-decoration-thickness: 1px;
+                text-underline-offset: 2px;
+                transition: color var(--transition-duration), text-decoration-color var(--transition-duration);
                 overflow-wrap: anywhere;
                 word-break: normal;
                 line-break: strict;
@@ -189,7 +193,7 @@
             a.link:hover {
                 .title {
                     color: var(--color-primary);
-                    text-decoration: underline;
+                    text-decoration-color: var(--color-primary);
                 }
             }
         }
