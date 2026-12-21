@@ -221,6 +221,40 @@
             </div>
         </div>
     </section>
+    <section class="top_links">
+        <div class="top_links_rows">
+            <div class="top_links_row">
+                <a class="top_links_card" href="<?php echo esc_url(home_url('/fat/')); ?>">
+                    <span class="top_links_icon _file" aria-hidden="true"></span>
+                    <span class="top_links_body">
+                        <span class="top_links_name">情報公開</span>
+                        <span class="top_links_text">財務状況・行動計画・学園規程を公開しています。</span>
+                    </span>
+                </a>
+                <a class="top_links_card" href="<?php echo esc_url(home_url('/salesian_donation/')); ?>">
+                    <span class="top_links_icon _heart" aria-hidden="true"></span>
+                    <span class="top_links_body">
+                        <span class="top_links_name">サレジアン募金</span>
+                        <span class="top_links_text">教育環境を支えるための寄付についてご案内しています。</span>
+                    </span>
+                </a>
+            </div>
+            <div class="top_links_row">
+                <a class="top_links_card" href="<?php echo esc_url(home_url('/contact/')); ?>">
+                    <span class="top_links_icon _mail" aria-hidden="true"></span>
+                    <span class="top_links_body">
+                        <span class="top_links_name">お問い合わせ</span>
+                    </span>
+                </a>
+                <a class="top_links_card" href="<?php echo esc_url(home_url('/access/')); ?>">
+                    <span class="top_links_icon _pin" aria-hidden="true"></span>
+                    <span class="top_links_body">
+                        <span class="top_links_name">アクセス</span>
+                    </span>
+                </a>
+            </div>
+        </div>
+    </section>
     <section id="top_news-02" class="top_news-02 _bg_color-gray-01">
         <div class="global_inner">
             <h2 class="top_title-01"><span class="title-main">［カスタム投稿名］</span><span class="title-sub">Sub title</span></h2>
