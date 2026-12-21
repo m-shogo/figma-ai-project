@@ -11,24 +11,55 @@
         }
     }
 }
+.block-editor_wrap .newsList_switch.wp-block-buttons {
+    display: none;
+}
+.newsList_sort {
+    display: block;
+    width: min(100%, calc(247 * var(--to-rem-func)));
+    margin-inline: auto;
+    margin-bottom: calc(40 * var(--to-rem-func));
+    select {
+        width: 100%;
+        min-height: calc(42 * var(--to-rem-func));
+        padding-inline: calc(16 * var(--to-rem-func)) calc(32 * var(--to-rem-func));
+        border: 1px solid #969696;
+        background-color: #fff;
+        color: #00173f;
+        font-family: var(--font-sansSerif-ja);
+        font-size: calc(13 * var(--to-rem-func));
+        letter-spacing: 0.05em;
+        text-align: center;
+        appearance: none;
+        background-image: linear-gradient(45deg, transparent 50%, #003b9a 50%), linear-gradient(135deg, #003b9a 50%, transparent 50%);
+        background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+        background-size: 6px 6px, 6px 6px;
+        background-repeat: no-repeat;
+    }
+}
 .module_newsList-01 {
     /* ニュースリスト + ニュースカードと続く場合の上部余白 */
     & + .module_newsCard-01 {
         margin-top: var(--wp-block-margin-large);
     }
+    max-width: calc(1047 * var(--to-rem-func));
+    margin-inline: auto;
     .mnl-01_article {
-        border-top: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+        border-bottom: 1px solid rgb(150 150 150 / 0.5);
         &:last-child {
-            border-bottom: calc(1 * var(--to-rem-func)) solid var(--color-gray-border);
+            border-bottom: none;
         }
         .link,
         .no-link {
-            display: block;
-            padding-block: calc(20 * var(--to-rem-func));
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: calc(8 * var(--to-rem-func));
+            padding-block: calc(18 * var(--to-rem-func));
             padding-inline: 0;
             color: var(--color-text);
             text-decoration: none;
-            transition: var(--transition-duration);
+            transition: color var(--transition-duration);
         }
         .link {
             &[target='_blank'] {
@@ -74,33 +105,50 @@
         }
         .head {
             display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: calc(8 * var(--to-rem-func));
             .date {
-                margin: 0; /* エディタでの余白を削除 */
-                width: calc(100 * var(--to-rem-func));
+                margin: 0;
+                width: calc(99 * var(--to-rem-func));
                 flex-shrink: 0;
+                font-family: var(--font-serif-en);
+                font-size: calc(16 * var(--to-rem-func));
+                font-weight: 400;
+                line-height: 1;
+                letter-spacing: 0.05em;
+                color: #00173f;
             }
             .category {
-                margin: 0; /* エディタでの余白を削除 */
-                display: flex;
-                align-items: center;
-                flex-wrap: wrap;
-                gap: calc(4 * var(--to-rem-func)) calc(10 * var(--to-rem-func));
+                margin: 0;
                 .label {
-                    display: inline-block;
-                    border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
-                    padding: 0 0.5em;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    box-sizing: border-box;
+                    min-height: calc(25 * var(--to-rem-func));
+                    padding: calc(6 * var(--to-rem-func)) calc(12 * var(--to-rem-func));
+                    border: none;
+                    background-color: #f0f0f0;
                     color: var(--color-primary);
+                    font-family: var(--font-sansSerif-ja);
+                    font-size: calc(13 * var(--to-rem-func));
+                    font-weight: 400;
+                    line-height: 1;
+                    letter-spacing: 0.05em;
                 }
             }
         }
         .body {
-            margin-top: calc(10 * var(--to-rem-func));
+            margin-top: 0;
             .title {
-                margin: 0; /* エディタでの余白を削除 */
-                font-weight: 700;
-                font-size: calc(18 * var(--to-rem-func));
-                line-height: 1.5;
+                margin: 0;
+                font-family: var(--font-sansSerif-ja);
+                font-weight: 400;
+                font-size: calc(16 * var(--to-rem-func));
+                line-height: 1.6;
                 letter-spacing: 0.05em;
+                color: #000b32;
                 transition: color var(--transition-duration);
                 overflow-wrap: anywhere;
                 word-break: normal;
@@ -109,29 +157,58 @@
         }
     }
 
-    @media (calc(768 * (1 / 16 * 1rem)) <= width), print{
+    @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
         .mnl-01_article {
             .link,
             .no-link {
-                padding-block: calc(20 * var(--to-rem-func));
-                padding-inline: calc(20 * var(--to-rem-func));
+                flex-direction: row;
+                align-items: center;
+                gap: calc(16 * var(--to-rem-func));
+                padding-inline: 0;
+            }
+            .head {
+                display: contents;
+            }
+            .category {
+                width: calc(286 * var(--to-rem-func));
+                flex-shrink: 0;
+                .label {
+                    width: 100%;
+                    padding-inline: calc(20 * var(--to-rem-func));
+                }
+            }
+            .body {
+                flex: 1;
+                min-width: 0;
             }
         }
     }
 
-    /* MARK: hover */
     @media (any-hover: hover) {
         .mnl-01_article {
-            .link,
-            .no-link {
-                &:hover {
-                    .body {
-                        .title {
-                            color: var(--color-link);
-                        }
-                    }
+            a.link:hover {
+                .title {
+                    color: var(--color-primary);
+                    text-decoration: underline;
                 }
             }
+        }
+    }
+}
+
+@media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+    .newsList_sort {
+        display: none;
+    }
+    .block-editor_wrap .newsList_switch.wp-block-buttons {
+        display: flex;
+        justify-content: center;
+        gap: calc(16 * var(--to-rem-func));
+        margin-bottom: calc(56 * var(--to-rem-func));
+        .wp-block-button {
+            width: calc(300 * var(--to-rem-func));
+            min-width: 0;
+            max-width: none;
         }
     }
 }
