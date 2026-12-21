@@ -69,9 +69,9 @@
                 flex-shrink: 0;
                 counter-increment: li;
                 content: counter(li) '.';
-                color: var(--color-primary);
+                color: #3c8fd5;
                 font-family: var(--font-serif-en);
-                font-weight: 400;
+                font-weight: 500;
                 font-size: calc(16 * var(--to-rem-func));
                 line-height: 1.6;
                 letter-spacing: 0;
