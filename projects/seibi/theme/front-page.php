@@ -3,6 +3,7 @@
     <div class="swiper tm_swiper-container">
         <ul class="swiper-wrapper">
             <?php if (have_rows('top_slider-01')): ?>
+                <?php $slide_index = 0; ?>
                 <?php while (have_rows('top_slider-01')): the_row(); ?>
                     <?php
                     $img_pc = get_sub_field('img_pc');
@@ -12,6 +13,11 @@
                     $thumb_sp = wp_get_attachment_image_src($img_sp, 'top_main_sp');
                     $alt_sp = isset(get_post($img_sp)->ID) ? get_post_meta(get_post($img_sp)->ID, '_wp_attachment_image_alt', true) : "";
                     $text = get_sub_field('text');
+                    $caption = $text;
+                    if (!$caption && $slide_index === 0) {
+                        $caption = 'サレジアン国際学園世田谷中学高等学校';
+                    }
+                    $slide_index++;
                     ?>
                     <li class="swiper-slide">
                         <p class="tm_background">
@@ -21,9 +27,10 @@
                                 <img src="<?php echo  esc_url($thumb_sp[0]); ?>" alt="<?php echo $alt_sp; ?>" width="1380" height="600" fetchpriority="high">
                             </picture>
                         </p>
-                        <?php if ($text): ?>
+                        <?php if ($caption): ?>
                             <div class="tm_inner">
-                                <p class="tm_title"><span><?php echo $text; ?></span></p>
+                                <p class="tm_title"><?php echo $caption; ?></p>
+                                <p class="tm_star" aria-hidden="true"></p>
                             </div>
                         <?php endif; ?>
                     </li>
