@@ -4,11 +4,22 @@
 // ------------------------------ */
 .block-editor_wrap,
 .editor-styles-wrapper {
+    h2.wp-block-heading:has(+ .wp-block-separator) {
+        margin-bottom: 0;
+    }
     .wp-block-separator {
-        margin-top: var(--wp-block-margin-large);
-        margin-bottom: var(--wp-block-margin-large);
-        border-width: calc(1 * var(--to-rem-func)) 0 0 0;
-        border-style: dashed;
-        border-color: var(--color-separator);
+        width: 100%;
+        max-width: none;
+        height: 0;
+        margin-top: calc(30 * var(--to-rem-func));
+        margin-bottom: 0;
+        margin-inline: 0;
+        border: none;
+        border-top: 1px solid #969696;
+        background: none;
+        opacity: 1;
+        @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+            margin-top: calc(12 * var(--to-rem-func));
+        }
     }
 }
