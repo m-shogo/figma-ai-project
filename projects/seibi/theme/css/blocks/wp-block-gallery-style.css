@@ -16,20 +16,40 @@
             figure.wp-block-image {
                 width: 100% !important;
                 display: inline-table;
-                img {
+                margin-top: 0;
+                img,
+                .lightbox_wrap,
+                .lightbox_wrap img {
+                    width: 100%;
                     aspect-ratio: 3 / 2;
+                    object-fit: cover;
+                }
+                .wp-element-caption.wp-element-caption {
+                    margin-top: calc(15 * var(--to-rem-func));
                 }
                 &:has(figcaption) {
                     &::before {
-                        content: none; /* デフォルトのブラー効果を削除 */
+                        content: none;
                     }
                 }
             }
         }
 
         @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
-            grid-template-columns: repeat(3, 1fr);
             gap: calc(40 * var(--to-rem-func));
+            &.columns-2 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            &:not(.columns-2) {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            &.has-nested-images {
+                figure.wp-block-image {
+                    .wp-element-caption.wp-element-caption {
+                        margin-top: calc(16 * var(--to-rem-func));
+                    }
+                }
+            }
         }
     }
 }
