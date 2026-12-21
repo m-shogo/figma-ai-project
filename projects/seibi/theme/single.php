@@ -79,7 +79,7 @@ if (get_field('post_type') === 'file') {
                             </div>
                             <div class="head">
                                 <p class="date">
-                                    <time datetime="<?php echo esc_attr(get_the_time('Y-m-d')); ?>"><?php the_time('Y/m/d'); ?></time>
+                                    <time datetime="<?php echo esc_attr(get_the_time('Y-m-d')); ?>"><?php the_time('Y.m.d'); ?></time>
                                 </p>
                                 <?php
                                 get_template_part('template-parts/_label-category', null, [
@@ -95,6 +95,16 @@ if (get_field('post_type') === 'file') {
                             <?php the_content(); ?>
                         </div>
                     </article>
+                    <?php if (get_post_type() === 'post') : ?>
+                        <?php $back_link = get_permalink(get_option('page_for_posts')); ?>
+                        <div class="block-editor_wrap single_back">
+                            <div class="wp-block-buttons">
+                                <div class="wp-block-button">
+                                    <a class="wp-block-button__link" href="<?php echo esc_url($back_link); ?>">一覧を見る</a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php else : ?>
                     <ul class="module_pager-02">
                         <?php
                         // ACF「投稿選択」が「記事（post）」の投稿のみを前後ナビの対象とする
@@ -137,6 +147,7 @@ if (get_field('post_type') === 'file') {
                             </li>
                         <?php endif; ?>
                     </ul>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>
