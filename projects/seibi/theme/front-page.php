@@ -17,14 +17,22 @@
                     if (!$caption && $slide_index === 0) {
                         $caption = 'サレジアン国際学園世田谷中学高等学校';
                     }
+                    $reference_slide = $slide_index === 0;
                     $slide_index++;
+                    $reference_src = get_template_directory_uri() . '/images/top/mv.webp';
                     ?>
                     <li class="swiper-slide">
                         <p class="tm_background">
                             <picture>
-                                <source srcset="<?php echo  esc_url($thumb_pc[0]); ?>" width="1380" height="600" media="(min-width: 768px)">
-                                <source srcset="<?php echo  esc_url($thumb_sp[0]); ?>" width="375" height="375" media="(max-width: 767px)">
-                                <img src="<?php echo  esc_url($thumb_sp[0]); ?>" alt="<?php echo $alt_sp; ?>" width="1380" height="600" fetchpriority="high">
+                                <?php if ($reference_slide): ?>
+                                    <source srcset="<?php echo esc_url($reference_src); ?>" width="1820" height="780" media="(min-width: 768px)">
+                                    <source srcset="<?php echo esc_url($reference_src); ?>" width="1820" height="780" media="(max-width: 767px)">
+                                    <img class="is-reference" src="<?php echo esc_url($reference_src); ?>" alt="<?php echo $alt_sp; ?>" width="1820" height="780" fetchpriority="high">
+                                <?php else: ?>
+                                    <source srcset="<?php echo  esc_url($thumb_pc[0]); ?>" width="1380" height="600" media="(min-width: 768px)">
+                                    <source srcset="<?php echo  esc_url($thumb_sp[0]); ?>" width="375" height="375" media="(max-width: 767px)">
+                                    <img src="<?php echo  esc_url($thumb_sp[0]); ?>" alt="<?php echo $alt_sp; ?>" width="1380" height="600" fetchpriority="high">
+                                <?php endif; ?>
                             </picture>
                         </p>
                         <?php if ($caption): ?>
