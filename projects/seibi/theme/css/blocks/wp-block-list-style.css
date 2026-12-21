@@ -11,10 +11,7 @@
         flex-direction: column;
         padding: 0;
         gap: calc(15 * var(--to-rem-func));
-        margin-top: var(--wp-block-margin);
-        & + & {
-            margin-top: var(--wp-block-margin-large);
-        }
+        margin-top: calc(40 * var(--to-rem-func));
         .wp-block-list {
             margin-top: var(--wp-block-margin-small); /* 入れ子のリストの上部余白 */
         }
@@ -39,7 +36,7 @@
         }
     }
     /* //---------- ulのみ ---------- */
-    ul.wp-block-list:not(.annotation-list) {
+    ul.wp-block-list:not(.annotation-list, .is-style-annotation) {
         > li {
             padding-left: calc(21 * var(--to-rem-func));
             &::before {
@@ -52,40 +49,64 @@
             }
         }
     }
+    :is(h1, h2, h3, h4, h5, h6) + .wp-block-list:not(.annotation-list, .is-style-annotation) {
+        margin-top: 0;
+    }
+    .wp-block-list:not(.annotation-list, .is-style-annotation) + p {
+        margin-top: calc(40 * var(--to-rem-func));
+    }
     /* //---------- olのみ ---------- */
     ol.wp-block-list:not(.annotation-list) {
         counter-reset: li;
-        gap: calc(20 * var(--to-rem-func));
         > li {
-            padding-left: calc(32 * var(--to-rem-func));
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            column-gap: calc(10 * var(--to-rem-func));
+            align-items: start;
+            padding-left: 0;
             &::before {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
+                position: static;
+                flex-shrink: 0;
                 counter-increment: li;
                 content: counter(li) '.';
                 color: var(--color-primary);
-                line-height: 1;
-                translate: 0 calc(6 * var(--to-rem-func));
+                font-family: var(--font-serif-en);
+                font-weight: 400;
+                font-size: calc(16 * var(--to-rem-func));
+                line-height: 1.6;
                 letter-spacing: 0;
-                font-family: var(--font-sansSerif-en);
-                font-weight: 500;
             }
         }
     }
     /* //---------- 注釈リスト ---------- */
-    ul.annotation-list {
+    ul.annotation-list,
+    ul.is-style-annotation {
         gap: calc(10 * var(--to-rem-func));
-        li {
+        margin-top: calc(20 * var(--to-rem-func));
+        > li {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            column-gap: calc(15 * var(--to-rem-func));
+            align-items: start;
+            padding-left: 0;
             font-size: calc(14 * var(--to-rem-func));
-            font-weight: 500;
-            line-height: 1.5;
+            font-weight: 400;
+            line-height: 1.6;
             letter-spacing: 0.05em;
+            color: #555555;
             &::before {
+                position: static;
+                flex-shrink: 0;
                 content: '※';
-                font-size: calc(16 * var(--to-rem-func));
-                translate: 0 -0.1em;
-                color: var(--color-primary);
+                width: auto;
+                height: auto;
+                background: transparent;
+                font-family: var(--font-sansSerif-ja);
+                font-weight: 500;
+                font-size: calc(14 * var(--to-rem-func));
+                line-height: 1.6;
+                letter-spacing: 0;
+                color: var(--color-red);
             }
             ul.wp-block-list,
             ol.wp-block-list {
@@ -99,15 +120,15 @@
                     padding-left: calc(30 * var(--to-rem-func));
                     &::before {
                         content: '※';
-                        font-size: calc(16 * var(--to-rem-func));
-                        translate: 0 -0.1em;
-                        color: var(--color-primary);
+                        position: static;
+                        font-size: calc(14 * var(--to-rem-func));
+                        color: var(--color-red);
                         width: auto;
                         height: auto;
                         background: transparent;
                         border-radius: 0;
                         display: inline-block;
-                        line-height: 1.5;
+                        line-height: 1.6;
                         font-family: var(--font-sansSerif-ja);
                         font-weight: 500;
                     }

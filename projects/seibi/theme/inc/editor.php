@@ -259,4 +259,11 @@ add_action('init', function () {
       'label' => '画像とテキスト',
     ]
   );
+  register_block_style(
+    'core/list',
+    [
+      'name'  => 'annotation',
+      'label' => '注釈',
+    ]
+  );
 });
