@@ -68,26 +68,32 @@
 </div>
 <div id="global_contents" class="global_contents">
     <section id="top_news-01" class="top_news-01">
-        <div class="global_inner">
-            <h2 class="top_title-01"><span class="title-main">お知らせ</span><span class="title-sub">Sub title</span></h2>
-            <?php
-            $arg = array(
-                'posts_per_page' => 4,
-                'orderby' => 'date',
-                'order' => 'DESC'
-            );
-            $posts = get_posts($arg);
-            if ($posts): ?>
-                <?php get_template_part('template-parts/_list-news'); ?>
-            <?php else: ?>
-                <p>お知らせはありません。</p>
-            <?php endif; ?>
-            <div class="top_button">
-                <div class="block-editor_wrap">
+        <div class="top_news_layout">
+            <h2 class="top_heading">
+                <span class="top_heading_ja">お知らせ</span>
+                <span class="top_heading_en">SEIBI-news</span>
+            </h2>
+            <div class="top_news_main">
+                <div class="top_news_tabs">
+                    <a class="top_news_tab" href="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ</a>
+                    <a class="top_news_tab is-current" href="<?php echo esc_url(home_url('/news/')); ?>" aria-current="true">学園からのお知らせ</a>
+                </div>
+                <?php
+                $arg = array(
+                    'posts_per_page' => 5,
+                    'orderby' => 'date',
+                    'order' => 'DESC'
+                );
+                $posts = get_posts($arg);
+                if ($posts): ?>
+                    <?php get_template_part('template-parts/_list-news'); ?>
+                <?php else: ?>
+                    <p>お知らせはありません。</p>
+                <?php endif; ?>
+                <div class="top_news_buttons block-editor_wrap">
                     <div class="wp-block-buttons">
-                        <div class="wp-block-button">
-                            <a class="wp-block-button__link has-text-align-center" href="<?php echo get_post_type_archive_link('post'); ?>">お知らせ一覧へ</a>
-                        </div>
+                        <div class="wp-block-button"><a class="wp-block-button__link" href="<?php echo esc_url(home_url('/school_news/')); ?>">各学校のお知らせ一覧</a></div>
+                        <div class="wp-block-button"><a class="wp-block-button__link" href="<?php echo esc_url(get_post_type_archive_link('post')); ?>">学園からのお知らせ一覧</a></div>
                     </div>
                 </div>
             </div>
