@@ -436,6 +436,7 @@
         }
         .gf_information {
             box-shadow: none;
+            padding-block: calc(20 * var(--to-rem-func));
             text-align: left;
             .gf_logo a {
                 justify-content: flex-start;
@@ -451,7 +452,7 @@
             min-height: 0;
             position: absolute;
             right: calc(110 * var(--to-rem-func));
-            bottom: calc(28 * var(--to-rem-func));
+            bottom: calc((112 - 14) / 2 * var(--to-rem-func));
             padding: 0;
             text-align: right;
         }
