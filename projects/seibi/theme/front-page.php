@@ -78,6 +78,44 @@
             </div>
         </div>
     </section>
+    <section class="top_origin">
+        <div class="top_origin_photo">
+            <img src="<?php echo esc_url(get_template_directory_uri()); ?>/images/top/origin.webp" alt="" width="1820" height="845">
+        </div>
+        <div class="top_origin_layout">
+            <h2 class="top_heading">
+                <span class="top_heading_ja">教育の原点</span>
+                <span class="top_heading_en">origin</span>
+            </h2>
+            <div class="top_origin_main">
+                <p class="top_origin_lead">創立者が実践した「予防教育法による全人間教育」を受け継ぎ、理性・宗教・慈愛を土台に、尊敬と信頼に満ちた環境の中で、一人ひとりが主体的に善を選び取れるよう導く教育を実践しています。</p>
+                <ol class="top_origin_cards">
+                    <li class="top_origin_card">
+                        <h3 class="top_origin_name">理性・宗教・慈愛</h3>
+                        <p class="top_origin_body">建学の精神の基底を成す三つの柱。</p>
+                        <span class="top_origin_num">01</span>
+                    </li>
+                    <li class="top_origin_card">
+                        <h3 class="top_origin_name">予防教育法</h3>
+                        <p class="top_origin_body">尊敬と信頼あふれる教育環境の中で行う全人間教育。</p>
+                        <span class="top_origin_num">02</span>
+                    </li>
+                    <li class="top_origin_card">
+                        <h3 class="top_origin_name">アシステンツァ</h3>
+                        <p class="top_origin_body">愛情と信頼による人間関係を土台に、教育者が子ども・生徒と共にいる姿勢。</p>
+                        <span class="top_origin_num">03</span>
+                    </li>
+                </ol>
+                <div class="top_origin_button block-editor_wrap">
+                    <div class="wp-block-buttons">
+                        <div class="wp-block-button">
+                            <a class="wp-block-button__link" href="<?php echo esc_url(home_url('/education/')); ?>">学園の教育</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
     <section id="top_news-01" class="top_news-01">
         <div class="top_news_layout">
             <h2 class="top_heading">
