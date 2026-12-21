@@ -124,17 +124,19 @@
         background-image: linear-gradient(90deg, var(--color-primary-light), var(--color-primary));
     }
 }
+.block-editor_wrap.single_back > .wp-block-buttons {
+    margin-top: calc(72 * var(--to-rem-func));
+    padding-top: calc(40 * var(--to-rem-func));
+    border-top: 1px solid rgb(150 150 150 / 0.5);
+}
+@media (calc(768 * (1 / 16 * 1rem)) <= width), print {
+    .block-editor_wrap.single_back > .wp-block-buttons {
+        margin-top: calc(124 * var(--to-rem-func));
+        padding-top: 0;
+        border-top: 0;
+    }
+}
 .single_back {
-    .wp-block-buttons {
-            margin-top: calc(72 * var(--to-rem-func));
-            padding-top: calc(40 * var(--to-rem-func));
-            border-top: 1px solid rgb(150 150 150 / 0.5);
-            @media (calc(768 * (1 / 16 * 1rem)) <= width), print {
-                margin-top: calc(124 * var(--to-rem-func));
-                padding-top: 0;
-                border-top: 0;
-            }
-        }
     .wp-block-buttons .wp-block-button:not(.has-custom-width) {
             width: min(100%, calc(300 * var(--to-rem-func)));
             min-width: 0;
