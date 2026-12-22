@@ -237,6 +237,17 @@ Frontendのfinal Visual/runtime gateがSP/PCを含む場合、Project exception�
 
 同じfactの反復取得は、state transitionを待つ合理的理由がある場合だけ行う。
 
+### 8.1 Commit / push / merge を会話内で長引かせない
+
+**Human確定 2026-12-22（全案件）:** commit、push、merge が毎回長くなり、Agent の会話 context を大きく消費する状態を止める。
+
+- Human が commit / push / merge を指示したら、同じ会話で branch、commit、push、PR、関連 CI の1回確認、merge、branch cleanup まで進める。
+- 今回の変更に関係する check が緑で、PR が mergeable なら merge する。変更と無関係な長い job の完了を会話内で待ち続けない。
+- CI 全文ログを会話へ取り込まない。失敗時は失敗 step 名と短い error だけを1回見る。
+- 同じ check 状態を何度も poll しない。確認は開始時と、merge 直前の1回を基本にする。
+- 変更 path と無関係な長い workflow を起動する path filter は、その変更の merge 待ち理由にしない。必要な検査は独立 job にする。
+- 今回の変更に関係する check が赤なら merge しない。force / `--no-verify` は使わない。
+
 ## 9. Stuck rule
 
 同じ手段を無制限に繰り返さない。

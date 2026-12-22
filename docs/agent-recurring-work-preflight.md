@@ -81,7 +81,7 @@ Current authority / owner / previous run result / open PR を読む（差分優�
 
 ### 停滞したPR/作業を復旧する（ルールの追加だけで終わらせない）
 
-- 各回は対象案件の**前回から残るPR、関連CI、mergeable、最新soとの差分**を先に確認。成功したCIと安全な差分・マージ可能状態が揃っていれば速やかにmerge。単にPRを作ったという理由で次回へ先送りしない。
+- 各回は対象案件の**前回から残るPR、関連CI、mergeable、最新soとの差分**を先に確認。今回の変更に関係する CI が緑で、安全な差分・マージ可能状態が揃っていれば速やかに merge。単にPRを作ったという理由で次回へ先送りしない。長い無関係 CI の完了待ちや全文ログ取得で会話を止めない（`docs/agent-execution-policy.md` §8.1）。
 - mergeableがfalse/unknownなら、GitHub側の再計算・base更新・実際の競合を区別。**競合の詳細を見ずにforce/rebaseしない**。別Agentの作業を消さない。
 - CIが失敗したら「今回の変更が原因か / soに既に存在していたか」を確認し、既存の `docs/agent-execution-policy.md` §5 に従って分類。無関係なCIを勝手に修正範囲へ巻き込まない。CI failuresを無視して安全性が証明されたとはみなさない。
 - 同じPRや同じBLOCKEDが複数回残り、独立したREADYもない場合は、**次の実行で別の解決経路/レーンを検討**し、具体的に「阻害要因・前回と異なる手段・Humanに必要な判断」を挙げる。自動的にファイルだけ増やして前進扱いしない。
