@@ -576,3 +576,73 @@ function add_file_types_to_uploads($file_types)
 }
 
 add_action('upload_mimes', 'add_file_types_to_uploads');
+
+// ==========================================================================
+// 【管理画面】編集者でも「外観 > メニュー」を編集可能にする
+// edit_theme_options はメニュー以外の外観画面にも効くため、メニューだけ残す。
+// ==========================================================================
+if (!function_exists('setup_editor_nav_menu_access')) {
+  function setup_editor_nav_menu_access()
+  {
+    $role_name = 'editor';
+    $menu_parent = 'themes.php'; // 外観
+    $menu_page = 'nav-menus.php'; // 残す画面（外観 > メニュー）
+    $blocked_pages = array( // URLを直接開いても戻す画面
+      'themes.php',
+      'widgets.php',
+      'customize.php',
+      'theme-editor.php',
+      'theme-install.php',
+      'site-editor.php',
+    );
+
+    // 編集者だけが対象。管理者を兼ねている場合は制限しない
+    $is_target_user = function () use ($role_name) {
+      $user = wp_get_current_user();
+      if (!in_array($role_name, (array) $user->roles, true)) {
+        return false;
+      }
+      return !current_user_can('manage_options');
+    };
+
+    // 権限を付け、$blocked_pages に含まれる画面からは $menu_page にリダイレクト
+    add_action('admin_init', function () use ($role_name, $menu_page, $blocked_pages, $is_target_user) {
+      $role = get_role($role_name);
+      if ($role && !$role->has_cap('edit_theme_options')) {
+        $role->add_cap('edit_theme_options');
+      }
+
+      if (!$is_target_user()) {
+        return;
+      }
+
+      global $pagenow;
+      if (!in_array($pagenow, $blocked_pages, true)) {
+        return;
+      }
+
+      wp_safe_redirect(admin_url($menu_page));
+      exit;
+    });
+
+    // サイドバーの外観からは $menu_page 以外を外す
+    add_action('admin_menu', function () use ($menu_parent, $menu_page, $is_target_user) {
+      if (!$is_target_user()) {
+        return;
+      }
+
+      global $submenu;
+      if (empty($submenu[$menu_parent]) || !is_array($submenu[$menu_parent])) {
+        return;
+      }
+
+      $submenu[$menu_parent] = array_values(array_filter(
+        $submenu[$menu_parent],
+        function ($item) use ($menu_page) {
+          return isset($item[2]) && $item[2] === $menu_page;
+        }
+      ));
+    }, 999);
+  }
+}
+setup_editor_nav_menu_access();
