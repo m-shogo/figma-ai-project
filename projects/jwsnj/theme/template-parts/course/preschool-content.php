@@ -71,6 +71,14 @@ return [
       ['title' => '遠足', 'src' => get_theme_file_uri('images/course/img_preschool-annual-excursion.webp'), 'text' => '9月には近くの公園に親子で遠足に行きます。一緒にゲームをしたり、運動をして楽しみます。新たに日本から来た親子もここで周りの人たちと仲良くなることができます。'],
     ],
   ],
+  'timetable' => [
+    'heading' => '時間割',
+    'items' => ['8:50 登校', '午前1～3校時', '昼食・お昼休み', '午後4～5校時', '14:30 下校'],
+    'photos' => [
+      ['src' => get_theme_file_uri('images/course/img_preschool-timetable-outdoors.webp'), 'alt' => ''],
+      ['src' => get_theme_file_uri('images/course/img_preschool-timetable-classroom.webp'), 'alt' => ''],
+    ],
+  ],
   'faq' => [
     'items' => [
       ['question' => '何歳から、何年生まで通えますか？'],

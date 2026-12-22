@@ -21,7 +21,7 @@ get_header();
     $course = jwsnj_preschool_apply_acf($course);
     $course = apply_filters('jwsnj_preschool_content', $course);
     $visible = jwsnj_preschool_section_flags();
-    $has_editor = $visible['editor'] && jwsnj_preschool_has_editor_content();
+    $has_timetable = $visible['timetable'] && jwsnj_preschool_timetable_has_content($course['timetable'] ?? []);
     ?>
     <div class="jwsnj_coursePreschool_content">
       <?php if ($visible['intro']) : ?>
@@ -39,11 +39,15 @@ get_header();
       <?php endif; ?>
       <?php if ($visible['annual'] && jwsnj_preschool_annual_has_content($course['annual'])) : ?>
         <?php
-        $course['annual']['show_editor'] = $has_editor;
+        $course['annual']['show_timetable'] = $has_timetable;
+        $course['annual']['timetable'] = $course['timetable'] ?? [];
         get_template_part('template-parts/course/_annual', null, $course['annual']);
         ?>
-      <?php elseif ($has_editor) : ?>
-        <?php get_template_part('template-parts/course/_editor'); ?>
+      <?php elseif ($has_timetable) : ?>
+        <?php
+        $course['timetable']['standalone'] = true;
+        get_template_part('template-parts/course/_timetable', null, $course['timetable']);
+        ?>
       <?php endif; ?>
       <?php if ($visible['faq']) : ?>
         <?php get_template_part('template-parts/course/_faq', null, $course['faq']); ?>

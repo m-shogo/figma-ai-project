@@ -61,6 +61,8 @@ foreach ([
   'annual_tanabata' => 'images/course/img_preschool-annual-tanabata.webp',
   'annual_festival' => 'images/course/img_preschool-annual-festival.webp',
   'annual_excursion' => 'images/course/img_preschool-annual-excursion.webp',
+  'timetable_outdoors' => 'images/course/img_preschool-timetable-outdoors.webp',
+  'timetable_classroom' => 'images/course/img_preschool-timetable-classroom.webp',
 ] as $key => $relative) {
   $media[$key] = $sideload($relative, 'jwsnj_preschool_qa_media_' . $key);
 }
@@ -109,7 +111,15 @@ $fill = static function ($id) use ($sample, $media) {
   update_field('field_jwsnj_course_preschool_annual_cards', array_map(static function ($event, $index) use ($annual_media) {
     return ['img' => $annual_media[$index], 'label' => $event['title'], 'text' => $event['text']];
   }, $sample['annual']['events'], array_keys($sample['annual']['events'])), $id);
-  update_field('field_jwsnj_course_preschool_editor_visible', 1, $id);
+  update_field('field_jwsnj_course_preschool_timetable_visible', 1, $id);
+  update_field('field_jwsnj_course_preschool_timetable_title', $sample['timetable']['heading'], $id);
+  update_field('field_jwsnj_course_preschool_timetable_items', array_map(static function ($text) {
+    return ['text' => $text];
+  }, $sample['timetable']['items']), $id);
+  update_field('field_jwsnj_course_preschool_timetable_photos', [
+    ['img' => $media['timetable_outdoors']],
+    ['img' => $media['timetable_classroom']],
+  ], $id);
   update_field('field_jwsnj_course_preschool_faq_visible', 1, $id);
   $faq = [];
   foreach ($sample['faq']['items'] as $item) {

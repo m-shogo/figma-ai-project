@@ -145,9 +145,3 @@
     font-size: calc(16 * var(--to-rem-func));
   }
 }
-.jwsnj_courseAnnual_editor {
-  min-width: 0;
-}
-.jwsnj_courseAnnual_editor > *:first-child {
-  margin-top: 0;
-}
