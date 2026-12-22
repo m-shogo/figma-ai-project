@@ -1,16 +1,16 @@
 # Update Radar — Latest Official Source Scan
 
-Generated: `2026-12-21T10:41:07+00:00`
+Generated: `2026-12-22T10:19:25+00:00`
 
 Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, FRONTEND_TOOLING, MCP, WEB_PLATFORM, WORDPRESS_ACF
 
 ## Summary
 
 - Sources checked: 37
-- Changed since previous snapshot: 3
+- Changed since previous snapshot: 7
 - First observations: 0
 - Fetch errors: 1
-- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_LAYOUT_GENERATION, FIGMA_MCP, SCROLL, VISUAL_QA_TOOLING
+- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_LAYOUT_GENERATION, FIGMA_MCP, INPUT_CAPABILITY, LAYOUT, PARALLEL_EXECUTION, SCROLL, VARIABLE_MODE_RUNTIME, VIEWPORT_SAFE_AREA, VISUAL_QA_TOOLING
 
 ## Changed sources
 
@@ -22,13 +22,45 @@ Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, 
 - RETEST: ASSET_FIDELITY, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, VISUAL_QA_TOOLING, CSS_TOOLING, AGENT_CONTEXT
 - Source: https://modelcontextprotocol.io/specification/latest
 
-### browserslist-releases
+### openai-product-release-notes
+
+- Lane: `CODEX`
+- Latest title: Release Notes | OpenAI
+- Impacts: AGENT_CAPABILITY, VISUAL_BROWSER_TOOLING, PARALLEL_EXECUTION, CONTEXT_HANDLING
+- RETEST: ACCESSIBILITY, AGENT_CONTEXT
+- Source: https://openai.com/products/release-notes/
+
+### openai-codex-changelog
+
+- Lane: `CODEX`
+- Latest title: ChatGPT & Codex changelog | ChatGPT Learn
+- Impacts: AGENT_CAPABILITY, GIT_WORKFLOW, CONTEXT_HANDLING
+- RETEST: LAYOUT, ASSET_FIDELITY, VARIABLE_MODE_RUNTIME, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
+- Source: https://help.openai.com/en/articles/11428266-codex-changelog/
+
+### claude-code-releases
+
+- Lane: `CLAUDE_CODE`
+- Latest title: v2.1.355
+- Impacts: AGENT_CAPABILITY, MCP, PARALLEL_EXECUTION, CONTEXT_HANDLING
+- RETEST: CSS_RESET, INPUT_CAPABILITY, SCROLL, FIGMA_LAYOUT_GENERATION, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
+- Source: https://api.github.com/repos/anthropics/claude-code/releases?per_page=12
+
+### claude-code-feed
+
+- Lane: `CLAUDE_CODE`
+- Latest title: Claude Code v2.1.355
+- Impacts: AGENT_CAPABILITY, MCP, CONTEXT_HANDLING
+- RETEST: CSS_RESET, INPUT_CAPABILITY, SCROLL, FIGMA_LAYOUT_GENERATION, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
+- Source: https://raw.githubusercontent.com/anthropics/claude-code/main/feed.xml
+
+### storybook-releases
 
 - Lane: `FRONTEND_TOOLING`
-- Latest title: 4.30.0
-- Impacts: BROWSER_SUPPORT, CSS, JS, ENVIRONMENT_CONTRACT
-- RETEST: ACCESSIBILITY, VISUAL_QA_TOOLING, CSS_TOOLING
-- Source: https://api.github.com/repos/browserslist/browserslist/releases?per_page=12
+- Latest title: v11.1.0-alpha.3
+- Impacts: DESIGN_SYSTEM, COMPONENT_REUSE, VISUAL_FIDELITY, ACCESSIBILITY, QA
+- RETEST: CSS_RESET, VIEWPORT_SAFE_AREA, ANIMATION, ASSET_FIDELITY, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT
+- Source: https://api.github.com/repos/storybookjs/storybook/releases?per_page=12
 
 ### mdn-browser-compat-data-releases
 
