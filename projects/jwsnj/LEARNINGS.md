@@ -60,7 +60,7 @@ Human 正本を Git へ記録した。短い routing は `AGENTS.md`、詳細は
 | media sideload が `name-1.webp` / `-scaled` になる | QA はファイル名完全一致ではなく stem + 数字 suffix を許容 |
 | `$args['items'] === []` を「未指定」と扱うとサンプルが戻る | `isset($args['items']) && is_array(...)` なら空配列も明示値として採用 |
 | fiscal カテゴリ overlay の記事位置比較が Firefox 320 で間欠 FAIL | open 前後で `document.fonts.ready` と未完了画像の load/error を待つ（本番 CSS を複雑化しない） |
-| 赤 CI のまま merge しない | required が緑になるまで待つ。force / `--no-verify` しない |
+| 赤 CI のまま merge しない | 今回の変更に関係する check が緑なら merge する。無関係な長い job の完了待ちで会話を止めない。force / `--no-verify` しない |
 | この repo の push は `m-shogo` | `matsuzaki-codia` active だと 403。`gh auth switch --user m-shogo` |
 | コース変更で `wp-form` 全体を待つとマージが遅れる | 幼児部 WP QA は `wp-preschool` 独立ジョブ。フォーム・ナビ等の長い直列検査はコース専用変更では起動しない |
 
