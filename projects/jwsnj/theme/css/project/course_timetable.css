@@ -58,6 +58,9 @@
   }
 }
 .jwsnj_courseTimetable_body.is-textOnly .jwsnj_courseTimetable_list {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     flex-basis: auto;
     width: 100%;
@@ -97,11 +100,7 @@
   }
 }
 .jwsnj_courseTimetable_photos[data-count="1"] {
-  justify-content: flex-start;
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    flex-basis: calc(268 * var(--to-rem-func));
-    max-width: calc(268 * var(--to-rem-func));
-  }
+  justify-content: stretch;
 }
 .jwsnj_courseTimetable_photos > img {
   display: block;
@@ -117,10 +116,7 @@
   }
 }
 .jwsnj_courseTimetable_photos[data-count="1"] > img {
-  width: calc((100% - calc(23 * var(--to-rem-func))) / 2);
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    width: 100%;
-  }
+  width: 100%;
 }
 .jwsnj_courseAnnual--timetableOnly {
   padding: calc(72 * var(--to-rem-func)) min(calc(32 * var(--to-rem-func)), 9vw);

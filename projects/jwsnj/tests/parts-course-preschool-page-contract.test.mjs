@@ -196,6 +196,10 @@ test('preschool page prints ACF timetable in the former editor slot and keeps 0/
   const none = render('--photos0');
   assert.match(none, /is-textOnly/);
   assert.doesNotMatch(none, /jwsnj_courseTimetable_photos/);
+  const timetableCss = readFileSync(project('theme/css/project/course_timetable.css'), 'utf8');
+  assert.match(timetableCss, /\.jwsnj_courseTimetable_photos\[data-count="1"\] > img \{\s*width: 100%;/);
+  assert.doesNotMatch(timetableCss, /data-count="1"[\s\S]*max-width: calc\(268/);
+  assert.match(timetableCss, /\.jwsnj_courseTimetable_body\.is-textOnly \.jwsnj_courseTimetable_list \{[\s\S]*width: 100%;/);
   const long = render('--long');
   assert.match(long, /長文確認/);
   const template = readFileSync(project('theme/templates/template-course.php'), 'utf8');
