@@ -1,0 +1,86 @@
+name: JWSNJ disposable WordPress preschool QA
+on:
+  pull_request:
+    branches: [so]
+    paths:
+      - 'projects/jwsnj/theme/templates/template-course.php'
+      - 'projects/jwsnj/theme/template-parts/course/**'
+      - 'projects/jwsnj/theme/css/project/course_*.css'
+      - 'projects/jwsnj/theme/acf/json/group_jwsnj_course_preschool.json'
+      - 'projects/jwsnj/theme/template-parts/_header.php'
+      - 'projects/jwsnj/theme/template-parts/_footer.php'
+      - 'projects/jwsnj/theme/template-parts/_breadCrumb.php'
+      - 'projects/jwsnj/theme/inc/menu.php'
+      - 'projects/jwsnj/theme/inc/field.php'
+      - 'projects/jwsnj/theme/js/common.js'
+      - 'projects/jwsnj/theme/css/layout/global_navigation.css'
+      - 'projects/jwsnj/theme/css/layout/global_header.css'
+      - 'projects/jwsnj/theme/css/layout/global_footer.css'
+      - 'projects/jwsnj/theme/css/blocks/wp-block-details-style.css'
+      - 'projects/jwsnj/qa/course-preschool*'
+      - 'projects/jwsnj/qa/course-preschool-preview/**'
+      - 'projects/jwsnj/qa/seed-course-preschool-qa.php'
+      - '.github/workflows/jwsnj-course-preschool-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PROJECT: jwsnj
+  COMPOSE_PROJECT_NAME: jwsnj-preschool-qa
+  WP_PORT: '28002'
+jobs:
+  wp-preschool:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/css-qa" --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.1
+          "$RUNNER_TEMP/css-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+      - name: Create disposable WordPress
+        id: wp_setup
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          docker compose up -d db wordpress
+          for i in $(seq 1 90); do
+            if docker compose exec -T wordpress test -f /var/www/html/wp-includes/version.php; then break; fi
+            sleep 1
+          done
+          docker compose run --rm cli core install --url="$WP_URL" --title="CSS QA" --admin_user="fixture-admin" --admin_password="fixture-admin-change-me" --admin_email="fixture@example.invalid" --skip-email
+          docker compose run --rm cli plugin install advanced-custom-fields --activate
+          docker compose run --rm cli theme activate "$THEME_SLUG"
+          docker compose run --rm cli core version
+          docker compose run --rm cli plugin list
+      - name: Actual preschool fixed page template and native disclosure
+        if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
+        env:
+          CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          docker compose run --rm -e WP_ENVIRONMENT_TYPE=local -e JWSNJ_COURSE_QA_DISPOSABLE=1 cli eval-file /project/qa/seed-course-preschool-qa.php
+          docker compose exec -T wordpress mkdir -p /var/www/html/wp-content/mu-plugins/jwsnj-preschool-preview
+          docker compose exec -T wordpress cp -R /project/qa/course-preschool-preview/. /var/www/html/wp-content/mu-plugins/jwsnj-preschool-preview/
+          docker compose exec -T wordpress cp /project/qa/course-preschool-preview-mu.php /var/www/html/wp-content/mu-plugins/91-preschool-preview-qa.php
+          public_id="$(docker compose run --rm cli option get jwsnj_preschool_qa_public_id)"
+          protected_id="$(docker compose run --rm cli option get jwsnj_preschool_qa_protected_id)"
+          [[ "$public_id" =~ ^[1-9][0-9]*$ && "$protected_id" =~ ^[1-9][0-9]*$ ]]
+          cd ../..
+          node projects/jwsnj/qa/course-preschool-wp-qa.mjs "${WP_URL}/?page_id=${public_id}" "${WP_URL}/?page_id=${protected_id}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jwsnj-preschool-browser
+          path: form-qa-results/
+          if-no-files-found: warn
+      - name: Cleanup only disposable runtime
+        if: always()
+        run: |
+          cd runtime/wordpress
+          source scripts/runtime-env.sh
+          docker compose down -v --remove-orphans

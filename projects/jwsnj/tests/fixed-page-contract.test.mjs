@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 const read = p => readFileSync(new URL('../theme/'+p,import.meta.url),'utf8');
 test('fixed page preserves CMS body, password gate and existing sidebar ownership',()=>{
   const p=read('page.php'),s=read('sidebar.php'),v=read('template-parts/_fixed-page-visual.php');
@@ -82,23 +83,16 @@ test('fixed page layout has bounded columns and no fixed text heights',()=>{
 });
 
 
-test('opt-in course template uses CMS title and body, one top breadcrumb, no sidebar and password gate',()=>{
+test('course template is the preschool original page with password gate and no block editor body',()=>{
   const p=read('templates/template-course.php');
-  execFileSync('php',['-l',new URL('../theme/templates/template-course.php',import.meta.url).pathname]);
+  execFileSync('php',['-l',fileURLToPath(new URL('../theme/templates/template-course.php',import.meta.url))]);
+  assert.match(p,/Template Name: コース紹介テンプレート/);
   assert.match(p,/Template Post Type: page/);
-  assert.doesNotMatch(p,/get_sidebar|get_field|update_post_meta|wp_insert_post|figma\.com/);
-  for(const locked of [false,true]){
-    const stub='define("ABSPATH","/"); function get_header(){echo "<!--header-->";} function get_footer(){echo "<!--footer-->";} function get_template_part($p,$n,$a){echo "<!--".$p." ".json_encode($a)."-->";} function get_the_title(){return "Course & title";} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES);} function post_password_required(){return '+locked+';} function get_the_password_form(){return "<form>password</form>";} function the_content(){echo "<p>editor body</p>";} ?>';
-    const html=execFileSync('php',['-r',stub+p],{encoding:'utf8'});
-    assert.match(html,/<h1 class="jwsnj_coursePage_title">Course &amp; title<\/h1>/);
-    assert.equal((html.match(/_breadCrumb/g)||[]).length,1);
-    assert.match(html,/"jwsnj_page":true/);
-    assert.ok(html.indexOf('_breadCrumb')<html.indexOf('<h1'));
-    assert.equal(html.includes('editor body'),!locked);
-    assert.equal(html.includes('<form>password</form>'),locked);
-    assert.equal((html.match(/<!--header-->/g)||[]).length,1);
-    assert.equal((html.match(/<!--footer-->/g)||[]).length,1);
-  }
+  assert.match(p,/jwsnj_coursePreschool/);
+  assert.match(p,/preschool-acf\.php/);
+  assert.doesNotMatch(p,/get_sidebar|the_content\(|update_post_meta|wp_insert_post|figma\.com|jwsnj_coursePage_title/);
+  assert.equal(existsSync(new URL('../theme/templates/template-course-preschool.php', import.meta.url)), false);
+  assert.deepEqual(readdirSync(new URL('../theme/templates/', import.meta.url)).sort(), ['template-course.php', 'template-form.php']);
 });
 test('course shell scopes full-width first intro, bounded content, and reuses breadcrumb rules',()=>{
   const css=read('css/project/course_page.css');
@@ -124,9 +118,6 @@ test('course title fallback is suppressed only by a non-empty heading inside the
   assert.match(rule[0],/\.jwsnj_coursePage_content > \.wp-block-group\.is-style-jwsnj-course-intro-layout:first-child \.wp-block-group\.is-style-jwsnj-course-intro-heading h2\.wp-block-heading:not\(:empty\)/);
   assert.match(rule[0],/clip-path:\s*inset\(50%\)/);
   assert.doesNotMatch(css,/intro-layout:first-child\)\s*>\s*\.jwsnj_coursePage_title/);
-  const template=read('templates/template-course.php');
-  assert.equal((template.match(/<h1 class="jwsnj_coursePage_title">/g)||[]).length,1);
-  assert.match(template,/<h1 class="jwsnj_coursePage_title"><\?php echo esc_html\(get_the_title\(\)\); \?><\/h1>/);
 });
 
 test('search and basic form CSS use natural text heights and native selectors',()=>{

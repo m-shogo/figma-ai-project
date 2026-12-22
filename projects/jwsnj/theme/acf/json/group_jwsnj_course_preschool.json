@@ -1225,7 +1225,7 @@
             {
                 "param": "page_template",
                 "operator": "==",
-                "value": "templates/template-course-preschool.php"
+                "value": "templates/template-course.php"
             }
         ]
     ],
@@ -1239,5 +1239,5 @@
     "description": "Human 2026-12-17 幼児部コースの編集項目。各セクションの表示切替。時間割はタイトル・テキスト・画像。",
     "show_in_rest": false,
     "display_title": "",
-    "modified": 1797925801
+    "modified": 1797926983
 }
