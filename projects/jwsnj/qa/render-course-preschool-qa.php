@@ -110,4 +110,4 @@ if ($start === false || $end === false) {
   throw new RuntimeException('Details renderer missing');
 }
 eval(substr($field, $start, $end - $start));
-require get_theme_file_path('templates/template-course-preschool.php');
+require get_theme_file_path('templates/template-course.php');

@@ -328,3 +328,12 @@ Human「ブロックエディタエリア出力からACFに変更」「タイト
 - 対象は `templates/template-course-preschool.php` の時間割枠。ブロックエディタ本文は出さない。
 - ACF: 表示切替 / タイトル / テキストのリピーター / 画像リピーター（最大2枚）。
 - 未入力は枠ごと出さない。画像 0 / 1 / 2 枚でもレイアウトを崩さない。
+
+## 2026-12-22 Human指示 — 幼児部オリジナルをコーステンプレートへ統合
+
+Human「幼児部（オリジナル）をコーステンプレートにして」「もともとの `template-course.php` に上書きで」「2つのテンプレートのみにして」。
+
+- 幼児部オリジナルの実装を `templates/template-course.php` へ上書きする。表示名は `コース紹介テンプレート`。
+- `templates/template-course-preschool.php` は削除する。カスタムテンプレートは `template-course.php` と `template-form.php` の2つだけ。
+- ACF `group_jwsnj_course_preschool` の表示条件は `templates/template-course.php`。
+- 旧 `template-course.php` のタイトル + ブロックエディタ本文シェルは本指示で置き換える。

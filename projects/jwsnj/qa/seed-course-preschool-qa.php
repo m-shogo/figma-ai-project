@@ -8,7 +8,7 @@ if (!defined('WP_CLI') || !WP_CLI || wp_get_environment_type() !== 'local'
 if (!function_exists('update_field')) {
   throw new RuntimeException('preschool ACF fields required');
 }
-$template = 'templates/template-course-preschool.php';
+$template = 'templates/template-course.php';
 if (!array_key_exists($template, wp_get_theme()->get_page_templates(null, 'page'))) {
   throw new RuntimeException('preschool template not registered');
 }

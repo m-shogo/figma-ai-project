@@ -35,7 +35,7 @@ const invoke = overrides => {
     copyFileSync(project('qa/course-preschool-preview/fixture.php'), join(fixtureDir, 'fixture.php'));
     const options = {
       environment:'local', home:'http://127.0.0.1:8088',
-      template:'templates/template-course-preschool.php',
+      template:'templates/template-course.php',
       protected:false, query:{jwsnj_preschool_preview:'1'}, official:false,
       ...overrides,
     };
@@ -61,7 +61,7 @@ test('preschool preview adapter requires explicit scalar flag, correct template 
   for (const options of [
     {query:{}}, {query:{jwsnj_preschool_preview:'0'}},
     {query:{jwsnj_preschool_preview:1}}, {query:{jwsnj_preschool_preview:['1']}},
-    {template:'templates/template-course.php'}, {protected:true},
+    {template:'templates/template-form.php'}, {protected:true},
   ]) {
     const r = invoke(options);
     assert.equal(r.registered,true);

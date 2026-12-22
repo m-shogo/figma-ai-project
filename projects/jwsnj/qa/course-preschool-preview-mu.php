@@ -10,7 +10,7 @@ if (wp_get_environment_type() !== 'local' ||
 }
 add_filter('jwsnj_preschool_content', static function (array $course): array {
   if (($_GET['jwsnj_preschool_preview'] ?? null) !== '1' ||
-    !is_page_template('templates/template-course-preschool.php') || post_password_required()) {
+    !is_page_template('templates/template-course.php') || post_password_required()) {
     return $course;
   }
   require_once __DIR__ . '/jwsnj-preschool-preview/fixture.php';

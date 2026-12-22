@@ -11,7 +11,7 @@ test('all six actual preschool parts render with isolated QA-only missing data',
   for (const p of ['_intro.php', '_features.php', '_schedule.php', '_annual.php', '_timetable.php', '_faq.php', '_cta.php', 'preschool-content.php', 'preschool-acf.php']) {
     execFileSync('php', ['-l', fileURLToPath(project('theme/template-parts/course/' + p))]);
   }
-  execFileSync('php', ['-l', fileURLToPath(project('theme/templates/template-course-preschool.php'))]);
+  execFileSync('php', ['-l', fileURLToPath(project('theme/templates/template-course.php'))]);
   const html = render();
   assert.equal(count(html, /<h1\b/g), 1);
   assert.equal(count(html, /class="jwsnj_courseIntro_copy"/g), 1);
@@ -60,7 +60,7 @@ test('official-only data contains no QA assets, links or invented answers and ho
 test('preschool ACF group exposes only the Human-approved editor fields', () => {
   const group = JSON.parse(readFileSync(project('theme/acf/json/group_jwsnj_course_preschool.json'), 'utf8'));
   assert.equal(group.key, 'group_jwsnj_course_preschool');
-  assert.deepEqual(group.location, [[{param:'page_template', operator:'==', value:'templates/template-course-preschool.php'}]]);
+  assert.deepEqual(group.location, [[{param:'page_template', operator:'==', value:'templates/template-course.php'}]]);
   assert.deepEqual(group.fields.map(field => field.name), [
     'course_preschool_mv_visible',
     'course_preschool_mv_heading',
@@ -197,7 +197,7 @@ test('preschool page prints ACF timetable in the former editor slot and keeps 0/
   assert.doesNotMatch(none, /jwsnj_courseTimetable_photos/);
   const long = render('--long');
   assert.match(long, /長文確認/);
-  const template = readFileSync(project('theme/templates/template-course-preschool.php'), 'utf8');
+  const template = readFileSync(project('theme/templates/template-course.php'), 'utf8');
   assert.match(template, /_timetable|_annual/);
   assert.match(template, /jwsnj_preschool_timetable_has_content/);
   assert.doesNotMatch(template, /the_content\(|_editor|has_editor_content/);
