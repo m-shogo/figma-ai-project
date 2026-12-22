@@ -8,28 +8,32 @@ const project = p => new URL('../' + p, import.meta.url);
 const render = (...args) => execFileSync('php', [fileURLToPath(project('qa/render-course-preschool-qa.php')), ...args], {encoding: 'utf8'});
 const count = (html, pattern) => [...html.matchAll(pattern)].length;
 test('all six actual preschool parts render with isolated QA-only missing data', () => {
-  for (const p of ['_intro.php', '_features.php', '_schedule.php', '_annual.php', '_editor.php', '_faq.php', '_cta.php', 'preschool-content.php', 'preschool-acf.php']) {
+  for (const p of ['_intro.php', '_features.php', '_schedule.php', '_annual.php', '_timetable.php', '_faq.php', '_cta.php', 'preschool-content.php', 'preschool-acf.php']) {
     execFileSync('php', ['-l', fileURLToPath(project('theme/template-parts/course/' + p))]);
   }
   execFileSync('php', ['-l', fileURLToPath(project('theme/templates/template-course-preschool.php'))]);
   const html = render();
   assert.equal(count(html, /<h1\b/g), 1);
   assert.equal(count(html, /class="jwsnj_courseIntro_copy"/g), 1);
-  assert.equal(count(html, /<h2\b/g), 5);
+  assert.equal(count(html, /<h2\b/g), 6);
   assert.equal(count(html, /<details\b/g), 6);
   assert.equal(count(html, /<details[^>]* open>/g), 1);
   assert.equal(count(html, /class="jwsnj_courseSchedule_entry"/g), 8);
   assert.equal(count(html, /class="jwsnj_courseAnnual_event"/g), 4);
   assert.equal(count(html, /class="jwsnj_courseAnnual_row"/g), 0);
-  assert.doesNotMatch(html, /jwsnj_courseAnnual_timetable|時間割|ブロックエディタ確認本文/);
+  assert.match(html, /class="jwsnj_courseTimetable"/);
+  assert.match(html, /class="jwsnj_courseTimetable_title">時間割<\/h2>/);
+  assert.equal(count(html, /class="jwsnj_courseTimetable_item"/g), 5);
+  assert.equal(count(html, /jwsnj_courseTimetable_photos/g), 1);
+  assert.doesNotMatch(html, /jwsnj_courseAnnual_editor|ブロックエディタ確認本文|the_content/);
   assert.equal(count(html, /class="jwsnj_courseAnnual_label is-large"/g), 1);
   assert.match(html, /class="jwsnj_courseAnnual_label is-large">秋祭り<\/h3>/);
   assert.equal(count(html, /class="jwsnj_courseFeatures_card wp-block-group"/g), 3);
   assert.equal(count(html, /class="jwsnj_courseSchedule_photo"/g), 4);
   assert.match(html, /href="\/qa\/admission"/);
   const courseSources = [...html.matchAll(/src="(\/images\/course\/[^"]+)"/g)].map(m=>m[1]);
-  assert.equal(courseSources.length,16);
-  assert.equal(new Set(courseSources).size,14);
+  assert.equal(courseSources.length,18);
+  assert.equal(new Set(courseSources).size,16);
   assert.doesNotMatch(html, /__course-qa-image/);
   for (const name of new Set(courseSources)) {
     const theme = readFileSync(project('theme' + name));
@@ -79,7 +83,10 @@ test('preschool ACF group exposes only the Human-approved editor fields', () => 
     'course_preschool_annual_title_en',
     'course_preschool_annual_description',
     'course_preschool_annual_cards',
-    'course_preschool_editor_visible',
+    'course_preschool_timetable_visible',
+    'course_preschool_timetable_title',
+    'course_preschool_timetable_items',
+    'course_preschool_timetable_photos',
     'course_preschool_faq_visible',
     'course_preschool_faq_items',
     'course_preschool_cta_visible',
@@ -90,7 +97,7 @@ test('preschool ACF group exposes only the Human-approved editor fields', () => 
     'course_preschool_features_visible',
     'course_preschool_schedule_visible',
     'course_preschool_annual_visible',
-    'course_preschool_editor_visible',
+    'course_preschool_timetable_visible',
     'course_preschool_faq_visible',
     'course_preschool_cta_visible',
   ]) {
@@ -104,6 +111,11 @@ test('preschool ACF group exposes only the Human-approved editor fields', () => 
   assert.equal(lead.type, 'textarea');
   const faq = group.fields.find(field => field.name === 'course_preschool_faq_items');
   assert.equal(faq.sub_fields.find(field => field.name === 'answer').type, 'wysiwyg');
+  const photos = group.fields.find(field => field.name === 'course_preschool_timetable_photos');
+  assert.equal(photos.max, 2);
+  assert.deepEqual(photos.sub_fields.map(field => field.name), ['img']);
+  const items = group.fields.find(field => field.name === 'course_preschool_timetable_items');
+  assert.deepEqual(items.sub_fields.map(field => field.name), ['text']);
   const scheduleNote = group.fields.find(field => field.name === 'course_preschool_schedule_note');
   assert.equal(scheduleNote.type, 'wysiwyg');
   assert.equal(scheduleNote.toolbar, 'full');
@@ -139,6 +151,9 @@ test('empty preschool ACF does not restore Figma copy or theme fallback images',
   assert.deepEqual(applied.schedule.entries, []);
   assert.equal(applied.schedule.note, '');
   assert.deepEqual(applied.annual.events, []);
+  assert.equal(applied.timetable.heading, '');
+  assert.deepEqual(applied.timetable.items, []);
+  assert.deepEqual(applied.timetable.photos, []);
   assert.deepEqual(applied.faq.items, []);
   assert.equal(applied.cta.heading, '');
   assert.equal(applied.cta.description.includes('入学・編入に関する手続き'), true);
@@ -152,6 +167,8 @@ test('empty preschool ACF does not restore Figma copy or theme fallback images',
   assert.doesNotMatch(features, /幼児部の特長/);
   const annual = readFileSync(project('theme/template-parts/course/_annual.php'), 'utf8');
   assert.doesNotMatch(annual, /年間行事|ANNUAL EVENT/);
+  const timetable = readFileSync(project('theme/template-parts/course/_timetable.php'), 'utf8');
+  assert.doesNotMatch(timetable, /時間割/);
   const schedule = readFileSync(project('theme/template-parts/course/_schedule.php'), 'utf8');
   assert.doesNotMatch(schedule, /幼児部の一日/);
 });
@@ -168,14 +185,21 @@ test('new course overrides the legacy body minimum and adapts link columns to te
   assert.match(intro, /aspect-ratio: 440 \/ 460/);
   assert.match(intro, /\.jwsnj_courseIntro_photo[\s\S]*object-fit: cover/);
 });
-test('preschool page prints block-editor content in the former timetable slot', () => {
-  const html = render('--editor');
-  assert.match(html, /class="jwsnj_courseAnnual_editor"/);
-  assert.match(html, /ブロックエディタ確認本文/);
-  assert.doesNotMatch(html, /jwsnj_courseAnnual_timetable|時間割/);
+test('preschool page prints ACF timetable in the former editor slot and keeps 0/1/2 photos', () => {
+  const html = render();
+  assert.match(html, /class="jwsnj_courseTimetable"/);
+  assert.doesNotMatch(html, /jwsnj_courseAnnual_editor|the_content\(/);
+  const one = render('--photos1');
+  assert.match(one, /data-count="1"/);
+  assert.equal(count(one, /jwsnj_courseTimetable_photos[\s\S]*?<img /g), 1);
+  const none = render('--photos0');
+  assert.match(none, /is-textOnly/);
+  assert.doesNotMatch(none, /jwsnj_courseTimetable_photos/);
+  const long = render('--long');
+  assert.match(long, /長文確認/);
   const template = readFileSync(project('theme/templates/template-course-preschool.php'), 'utf8');
-  assert.match(template, /the_content\(\)|_editor|_annual/);
-  assert.match(template, /jwsnj_preschool_has_editor_content/);
-  assert.match(readFileSync(project('theme/template-parts/course/_annual.php'), 'utf8'), /the_content\(\)/);
-  assert.match(readFileSync(project('theme/template-parts/course/_editor.php'), 'utf8'), /the_content\(\)/);
+  assert.match(template, /_timetable|_annual/);
+  assert.match(template, /jwsnj_preschool_timetable_has_content/);
+  assert.doesNotMatch(template, /the_content\(|_editor|has_editor_content/);
+  assert.doesNotMatch(readFileSync(project('theme/template-parts/course/_annual.php'), 'utf8'), /the_content\(/);
 });

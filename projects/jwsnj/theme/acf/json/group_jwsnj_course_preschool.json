@@ -922,12 +922,12 @@
             ]
         },
         {
-            "key": "field_jwsnj_course_preschool_editor_visible",
-            "label": "ブロックエディタ本文を表示",
-            "name": "course_preschool_editor_visible",
+            "key": "field_jwsnj_course_preschool_timetable_visible",
+            "label": "時間割を表示",
+            "name": "course_preschool_timetable_visible",
             "aria-label": "",
             "type": "true_false",
-            "instructions": "年間行事の下に、この固定ページのブロックエディタ本文を出します。本文が空のときは出しません。",
+            "instructions": "オフにすると時間割セクションをページに出しません。",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {
@@ -940,6 +940,143 @@
             "ui": 1,
             "ui_on_text": "表示する",
             "ui_off_text": "表示しない"
+        },
+        {
+            "key": "field_jwsnj_course_preschool_timetable_title",
+            "label": "時間割タイトル",
+            "name": "course_preschool_timetable_title",
+            "aria-label": "",
+            "type": "text",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_timetable_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "default_value": "",
+            "placeholder": "",
+            "prepend": "",
+            "append": "",
+            "maxlength": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_timetable_items",
+            "label": "時間割テキスト",
+            "name": "course_preschool_timetable_items",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_timetable_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_timetable_item_text",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "テキストを追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_timetable_item_text",
+                    "label": "テキスト",
+                    "name": "text",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_timetable_items"
+                }
+            ]
+        },
+        {
+            "key": "field_jwsnj_course_preschool_timetable_photos",
+            "label": "時間割画像",
+            "name": "course_preschool_timetable_photos",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "最大2枚です。",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_timetable_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_timetable_photo_img",
+            "min": 0,
+            "max": 2,
+            "layout": "row",
+            "button_label": "画像を追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_timetable_photo_img",
+                    "label": "画像",
+                    "name": "img",
+                    "aria-label": "",
+                    "type": "image",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "return_format": "id",
+                    "preview_size": "medium",
+                    "library": "all",
+                    "min_width": "",
+                    "min_height": "",
+                    "min_size": "",
+                    "max_width": "",
+                    "max_height": "",
+                    "max_size": "",
+                    "mime_types": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_timetable_photos"
+                }
+            ]
         },
         {
             "key": "field_jwsnj_course_preschool_faq_visible",
@@ -1099,8 +1236,8 @@
     "instruction_placement": "label",
     "hide_on_screen": "",
     "active": true,
-    "description": "Human 2026-12-17 幼児部コースの編集項目。各セクションの表示切替とブロックエディタ本文。",
+    "description": "Human 2026-12-17 幼児部コースの編集項目。各セクションの表示切替。時間割はタイトル・テキスト・画像。",
     "show_in_rest": false,
     "display_title": "",
-    "modified": 1797483107
+    "modified": 1797925801
 }

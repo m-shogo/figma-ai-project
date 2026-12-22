@@ -2,7 +2,7 @@
 /**
  * Annual events, new preschool design.
  * Figma: GDdZXhlpKbjkcC2uRQjQah PC 664:5089 / SP 839:4691.
- * The former timetable slot (PC 696:6037) is the page block-editor body.
+ * The timetable slot (PC 696:6037 / SP 839:4726) is ACF title, texts, and photos.
  */
 defined('ABSPATH') || exit;
 
@@ -11,11 +11,12 @@ $events = array_values(array_filter(is_array($args['events'] ?? null) ? $args['e
     && is_string($event['title'] ?? null) && trim($event['title']) !== ''
     && is_string($event['text'] ?? null) && trim($event['text']) !== '';
 }));
-$show_editor = !empty($args['show_editor']);
 $heading = is_string($args['heading'] ?? null) ? trim($args['heading']) : '';
 $heading_en = is_string($args['heading_en'] ?? null) ? trim($args['heading_en']) : '';
 $intro = is_string($args['intro'] ?? null) ? trim($args['intro']) : '';
-if (!$events && $heading === '' && $heading_en === '' && $intro === '' && !$show_editor) {
+$timetable = is_array($args['timetable'] ?? null) ? $args['timetable'] : [];
+$has_timetable = !empty($args['show_timetable']);
+if (!$events && $heading === '' && $heading_en === '' && $intro === '' && !$has_timetable) {
   return;
 }
 ?>
@@ -54,10 +55,8 @@ if (!$events && $heading === '' && $heading_en === '' && $intro === '' && !$show
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
-    <?php if ($show_editor) : ?>
-      <div class="jwsnj_courseAnnual_editor">
-        <?php the_content(); ?>
-      </div>
+    <?php if ($has_timetable) : ?>
+      <?php get_template_part('template-parts/course/_timetable', null, $timetable); ?>
     <?php endif; ?>
   </div>
 </section>

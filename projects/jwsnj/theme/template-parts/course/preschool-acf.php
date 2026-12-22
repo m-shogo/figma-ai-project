@@ -23,6 +23,20 @@ function jwsnj_preschool_acf_image_url($value) {
   return is_string($value) ? trim($value) : '';
 }
 
+function jwsnj_preschool_acf_image_alt($value) {
+  $id = 0;
+  if (is_numeric($value)) {
+    $id = (int) $value;
+  } elseif (is_array($value) && is_numeric($value['ID'] ?? $value['id'] ?? null)) {
+    $id = (int) ($value['ID'] ?? $value['id']);
+  }
+  if ($id > 0 && function_exists('get_post_meta')) {
+    $alt = get_post_meta($id, '_wp_attachment_image_alt', true);
+    return is_string($alt) ? trim($alt) : '';
+  }
+  return is_array($value) && is_string($value['alt'] ?? null) ? trim($value['alt']) : '';
+}
+
 function jwsnj_preschool_acf_rows($value) {
   return is_array($value) ? $value : [];
 }
@@ -44,26 +58,27 @@ function jwsnj_preschool_section_flags() {
     'features' => jwsnj_preschool_acf_visible('course_preschool_features_visible'),
     'schedule' => jwsnj_preschool_acf_visible('course_preschool_schedule_visible'),
     'annual' => jwsnj_preschool_acf_visible('course_preschool_annual_visible'),
-    'editor' => jwsnj_preschool_acf_visible('course_preschool_editor_visible'),
+    'timetable' => jwsnj_preschool_acf_visible('course_preschool_timetable_visible'),
     'faq' => jwsnj_preschool_acf_visible('course_preschool_faq_visible'),
     'cta' => jwsnj_preschool_acf_visible('course_preschool_cta_visible'),
   ];
 }
 
-function jwsnj_preschool_has_editor_content() {
-  if (!function_exists('get_post')) {
-    return false;
-  }
-  $post = get_post();
-  $raw = is_object($post) && is_string($post->post_content ?? null) ? $post->post_content : '';
-  if (trim($raw) === '') {
-    return false;
-  }
-  $plain = function_exists('wp_strip_all_tags') ? wp_strip_all_tags($raw) : strip_tags($raw);
-  if (trim(html_entity_decode($plain, ENT_QUOTES, 'UTF-8')) !== '') {
+function jwsnj_preschool_timetable_has_content(array $timetable) {
+  if (jwsnj_preschool_filled_text($timetable['heading'] ?? null)) {
     return true;
   }
-  return (bool) preg_match('~<(?:img|iframe|video|audio|figure|table|svg|picture)\b~i', $raw);
+  foreach (is_array($timetable['items'] ?? null) ? $timetable['items'] : [] as $item) {
+    if (jwsnj_preschool_filled_text($item)) {
+      return true;
+    }
+  }
+  foreach (is_array($timetable['photos'] ?? null) ? $timetable['photos'] : [] as $photo) {
+    if (is_array($photo) && jwsnj_preschool_filled_text($photo['src'] ?? null)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function jwsnj_preschool_filled_text($value) {
@@ -104,6 +119,9 @@ function jwsnj_preschool_empty_acf_slots(array $course) {
   $course['annual']['heading_en'] = '';
   $course['annual']['intro'] = '';
   $course['annual']['events'] = [];
+  $course['timetable']['heading'] = '';
+  $course['timetable']['items'] = [];
+  $course['timetable']['photos'] = [];
   $course['faq']['items'] = [];
   $course['cta']['heading'] = '';
   return $course;
@@ -240,6 +258,34 @@ function jwsnj_preschool_apply_acf(array $course) {
     $events[] = $event;
   }
   $course['annual']['events'] = $events;
+
+  $course['timetable']['heading'] = jwsnj_preschool_acf_text(get_field('course_preschool_timetable_title'));
+  $timetable_items = [];
+  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_timetable_items')) as $row) {
+    $text = is_array($row) ? jwsnj_preschool_acf_text($row['text'] ?? '') : '';
+    if ($text !== '') {
+      $timetable_items[] = $text;
+    }
+  }
+  $course['timetable']['items'] = $timetable_items;
+  $timetable_photos = [];
+  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_timetable_photos')) as $row) {
+    if (!is_array($row)) {
+      continue;
+    }
+    $src = jwsnj_preschool_acf_image_url($row['img'] ?? '');
+    if ($src === '') {
+      continue;
+    }
+    $timetable_photos[] = [
+      'src' => $src,
+      'alt' => jwsnj_preschool_acf_image_alt($row['img'] ?? ''),
+    ];
+    if (count($timetable_photos) === 2) {
+      break;
+    }
+  }
+  $course['timetable']['photos'] = $timetable_photos;
 
   $faq = [];
   foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_faq_items')) as $row) {

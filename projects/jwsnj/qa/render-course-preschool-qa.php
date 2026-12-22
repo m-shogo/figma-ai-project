@@ -63,6 +63,21 @@ function get_template_part($name, $variant = null, $args = []) {
       $args['links'][0]['href'] = '/qa/contact';
       $args['links'][1]['href'] = '/qa/admission';
     }
+    if ($name === 'template-parts/course/_timetable' || $name === 'template-parts/course/_annual') {
+      $target = $name === 'template-parts/course/_annual' ? ($args['timetable'] ?? null) : $args;
+      if (is_array($target)) {
+        if (in_array('--photos0', $_SERVER['argv'], true)) {
+          $target['photos'] = [];
+        } elseif (in_array('--photos1', $_SERVER['argv'], true)) {
+          $target['photos'] = array_slice(is_array($target['photos'] ?? null) ? $target['photos'] : [], 0, 1);
+        }
+        if ($name === 'template-parts/course/_annual') {
+          $args['timetable'] = $target;
+        } else {
+          $args = $target;
+        }
+      }
+    }
     if (in_array('--long', $_SERVER['argv'], true)) {
       $long = str_repeat('長文確認 LongEditableTextWithoutSpaces1234567890 ', 3);
       if ($name === 'template-parts/course/_features') {
@@ -76,6 +91,12 @@ function get_template_part($name, $variant = null, $args = []) {
         $args['heading'] .= $long;
         $args['description'] .= $long;
         $args['links'][1]['label'] .= $long;
+      } elseif ($name === 'template-parts/course/_timetable') {
+        $args['heading'] .= $long;
+        $args['items'][0] .= $long;
+      } elseif ($name === 'template-parts/course/_annual' && !empty($args['timetable']['items'][0])) {
+        $args['timetable']['heading'] .= $long;
+        $args['timetable']['items'][0] .= $long;
       }
     }
   }
