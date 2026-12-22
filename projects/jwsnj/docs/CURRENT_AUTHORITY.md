@@ -335,6 +335,7 @@ Human「画像一枚の時 画像横幅 いっぱい 2枚分の横幅で」「0�
 
 - 画像1枚: 写真は2枚並びと同じ横幅いっぱいにする。PCは写真枠 556、SPは写真枠の全幅。
 - 画像0枚: `jwsnj_courseTimetable_list` を時間割本文の横幅いっぱいにする。
+- PC の `.jwsnj_courseTimetable_body` は `align-items: flex-start`。リストと写真の上端を揃える。
 
 ## 2026-12-22 Human指示 — 幼児部オリジナルをコーステンプレートへ統合
 

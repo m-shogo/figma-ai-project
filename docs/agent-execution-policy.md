@@ -245,6 +245,8 @@ Frontendのfinal Visual/runtime gateがSP/PCを含む場合、Project exception�
 - 今回の変更に関係する check が緑で、PR が mergeable なら merge する。変更と無関係な長い job の完了を会話内で待ち続けない。
 - CI 全文ログを会話へ取り込まない。失敗時は失敗 step 名と短い error だけを1回見る。
 - 同じ check 状態を何度も poll しない。確認は開始時と、merge 直前の1回を基本にする。
+- `gh run watch` や同等の途中経過監視は使わない。watch の更新ログ、全文ログ、同じ状態の再読込を会話へ取り込まない。
+- merge 後に遅れて届く CI 完了通知では、再調査・再報告・追加の会話を始めない。
 - 変更 path と無関係な長い workflow を起動する path filter は、その変更の merge 待ち理由にしない。必要な検査は独立 job にする。
 - 今回の変更に関係する check が赤なら merge しない。force / `--no-verify` は使わない。
 
