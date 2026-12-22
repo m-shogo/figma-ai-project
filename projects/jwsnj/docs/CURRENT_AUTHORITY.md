@@ -337,3 +337,4 @@ Human「幼児部（オリジナル）をコーステンプレートにして」
 - `templates/template-course-preschool.php` は削除する。カスタムテンプレートは `template-course.php` と `template-form.php` の2つだけ。
 - ACF `group_jwsnj_course_preschool` の表示条件は `templates/template-course.php`。
 - 旧 `template-course.php` のタイトル + ブロックエディタ本文シェルは本指示で置き換える。
+- CTA ボタンの正式遷移先は未承認。通常表示ではサンプルの `/contact/` や `/about/admission/` を付けない。

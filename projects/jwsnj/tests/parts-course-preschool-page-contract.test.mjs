@@ -52,6 +52,7 @@ test('official-only data contains no QA assets, links or invented answers and ho
     assert.ok(html.includes('src="/images/top/' + name + '"'));
   }
   assert.doesNotMatch(html, /__course-qa-image|表示検証専用|href="\/qa\/(?:admission|contact)"|href=""/);
+  assert.equal(count(html, /jwsnj_courseApplicants_button[\s\S]*?<a\b[^>]*\bhref=/g), 0);
   const protectedHtml = render('--password');
   assert.equal(count(protectedHtml, /<h1\b/g), 1);
   assert.match(protectedHtml, /type="password"/);

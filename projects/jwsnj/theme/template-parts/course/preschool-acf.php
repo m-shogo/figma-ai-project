@@ -303,6 +303,18 @@ function jwsnj_preschool_apply_acf(array $course) {
   $course['faq']['items'] = $faq;
 
   $course['cta']['heading'] = jwsnj_preschool_acf_text(get_field('course_preschool_cta_title'));
+  $cta_links = [];
+  foreach (is_array($course['cta']['links'] ?? null) ? $course['cta']['links'] : [] as $link) {
+    if (!is_array($link)) {
+      continue;
+    }
+    $label = is_string($link['label'] ?? null) ? $link['label'] : '';
+    if ($label === '') {
+      continue;
+    }
+    $cta_links[] = ['label' => $label, 'href' => ''];
+  }
+  $course['cta']['links'] = $cta_links;
 
   return $course;
 }
