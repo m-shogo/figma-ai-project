@@ -121,7 +121,6 @@ try {
                 features:columns('.jwsnj_courseFeatures_cards'),
                 annual:columns('.jwsnj_courseAnnual_events'),
                 links:columns('.jwsnj_courseIntro_links'),
-                cta:columns('.jwsnj_courseApplicants_buttons'),
               },
               intro:rect(select('.jwsnj_courseIntro_inner')),
               introCopyDisplay:getComputedStyle(select('.jwsnj_courseIntro_copy')).display,
@@ -140,13 +139,14 @@ try {
               ctaBackground:rect(select('.jwsnj_courseApplicants_background img')),
               ctaSection:rect(select('.jwsnj_courseApplicants')),
               ctaHeadingBreak:getComputedStyle(select('.jwsnj_courseApplicants_headingBreak')).display,
+              ctaButtonsDisplay:getComputedStyle(select('.jwsnj_courseApplicants_buttons')).display,
               ctaButtons:[...document.querySelectorAll('.jwsnj_courseApplicants_button a')].map(a=>{
                 const s=getComputedStyle(a), icon=getComputedStyle(a,'::after');
                 const range=document.createRange();
                 range.selectNodeContents(a);
                 const r=a.getBoundingClientRect(), textRects=[...range.getClientRects()];
                 return {
-                  height:r.height, minHeight:parseFloat(s.minHeight),
+                  x:r.x, y:r.y, width:r.width, height:r.height, minHeight:parseFloat(s.minHeight),
                   font:parseFloat(s.fontSize), background:s.backgroundColor,
                   border:s.borderTopColor, color:s.color,
                   iconFont:parseFloat(icon.fontSize), iconRight:parseFloat(icon.right),
@@ -262,7 +262,14 @@ try {
             for (const [i, inset] of metrics.annualLabelInsets.entries()) {
               assert.ok(Math.abs(inset - expectedInsets[i]) < .1, JSON.stringify({i,inset,expected:expectedInsets[i]}));
             }
-            assert.equal(metrics.columns.cta, metrics.desktop ? 2 : 1);
+            if (metrics.desktop) {
+              assert.equal(metrics.ctaButtonsDisplay, 'flex');
+              assert.ok(metrics.ctaButtons.every(button => button.width + 1 >= 320), JSON.stringify(metrics.ctaButtons));
+              assert.ok(Math.abs(metrics.ctaButtons[0].y - metrics.ctaButtons[1].y) <= 1, JSON.stringify(metrics.ctaButtons));
+            } else {
+              assert.equal(metrics.ctaButtonsDisplay, 'grid');
+              assert.ok(metrics.ctaButtons[1].y > metrics.ctaButtons[0].y + metrics.ctaButtons[0].height, JSON.stringify(metrics.ctaButtons));
+            }
             assert.equal(metrics.ctaHeadingBreak === 'none', metrics.desktop);
             assert.equal(metrics.ctaButtonFont, metrics.desktop ? 18 : 16);
             assert.ok(Math.abs(metrics.badge.width - 32) <= 1);

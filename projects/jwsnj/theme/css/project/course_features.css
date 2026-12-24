@@ -63,9 +63,10 @@
 }
 .jwsnj_courseFeatures.block-editor_wrap .jwsnj_courseFeatures_cards > .jwsnj_courseFeatures_card > h3.jwsnj_courseFeatures_title.wp-block-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: calc(8 * var(--to-rem-func));
   font-size: calc(16 * var(--to-rem-func));
+  line-height: 1.5;
   letter-spacing: .05em;
   &.is-large {
     font-size: calc(18 * var(--to-rem-func));
@@ -102,6 +103,8 @@
 .jwsnj_courseFeatures_titleText {
   min-width: 0;
   overflow-wrap: anywhere;
+  /* Keep the first line optically centered with the 30px sakura when the title wraps. */
+  padding-block-start: max(0px, calc((30 * var(--to-rem-func) - 1.5em) / 2));
 }
 .jwsnj_courseFeatures.block-editor_wrap .jwsnj_courseFeatures_cards > .jwsnj_courseFeatures_card > p.jwsnj_courseFeatures_text {
   font-size: calc(15 * var(--to-rem-func));
