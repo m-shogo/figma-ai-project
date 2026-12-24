@@ -124,6 +124,7 @@ function jwsnj_preschool_empty_acf_slots(array $course) {
   $course['timetable']['photos'] = [];
   $course['faq']['items'] = [];
   $course['cta']['heading'] = '';
+  $course['cta']['links'] = [];
   return $course;
 }
 
@@ -304,15 +305,21 @@ function jwsnj_preschool_apply_acf(array $course) {
 
   $course['cta']['heading'] = jwsnj_preschool_acf_text(get_field('course_preschool_cta_title'));
   $cta_links = [];
-  foreach (is_array($course['cta']['links'] ?? null) ? $course['cta']['links'] : [] as $link) {
-    if (!is_array($link)) {
+  foreach (jwsnj_preschool_acf_rows(get_field('course_preschool_cta_buttons')) as $row) {
+    if (!is_array($row)) {
       continue;
     }
-    $label = is_string($link['label'] ?? null) ? $link['label'] : '';
+    $label = jwsnj_preschool_acf_text($row['title'] ?? '');
     if ($label === '') {
       continue;
     }
-    $cta_links[] = ['label' => $label, 'href' => ''];
+    $color = jwsnj_preschool_acf_text($row['color'] ?? '');
+    $cta_links[] = [
+      'label' => $label,
+      'href' => jwsnj_preschool_acf_text($row['url'] ?? ''),
+      'new_tab' => in_array('はい', (array) ($row['target'] ?? []), true),
+      'color' => $color === 'admission' ? 'admission' : 'contact',
+    ];
   }
   $course['cta']['links'] = $cta_links;
 

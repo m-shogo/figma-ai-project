@@ -92,6 +92,7 @@ test('preschool ACF group exposes only the Human-approved editor fields', () => 
     'course_preschool_faq_items',
     'course_preschool_cta_visible',
     'course_preschool_cta_title',
+    'course_preschool_cta_buttons',
   ]);
   for (const name of [
     'course_preschool_mv_visible',
@@ -123,6 +124,11 @@ test('preschool ACF group exposes only the Human-approved editor fields', () => 
   assert.equal(scheduleNote.media_upload, 0);
   const links = group.fields.find(field => field.name === 'course_preschool_mv_links');
   assert.deepEqual(links.sub_fields.map(field => field.name), ['icon', 'title', 'url', 'target']);
+  assert.equal(group.title, 'コース内容');
+  const buttons = group.fields.find(field => field.name === 'course_preschool_cta_buttons');
+  assert.deepEqual(buttons.sub_fields.map(field => field.name), ['title', 'url', 'target', 'color']);
+  assert.equal(buttons.sub_fields.find(field => field.name === 'url').type, 'text');
+  assert.deepEqual(buttons.sub_fields.find(field => field.name === 'color').choices, {contact: '青緑', admission: 'コーラル'});
   for (const field of group.fields) {
     if (['text', 'textarea', 'wysiwyg'].includes(field.type)) {
       assert.equal(field.default_value, '', field.name);
@@ -157,6 +163,7 @@ test('empty preschool ACF does not restore Figma copy or theme fallback images',
   assert.deepEqual(applied.timetable.photos, []);
   assert.deepEqual(applied.faq.items, []);
   assert.equal(applied.cta.heading, '');
+  assert.deepEqual(applied.cta.links, []);
   assert.equal(applied.cta.description.includes('入学・編入に関する手続き'), true);
   const adapter = readFileSync(project('theme/template-parts/course/preschool-acf.php'), 'utf8');
   assert.match(adapter, /jwsnj_preschool_empty_acf_slots/);
@@ -180,6 +187,9 @@ test('new course overrides the legacy body minimum and adapts link columns to te
   const breadcrumb = readFileSync(project('theme/css/project/news_archive.css'), 'utf8');
   assert.match(breadcrumb, /\.jwsnj_courseIntro \{[\s\S]*?\.jwsnj_breadCrumb_homeIcon/);
   assert.doesNotMatch(intro, /white-space:\s*nowrap/);
+  const featuresCss = readFileSync(project('theme/css/project/course_features.css'), 'utf8');
+  assert.match(featuresCss, /h3\.jwsnj_courseFeatures_title\.wp-block-heading \{[\s\S]*align-items: flex-start;/);
+  assert.match(featuresCss, /padding-block-start: max\(0px, calc\(\(30 \* var\(--to-rem-func\) - 1\.5em\) \/ 2\)\);/);
   assert.match(intro, /\.jwsnj_courseIntro_copy\s*\{\s*display: contents;/);
   assert.doesNotMatch(intro, /grid-row:\s*1\s*\/\s*span\s*5/);
   assert.match(intro, /aspect-ratio: 335 \/ 240/);

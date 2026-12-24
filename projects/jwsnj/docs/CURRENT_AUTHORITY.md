@@ -68,7 +68,7 @@ TOP の主なパーツ（PC）:
 
 ## CMS / ACF
 
-- 既存 field group（ベース Theme の `theme/acf/json/`）: in_page_link / navigation_large / navigation_small / post_list / post_select / seo_setting / tag_setting / top_banner / top_notice / top_slider / visual_setting / visual_setting_post_type。加えて Human 承認済みの `group_jwsnj_top_*` と、2026-12-17 の幼児部コース `group_jwsnj_course_preschool`。TOP の項目はまずこれらに合うか確認する。ここに無いものは Human に確認してから作る
+- 既存 field group（ベース Theme の `theme/acf/json/`）: in_page_link / navigation_large / navigation_small / post_list / post_select / seo_setting / tag_setting / top_banner / top_notice / top_slider / visual_setting / visual_setting_post_type。加えて Human 承認済みの `group_jwsnj_top_*` と、コース内容 `group_jwsnj_course_preschool`。TOP の項目はまずこれらに合うか確認する。ここに無いものは Human に確認してから作る
 - 既存 ACF ブロック: `theme/acf/blocks/`（customPostList / inPageLink / navigationLarge / navigationSmall / tabContainer / tabPanel）
 - `docs/SPEC.md` に書いた TOP の編集項目は Human の指示（2026-11-20）。field 名・置き場所はベース Theme に合わせる
 - 管理画面で作るもの: メニュー 3 つ（PC ヘッダー / SP ハンバーガー / フッター）、固定ページ
@@ -281,7 +281,7 @@ Human「戻りないように時間かけて良くある失敗をしないよう
 
 ## 2026-12-17 Human指示 — 幼児部コースの ACF
 
-Human「ニュージャージーのコース acf化」と編集項目一覧。対象は `templates/template-course-preschool.php`。保存値は管理画面と DB。未入力時の表示は 2026-12-17 の後続 Human 指示で置き換える。指定以外の ACF（特長の英字 FEATURES、時間割、FAQ見出し、CTA説明・ボタン・背景）は作らない。一日の注記は後続の Human 指示で ACF ウィジウィグにする。
+Human「ニュージャージーのコース acf化」と編集項目一覧。対象は `templates/template-course-preschool.php`。保存値は管理画面と DB。未入力時の表示は 2026-12-17 の後続 Human 指示で置き換える。指定以外の ACF（特長の英字 FEATURES、FAQ見出し、CTA説明・背景）は作らない。時間割は 2026-12-22、フッター上ボタンは 2026-12-24 の Human 指示で追加する。一日の注記は後続の Human 指示で ACF ウィジウィグにする。
 
 - MV: 見出し / 英語 / キャッチコピー（`<span>` でオレンジ、テキストエリア改行） / 説明文 / 対象学年リピーター / テキストリンク（アイコン・タイトル・URL・外部リンク） / 右側画像
 - 特徴: タイトル / 画像・タイトル・テキストのリピーター
@@ -318,7 +318,7 @@ Human「未入力の ACF は、これまでどおり Figma の既定文を出さ
 - 対象は幼児部コースの ACF 項目。未入力・空のリピーター・空画像では、Figma 既定文、ダミー文、テーマ既定画像を出さない。
 - 未入力の枠は出さない。セクションの ACF 本文がすべて空なら、そのセクションごと出さない。導入が空でもパンくずは残す。
 - 年間行事が空で時間割があるときは、年間行事の枠を出さず時間割だけ出す。
-- ACF ではないデザイン固定（FEATURES / FAQ 見出し / CTA 説明・ボタン・背景、バッジ）は、そのセクションが出るときに残す。一日注記の ※ はウィジウィグ側（2026-12-18）。
+- ACF ではないデザイン固定（FEATURES / FAQ 見出し / CTA 説明・背景、バッジ）は、そのセクションが出るときに残す。フッター上ボタンは 2026-12-24 から ACF。一日注記の ※ はウィジウィグ側（2026-12-18）。
 - ACF JSON の文言 `default_value` も空にする。表示切替の初期値「表示する」は維持する。
 
 ## 2026-12-22 Human指示 — 時間割枠をブロックエディタから ACF へ
@@ -346,3 +346,16 @@ Human「幼児部（オリジナル）をコーステンプレートにして」
 - ACF `group_jwsnj_course_preschool` の表示条件は `templates/template-course.php`。
 - 旧 `template-course.php` のタイトル + ブロックエディタ本文シェルは本指示で置き換える。
 - CTA ボタンの正式遷移先は未承認。通常表示ではサンプルの `/contact/` や `/about/admission/` を付けない。
+
+## 2026-12-24 Human指示 — コース内容の ACF 名、フッター上ボタン、特長見出しの折り返し
+
+Human「ACFの 幼児部コース をコース内容に変更」「各ボタン群を編集できるように」「URL（テキスト）」「タイトル（テキスト）」「外部リンクかどうか」「色 2種類」「hover設定しといて ネガポジ反転 枠あり」「各カード要素の見出し部分が改行してしまうと、さくらのアイコンがズレている」。
+
+- ACF group `group_jwsnj_course_preschool` の表示名は `コース内容`。
+- フッター上案内のボタンは ACF リピーター `course_preschool_cta_buttons`。各行はタイトル（テキスト）、URL（テキスト）、外部リンク、色（青緑 / コーラル）。
+- URL が空なら href を出さない。外部リンクは `target="_blank"` と `rel="noopener noreferrer"`。
+- hover / focus-visible は塗りと文字のネガポジ反転。rest から 1px 枠を残し、hover で枠を足さない。操作は `[href]` だけ。
+- CTA の説明文と背景はデザイン固定のまま。
+- 未入力のボタンは見本の文言を出さない。
+- 特長カード見出しが折り返しても、さくらアイコンは1行目に揃える。
+- Human 2026-12-24: PC のフッター上ボタンは `flex-wrap` + `justify-content: center`。ボタン `min-width` は 320px。1個・3個など奇数でも中央配置。SP は従来どおり1列。

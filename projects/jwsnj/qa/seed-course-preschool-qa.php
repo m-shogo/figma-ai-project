@@ -131,6 +131,14 @@ $fill = static function ($id) use ($sample, $media) {
   update_field('field_jwsnj_course_preschool_faq_items', $faq, $id);
   update_field('field_jwsnj_course_preschool_cta_visible', 1, $id);
   update_field('field_jwsnj_course_preschool_cta_title', $sample['cta']['heading'], $id);
+  update_field('field_jwsnj_course_preschool_cta_buttons', array_map(static function ($link) {
+    return [
+      'title' => $link['label'],
+      'url' => '',
+      'target' => [],
+      'color' => $link['color'] ?? 'contact',
+    ];
+  }, $sample['cta']['links']), $id);
 };
 
 foreach (['public', 'protected'] as $variant) {

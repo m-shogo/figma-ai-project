@@ -98,7 +98,8 @@
   gap: calc(20 * var(--to-rem-func));
   margin: 0;
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    grid-template-columns: repeat(2, minmax(0, calc(320 * var(--to-rem-func))));
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: calc(40 * var(--to-rem-func));
   }
@@ -107,6 +108,11 @@
   --_button-fill: var(--color-accent);
   --_button-border: var(--color-accent);
   width: 100%;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    width: auto;
+    min-width: min(100%, calc(320 * var(--to-rem-func)));
+    max-width: 100%;
+  }
   &.is-contact {
     --_button-fill: #2aaab5;
     --_button-border: var(--jwsnj-color-sec);
@@ -134,7 +140,13 @@
         border-color: var(--_button-border);
       }
     }
+    &[href]:focus-visible {
+      background-color: var(--color-secondary);
+      color: var(--_button-fill);
+      border-color: var(--_button-border);
+    }
     @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+      width: 100%;
       min-height: calc(60 * var(--to-rem-func));
       font-size: calc(18 * var(--to-rem-func));
     }
@@ -147,4 +159,9 @@
     color: var(--_button-fill);
     border-color: var(--_button-border);
   }
+}
+.jwsnj_courseApplicants.block-editor_wrap .jwsnj_courseApplicants_button.wp-block-button:has(> .wp-block-button__link[href]:focus-visible) > .wp-block-button__link.has-text-align-center {
+  background-color: var(--color-secondary);
+  color: var(--_button-fill);
+  border-color: var(--_button-border);
 }

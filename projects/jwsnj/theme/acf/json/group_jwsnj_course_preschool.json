@@ -1,6 +1,6 @@
 {
     "key": "group_jwsnj_course_preschool",
-    "title": "幼児部コース",
+    "title": "コース内容",
     "fields": [
         {
             "key": "field_jwsnj_course_preschool_mv_visible",
@@ -1218,6 +1218,132 @@
             "maxlength": "",
             "rows": 2,
             "new_lines": ""
+        },
+        {
+            "key": "field_jwsnj_course_preschool_cta_buttons",
+            "label": "フッター上のボタン",
+            "name": "course_preschool_cta_buttons",
+            "aria-label": "",
+            "type": "repeater",
+            "instructions": "文言、遷移先、外部リンク、色を編集できます。URLが空のときはリンクにしません。",
+            "required": 0,
+            "conditional_logic": [
+                [
+                    {
+                        "field": "field_jwsnj_course_preschool_cta_visible",
+                        "operator": "==",
+                        "value": "1"
+                    }
+                ]
+            ],
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "collapsed": "field_jwsnj_course_preschool_cta_button_title",
+            "min": 0,
+            "max": 0,
+            "layout": "row",
+            "button_label": "ボタンを追加",
+            "rows_per_page": 20,
+            "sub_fields": [
+                {
+                    "key": "field_jwsnj_course_preschool_cta_button_title",
+                    "label": "タイトル",
+                    "name": "title",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_cta_buttons"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_cta_button_url",
+                    "label": "URL",
+                    "name": "url",
+                    "aria-label": "",
+                    "type": "text",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "default_value": "",
+                    "placeholder": "",
+                    "prepend": "",
+                    "append": "",
+                    "maxlength": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_cta_buttons"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_cta_button_target",
+                    "label": "外部リンク",
+                    "name": "target",
+                    "aria-label": "",
+                    "type": "checkbox",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "choices": {
+                        "はい": "はい"
+                    },
+                    "allow_custom": 0,
+                    "default_value": [],
+                    "layout": "vertical",
+                    "toggle": 0,
+                    "return_format": "value",
+                    "save_custom": 0,
+                    "custom_choice_button_text": "新規選択肢を追加",
+                    "parent_repeater": "field_jwsnj_course_preschool_cta_buttons"
+                },
+                {
+                    "key": "field_jwsnj_course_preschool_cta_button_color",
+                    "label": "色",
+                    "name": "color",
+                    "aria-label": "",
+                    "type": "select",
+                    "instructions": "",
+                    "required": 0,
+                    "conditional_logic": 0,
+                    "wrapper": {
+                        "width": "",
+                        "class": "",
+                        "id": ""
+                    },
+                    "choices": {
+                        "contact": "青緑",
+                        "admission": "コーラル"
+                    },
+                    "default_value": "contact",
+                    "return_format": "value",
+                    "multiple": 0,
+                    "allow_null": 0,
+                    "ui": 0,
+                    "ajax": 0,
+                    "placeholder": "",
+                    "parent_repeater": "field_jwsnj_course_preschool_cta_buttons"
+                }
+            ]
         }
     ],
     "location": [
@@ -1236,8 +1362,8 @@
     "instruction_placement": "label",
     "hide_on_screen": "",
     "active": true,
-    "description": "Human 2026-12-17 幼児部コースの編集項目。各セクションの表示切替。時間割はタイトル・テキスト・画像。",
+    "description": "Human 2026-12-24 コース内容の編集項目。フッター上ボタンはタイトル・URL・外部リンク・色。",
     "show_in_rest": false,
     "display_title": "",
-    "modified": 1797926983
+    "modified": 1798083499
 }
