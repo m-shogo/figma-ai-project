@@ -989,7 +989,7 @@ html {
   z-index: 110;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: 0;
   pointer-events: auto;
   .jwsnj_spCta-link {
     display: flex;
@@ -997,8 +997,8 @@ html {
     justify-content: center;
     gap: calc(8 * var(--to-rem-func));
     min-width: 0;
-    min-height: calc(60 * var(--to-rem-func));
-    padding: calc(6 * var(--to-rem-func)) calc(4 * var(--to-rem-func));
+    min-height: calc(60 * var(--to-rem-func) + env(safe-area-inset-bottom, 0px));
+    padding: calc(6 * var(--to-rem-func)) calc(4 * var(--to-rem-func)) calc(6 * var(--to-rem-func) + env(safe-area-inset-bottom, 0px));
     color: var(--color-secondary);
     font-family: var(--font-jwsnj-ja);
     font-size: calc(13 * var(--to-rem-func));
@@ -1040,15 +1040,8 @@ html {
   .is-admission { background-color: var(--color-accent); }
   .is-parents { background-color: var(--color-primary); }
   .is-recruit { background-color: var(--jwsnj-color-sec); }
-  body._open-menu &:not(.is-space) {
+  body._open-menu & {
     display: none;
-  }
-  &.is-space {
-    position: relative;
-    inset: auto;
-    z-index: auto;
-    visibility: hidden;
-    pointer-events: none;
   }
   @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
     display: none;

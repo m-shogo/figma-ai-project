@@ -112,11 +112,18 @@ test('TOP About accents the spans marked by editors while escaping unrelated mar
     Array.from(text, char => '<span class="jwsnj_topAbout_accentChar">' + char + '</span>').join('') + '</span>';
   assert.equal(render('自分らしく<span>学ぶ</span>\n<span class="ignored" onclick="alert(1)">つながる</span>'),
     '自分らしく' + marks('学ぶ') + '<br>\n' + marks('つながる'));
-  assert.equal(render('すべての生徒が、自分らしく'),
-    '<span class="jwsnj_topAbout_first">すべての生徒が、</span>自分らしく');
+  assert.equal(render('すべての生徒が、自分らしく'), 'すべての生徒が、自分らしく');
+  assert.doesNotMatch(read('template-parts/_top-about-intro.php'), /jwsnj_topAbout_first/);
+  assert.doesNotMatch(read('css/project/top_about.css'), /jwsnj_topAbout_first/);
   assert.equal(render('自分らしく'), '自分らしく');
   assert.equal(render('<span>学ぶ</span>と<span>つながり続ける</span>'),
     marks('学ぶ') + 'と' + marks('つながり続ける'));
+  assert.equal(render('すべての生徒が、<br class="_only-SP"><span>自分らしく</span>輝けるように'),
+    'すべての生徒が、<br class="_only-SP">' + marks('自分らしく') + '輝けるように');
+  assert.equal(render('すべての生徒が、<br class="_only-SP" /><span>自分らしく</span>輝けるように'),
+    'すべての生徒が、<br class="_only-SP">' + marks('自分らしく') + '輝けるように');
+  assert.equal(render('すべての生徒が、<br>自分らしく'),
+    'すべての生徒が、&lt;br&gt;自分らしく');
   assert.equal((render('<span>か\u3099 👨‍👩‍👧</span>').match(/jwsnj_topAbout_accentChar/g) || []).length, 2);
   assert.equal(render('<img src=x onerror=alert(1)> &lt;span&gt;文字&lt;/span&gt;'),
     '&lt;img src=x onerror=alert(1)&gt; &lt;span&gt;文字&lt;/span&gt;');

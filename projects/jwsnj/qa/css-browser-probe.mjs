@@ -68,12 +68,11 @@ const standinMarkup='<div id="top_banner-01" class="top_banner-01 is-standin"><i
 assert.ok(readFileSync(resolve(root,'images/top/img_banner.webp')).length>0);
 assert.equal(renderBanner([{img:false},{img:[],title:''},{img:-1}]),'');
 const bannerMarkup=[renderBanner([bannerRows[2]]),renderBanner(bannerRows)];
-// SP fixed CTA uses the actual PHP view and its non-interactive reserve copy.
+// SP fixed CTA uses the actual PHP view. Footer padding reserves the in-flow space.
 const ctaPath=resolve(root,'template-parts/_sp-fixed-cta.php');
-const renderCta=space=>execFileSync('php',['-r',
-  'function get_template_directory_uri(){return "";} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} $args='+ (space?'["space"=>true]':'[]')+'; include '+JSON.stringify(ctaPath)+';'
+const ctaMarkup=execFileSync('php',['-r',
+  'function get_template_directory_uri(){return "";} function esc_url($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_attr($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,"UTF-8");} include '+JSON.stringify(ctaPath)+';'
 ],{encoding:'utf8'});
-const ctaMarkup=renderCta(false)+renderCta(true);
  // Real MV PHP, original saved stills and bundled scripts in isolation.
  // The photos keep moving. There is no stop control.
  const mvPath=resolve(root,'template-parts/_top-mv-grid.php');
@@ -221,12 +220,10 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    const el=document.createElement('div');el.id='sp-fixed-cta-qa';el.innerHTML=markup;
    document.body.append(el);return el;
  },ctaMarkup);
- const cta=page.locator('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space)');
- const reserve=page.locator('#sp-fixed-cta-qa .jwsnj_spCta.is-space');
+ const cta=page.locator('#sp-fixed-cta-qa .jwsnj_spCta');
  try {
    assert.equal(await cta.locator('.jwsnj_spCta-link').count(),3);
    assert.deepEqual(await cta.locator('.jwsnj_spCta-label').allTextContents(),['入学案内','保護者専用','採用情報']);
-   assert.equal(await reserve.getAttribute('aria-hidden'),'true');
    assert.equal(await page.locator('#sp-fixed-cta-qa a[href],#sp-fixed-cta-qa button,#sp-fixed-cta-qa [tabindex]').count(),0);
    await cta.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
    for(const width of [320,375,767,768,1079,1080,1081,1380]){
@@ -234,9 +231,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      const mobile=width<1080;
      const metrics=await cta.evaluate(el=>{
        const box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-       const space=el.nextElementSibling;
-       return {bar:box(el),space:box(space),display:getComputedStyle(el).display,spaceDisplay:getComputedStyle(space).display,
-         position:getComputedStyle(el).position,spaceVisibility:getComputedStyle(space).visibility,
+       return {bar:box(el),display:getComputedStyle(el).display,
+         position:getComputedStyle(el).position,
          width:innerWidth,clientWidth:document.documentElement.clientWidth,body:box(document.body),scrollbarGutter:getComputedStyle(document.documentElement).scrollbarGutter,height:innerHeight,docFits:document.documentElement.scrollWidth<=document.documentElement.clientWidth+1,
          cells:[...el.children].map(a=>({box:box(a),icon:box(a.querySelector('.jwsnj_spCta-icon')),
            label:box(a.querySelector('.jwsnj_spCta-label')),fits:a.scrollWidth<=a.clientWidth+1,
@@ -245,13 +241,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      if(mobile){
        assert.equal(metrics.display,'grid');
        assert.equal(metrics.position,'fixed');
-       assert.equal(metrics.spaceVisibility,'hidden');
-       assert.ok(Math.abs(metrics.bar.left-metrics.space.left)<=1&&Math.abs(metrics.bar.right-metrics.space.right)<=1&&Math.abs(metrics.space.left-metrics.body.left)<=1&&Math.abs(metrics.space.right-metrics.body.right)<=1&&Math.abs(metrics.bar.bottom-metrics.height)<=1&&metrics.bar.width>0&&metrics.bar.width<=metrics.width+1,JSON.stringify(metrics));
-       assert.ok(metrics.bar.height>=59&&Math.abs(metrics.bar.height-metrics.space.height)<=1&&metrics.docFits,JSON.stringify(metrics));
+       assert.ok(Math.abs(metrics.bar.left-metrics.body.left)<=1&&Math.abs(metrics.bar.right-metrics.body.right)<=1&&Math.abs(metrics.bar.bottom-metrics.height)<=1&&metrics.bar.width>0&&metrics.bar.width<=metrics.width+1,JSON.stringify(metrics));
+       assert.ok(metrics.bar.height>=59&&metrics.docFits,JSON.stringify(metrics));
        assert.ok(metrics.cells.every(x=>x.fits&&x.decoded&&Math.abs(x.box.width-metrics.bar.width/3)<=1&&Math.abs(x.icon.width-20)<=1),JSON.stringify(metrics));
        await page.evaluate(()=>document.body.classList.add('_open-menu'));
        assert.equal(await cta.isVisible(),false);
-       assert.equal(await reserve.evaluate(el=>getComputedStyle(el).display),'grid');
        await page.evaluate(()=>document.body.classList.remove('_open-menu'));
        assert.equal(await cta.isVisible(),true);
        if(width===375){
@@ -293,14 +287,14 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
              try {
                await link.hover();
                await page.waitForFunction(index=>{
-                 const el=document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space) .jwsnj_spCta-link')[index];
+                 const el=document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta .jwsnj_spCta-link')[index];
                  const style=getComputedStyle(el);
                  return Math.abs(Number(style.opacity)-Number(style.getPropertyValue('--opacity-hover')))<0.001;
                },i);
                const linked=await link.evaluate(el=>Number(getComputedStyle(el).opacity));
                assert.ok(linked<1);
                await page.mouse.move(1,1);
-               await page.waitForFunction(index=>Number(getComputedStyle(document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta:not(.is-space) .jwsnj_spCta-link')[index]).opacity)===1,i);
+               await page.waitForFunction(index=>Number(getComputedStyle(document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta .jwsnj_spCta-link')[index]).opacity)===1,i);
                states.push({unlinked,linked,restored:1});
              } finally {
                await page.mouse.move(1,1);
@@ -316,7 +310,6 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        }
      } else {
        assert.equal(metrics.display,'none');
-       assert.equal(metrics.spaceDisplay,'none');
        assert.equal(await cta.isVisible(),false);
      }
      console.log(JSON.stringify({spFixedCta:'PASS',engine:name,width,mobile,metrics}));
@@ -332,11 +325,11 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        document.documentElement.style.fontSize='32px';
      },{text});
      const stress=await cta.evaluate(el=>{
-       const r=el.getBoundingClientRect(),s=el.nextElementSibling.getBoundingClientRect();
-       return {height:r.height,reserveHeight:s.height,barFits:el.scrollWidth<=el.clientWidth+1,
+       const r=el.getBoundingClientRect();
+       return {height:r.height,barFits:el.scrollWidth<=el.clientWidth+1,
          cells:[...el.children].map(a=>{const label=a.querySelector('.jwsnj_spCta-label');return {fits:a.scrollWidth<=a.clientWidth+1&&label.scrollWidth<=label.clientWidth+1,height:a.getBoundingClientRect().height};})};
      });
-     assert.ok(stress.barFits&&stress.height>0&&Math.abs(stress.height-stress.reserveHeight)<=1&&stress.cells.every(x=>x.fits&&x.height>0),JSON.stringify(stress));
+     assert.ok(stress.barFits&&stress.height>0&&stress.cells.every(x=>x.fits&&x.height>0),JSON.stringify(stress));
      console.log(JSON.stringify({spFixedCtaStress:'PASS',engine:name,width,stress}));
      await page.evaluate(original=>{
        for(const bar of document.querySelectorAll('#sp-fixed-cta-qa .jwsnj_spCta'))bar.querySelector('.jwsnj_spCta-label').textContent=original;
@@ -1509,7 +1502,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   // Footer identity Figma 114:487 / 279:2769; existing site-name owner, exact saved mark.
   // The markup is rendered by the actual template with explicit isolated WP stubs.
   const footerTemplate = resolve(root, 'template-parts/_footer.php');
-  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} function esc_attr($v){return htmlspecialchars($v,ENT_QUOTES);} function get_template_part($name,$variant=null,$args=[]){if($name!=="template-parts/_sp-fixed-cta" || $args!==["space"=>true]){throw new RuntimeException("unexpected footer template part");} require dirname($GLOBALS["argv"][1])."/_sp-fixed-cta.php";} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
+  const footerStub = 'function get_template_directory_uri(){return "";} function home_url($p){return $p;} function esc_url($v){return htmlspecialchars($v,ENT_QUOTES);} function esc_html($v){return htmlspecialchars($v,ENT_QUOTES);} function get_bloginfo($k){return $GLOBALS["argv"][2];} function get_privacy_policy_url(){return $GLOBALS["argv"][3] ?? "";} function esc_attr($v){return htmlspecialchars($v,ENT_QUOTES);} function get_template_part($name,$variant=null,$args=[]){throw new RuntimeException("unexpected footer template part");} class Custom_Footer_Walker_Nav_Menu {} function wp_nav_menu($a){return "<ul><li>Menu fixture</li></ul>";} require $argv[1];';
   const footerMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校 学校案内'], {encoding:'utf8'});
   const linkedFooterMarkup = execFileSync('php', ['-r', footerStub, footerTemplate, 'ニュージャージー補習授業校', 'https://example.test/qa-privacy'], {encoding:'utf8'});
   for (const width of [320, 375, 768, 1080, 1380]) {

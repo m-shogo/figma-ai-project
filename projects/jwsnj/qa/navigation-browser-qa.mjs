@@ -591,13 +591,10 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     // Figma PC221:335/SP506:1632 and SP510:2300/480:3954.
     // The assigned sitemap is retained, but is not rendered visually below 1080.
     const footerMenu = page.locator('#global_footer .gf_links-wrap');
-    const fixedCta = page.locator('.jwsnj_spCta:not(.is-space)');
-    const ctaSpace = page.locator('.jwsnj_spCta.is-space');
+    const fixedCta = page.locator('.jwsnj_spCta');
     const footerTop = page.locator('#js_gf_pageTop a');
     assert.equal(await footerMenu.count(), 1);
     assert.equal(await fixedCta.count(), 1);
-    assert.equal(await ctaSpace.count(), 1);
-    assert.equal(await ctaSpace.getAttribute('aria-hidden'), 'true');
     assert.equal(await page.locator('.jwsnj_spCta a[href],.jwsnj_spCta [tabindex]').count(), 0);
     assert.deepEqual(await fixedCta.locator('.jwsnj_spCta-label').allTextContents(), ['入学案内','保護者専用','採用情報']);
     for (const width of [320,375,767,768,1079,1080,1380]) {
@@ -606,7 +603,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
       await waitState(false, desktop);
       assert.equal(await footerMenu.isVisible(), desktop);
       assert.equal(await fixedCta.isVisible(), !desktop);
-      assert.equal(await ctaSpace.evaluate(el => getComputedStyle(el).display), desktop ? 'none' : 'grid');
+      const footerPad = await page.locator('#global_footer').evaluate(el => getComputedStyle(el).paddingBottom);
+      assert.equal(footerPad, desktop ? '0px' : '60px');
       if (!desktop) {
         assert.equal(await footerButton.isVisible(), false);
         await footerTop.focus();
@@ -618,19 +616,16 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
         assert.ok(hiddenFocus.count > 0 && hiddenFocus.focused === 0 && !hiddenFocus.activeInside, JSON.stringify(hiddenFocus));
         const ctaGeometry = await fixedCta.evaluate(el => {
           const rect = n => { const r=n.getBoundingClientRect(); return {left:r.left,right:r.right,bottom:r.bottom,width:r.width,height:r.height}; };
-          const space = document.querySelector('.jwsnj_spCta.is-space');
-          return {bar:rect(el),space:rect(space),viewportHeight:innerHeight,
+          return {bar:rect(el),viewportHeight:innerHeight,
             cells:[...el.children].map(a=>({box:rect(a),fits:a.scrollWidth<=a.clientWidth+1}))};
         });
-        const {bar,space,cells,viewportHeight} = ctaGeometry;
-        assert.ok(Math.abs(bar.bottom-viewportHeight)<=1 && Math.abs(bar.left-space.left)<=1 &&
-          Math.abs(bar.right-space.right)<=1 && Math.abs(bar.height-space.height)<=1 && bar.height>=59 &&
+        const {bar,cells,viewportHeight} = ctaGeometry;
+        assert.ok(Math.abs(bar.bottom-viewportHeight)<=1 && bar.height>=59 &&
           cells.length===3 && cells.every(a=>a.fits&&Math.abs(a.box.width-bar.width/3)<=1), JSON.stringify(ctaGeometry));
         await hamburger.focus();
         await page.keyboard.press('Enter');
         await waitState(true);
         assert.equal(await fixedCta.isVisible(), false);
-        assert.equal(await ctaSpace.evaluate(el => getComputedStyle(el).display), 'grid');
         assert.equal(await nav.locator('.gn_cta').isVisible(), true);
         if (width===375 || width===1079) {
           await button.click();

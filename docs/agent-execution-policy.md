@@ -317,6 +317,8 @@ HumanがMaster Authorityを与えたら、その判断をactive contractへ反�
 
 UI / hover / overlay では、現行 Figma に既にある open / hover / disabled を Human が URL 貼るまで待たない。完了前に `docs/agent-human-fb-weak-spots.md` を自分で回す。
 
+**Human確定 2026-12-25（全案件）:** 完了前チェックのためにテストと証跡を会話へ積み上げない。変更面だけを短く操作し、報告は指定項目と残件だけにする。詳細は `docs/agent-human-fb-weak-spots.md` 完了前 16。
+
 ## 12. Local CLI fast path
 
 local repositoryへアクセスできるimplementation Agentは、細かいAPI往復より既存toolchainを優先する。

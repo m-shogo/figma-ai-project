@@ -245,6 +245,13 @@ test('Footer mobile collapse is scoped below 768 and desktop nested controls sta
 });
 
 
+test('SP footer reserves the fixed CTA height with padding, not a hidden clone', () => {
+  const owner = css.slice(css.indexOf('.global_footer {'), css.indexOf('.gf_brandStatement {'));
+  assert.match(owner, /padding-bottom:\s*60px;/);
+  assert.match(owner, /@media \(calc\(1080 \* \(1 \/ 16 \* 1rem\)\) <= width\)\s*\{\s*padding-bottom:\s*0;/);
+  assert.doesNotMatch(footer, /_sp-fixed-cta|is-space/);
+});
+
 test('Footer omits an empty menu landmark and layout wrapper without changing the assigned menu', () => {
   assert.match(footer, /'echo'\s*=>\s*false/);
   const stub = `
@@ -256,10 +263,7 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
     function get_privacy_policy_url() { return $GLOBALS['argv'][3] ?? ''; }
     function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES); }
     function get_template_part($name, $variant = null, $args = []) {
-      if ($name !== 'template-parts/_sp-fixed-cta' || $args !== ['space' => true]) {
-        throw new RuntimeException('unexpected footer template part');
-      }
-      require dirname($GLOBALS['argv'][1]) . '/_sp-fixed-cta.php';
+      throw new RuntimeException('unexpected footer template part');
     }
     class Custom_Footer_Walker_Nav_Menu {}
     function wp_nav_menu($args) {
@@ -276,7 +280,7 @@ test('Footer omits an empty menu landmark and layout wrapper without changing th
     assert.doesNotMatch(html, /class="gf_links-wrap"|class="gf_menu"/);
     assert.match(html, /class="gf_logo"/);
     assert.match(html, /class="gf_bottom"/);
-    assert.match(html, /class="jwsnj_spCta is-space" aria-hidden="true"/);
+    assert.doesNotMatch(html, /jwsnj_spCta/);
   }
   const result = '<ul id="gf_links-01"><li><a href="/qa">QA link</a></li></ul>';
   const html = execFileSync('php', ['-r', stub, path, JSON.stringify(result)], {encoding: 'utf8'});

@@ -23,10 +23,43 @@
       let ownedLabel = false;
       const label = '横スクロール可能な表';
 
+      const syncBar = () => {
+        if (typeof document.createElement !== 'function') return;
+        let bar = figure.nextElementSibling?.classList.contains('jwsnj-table-scroll')
+          ? figure.nextElementSibling
+          : null;
+        const overflowing = mobile.matches && figure.clientWidth > 0 &&
+          figure.scrollWidth > figure.clientWidth + 1;
+        if (!overflowing) {
+          figure.removeAttribute('data-jwsnj-table-scroll');
+          if (bar) bar.hidden = true;
+          return;
+        }
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.className = 'jwsnj-table-scroll';
+          bar.setAttribute('aria-hidden', 'true');
+          bar.append(document.createElement('span'));
+          figure.after(bar);
+          figure.addEventListener('scroll', syncBar, { passive: true });
+        }
+        bar.hidden = false;
+        figure.setAttribute('data-jwsnj-table-scroll', '');
+        const thumb = bar.firstElementChild;
+        const track = bar.clientWidth || figure.clientWidth;
+        const ratio = figure.clientWidth / figure.scrollWidth;
+        const thumbWidth = Math.max(track * ratio, 24);
+        const maxLeft = Math.max(track - thumbWidth, 0);
+        const maxScroll = Math.max(figure.scrollWidth - figure.clientWidth, 1);
+        thumb.style.width = `${thumbWidth}px`;
+        thumb.style.transform = `translateX(${(figure.scrollLeft / maxScroll) * maxLeft}px)`;
+      };
+
       const update = () => {
         const overflowing = mobile.matches && figure.clientWidth > 0 &&
           figure.scrollWidth > figure.clientWidth + 1 &&
           /^(auto|scroll)$/.test(window.getComputedStyle(figure).overflowX);
+        syncBar();
 
         if (overflowing) {
           if (!figure.hasAttribute('tabindex')) {

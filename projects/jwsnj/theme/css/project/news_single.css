@@ -117,6 +117,10 @@ body.single-post { min-width: 0; }
       gap: calc(12 * var(--to-rem-func));
       .jwsnj_newsSingle_arrow { margin-inline-start: auto; }
       .jwsnj_newsSingle_arrow::before, .jwsnj_newsSingle_return::before { font-size: calc(14 * var(--to-rem-func)); }
+      transition: background-color var(--transition-duration), color var(--transition-duration);
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
       &:hover {
         @media (any-hover: hover) {
           background: var(--color-secondary);

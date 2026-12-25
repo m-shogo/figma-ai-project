@@ -30,6 +30,7 @@ test('detail pager emits only valid existing destinations and decorative icons a
   assert.match(css,/min-height: calc\(50 \* var\(--to-rem-func\)\)/);
   assert.match(css,/overflow-wrap: anywhere/);
   assert.match(css,/:focus-visible/);
+  assert.match(css,/\.back\s*\{[\s\S]*?transition: background-color var\(--transition-duration\), color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition: none;/);
   assert.doesNotMatch(css,/white-space:\s*nowrap|(?<!min-)height:\s*calc\(50/);
 });
 
