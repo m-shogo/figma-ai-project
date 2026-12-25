@@ -666,7 +666,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     await page.setViewportSize({width:1080,height:900});
     await waitState(false,true);
     assert.equal(await fixedCta.isVisible(),false);
-    assert.equal(await ctaSpace.evaluate(el=>getComputedStyle(el).display),'none');
+    assert.equal(await page.locator('.jwsnj_spCta.is-space, .is-space').count(), 0);
+    assert.equal(await page.locator('#global_footer').evaluate(el => getComputedStyle(el).paddingBottom), '0px');
     assert.equal(await footerMenu.isVisible(),true);
     await page.setViewportSize({width:767,height:900});
     await waitState(false);
