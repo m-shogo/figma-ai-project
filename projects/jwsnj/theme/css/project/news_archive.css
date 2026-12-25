@@ -595,10 +595,11 @@ body.author {
       @media (calc(768 * (1 / 16 * 1rem)) <= width) {
         display: block;
         position: absolute;
-        left: calc(73 * var(--to-rem-func));
-        top: 100%;
+        left: 50%;
+        top: calc(100% - 1 * var(--to-rem-func));
         width: calc(16 * var(--to-rem-func));
         height: calc(14 * var(--to-rem-func));
+        transform: translateX(-50%);
       }
     }
   }

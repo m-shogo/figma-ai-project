@@ -189,7 +189,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
                   await box.screenshot({ path: path + '.png' });
                   await box.screenshot({
                     path: path + '-component-only.png',
-                    style: '#global_header, .jwsnj_spCta:not(.is-space) { visibility: hidden !important; }'
+                    style: '#global_header, .jwsnj_spCta { visibility: hidden !important; }'
                   });
                 }
               }

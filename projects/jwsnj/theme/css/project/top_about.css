@@ -188,12 +188,6 @@
     line-height: 1.5;
   }
 }
-.global_contents > .jwsnj_topAbout .jwsnj_topAbout_first {
-  display: block;
-  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
-    display: inline;
-  }
-}
 .global_contents > .jwsnj_topAbout .jwsnj_topAbout_accentChar {
   /* Figma SP 279:2329 / PC 162:36. */
   --_about-dot-size: calc(4 * var(--to-rem-func));

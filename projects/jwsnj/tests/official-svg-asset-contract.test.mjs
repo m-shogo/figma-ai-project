@@ -131,7 +131,7 @@ const assets = {
     source: '390:832 and identical 384:1433',
   },
   'src/images/common/img_hero-bubble.svg': {
-    sha256: '955a83c94397a152eefd77f3c5573d7c54e39c636b39d36221717db02fffb9c9',
+    sha256: 'ce6edc391c85dca0df9bae60bf23e223c383fa3c39f4fa973b8988ef9953b3b2',
     width: '16',
     height: '14',
     source: '390:856 and identical 384:1457',

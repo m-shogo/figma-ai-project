@@ -8,7 +8,7 @@
             "name": "top_about_lead",
             "aria-label": "",
             "type": "textarea",
-            "instructions": "&lt;span&gt; と &lt;/span&gt; で囲んだ文字の上に1文字ずつ点が付きます。例：&lt;span&gt;自分らしく&lt;/span&gt;",
+            "instructions": "&lt;span&gt; と &lt;/span&gt; で囲んだ文字の上に1文字ずつ点が付きます。SPだけで改行するときは &lt;br class=\"_only-SP\"&gt; を入れます。例：すべての生徒が、&lt;br class=\"_only-SP\"&gt;&lt;span&gt;自分らしく&lt;/span&gt;輝けるように",
             "required": 0,
             "conditional_logic": 0,
             "wrapper": {

@@ -13,6 +13,13 @@ W は `docs/agent-human-fb-weak-spots.md` の W1–W10。
 
 - 2026-12-22 W9: 時間割写真が1枚のとき、PCは写真枠を1枚幅268に縮め、SPは画像を2枚時の半分幅のままにしていた。Human指示で1枚は2枚分の横幅、0枚は `jwsnj_courseTimetable_list` を横幅いっぱいにする。
 - 2026-12-24 W7: 特長カード見出しを `align-items: center` にすると、1行ではさくらと揃うが、折り返すとアイコンが2行の中央へ下がる。見出しは上揃えにし、1行目の光学中央へ合わせる。
+- 2026-12-25 W7: hero 吹き出し `384:1457` / `390:856` は path が上向き三角形で、Figma 側は 180° 回転して下向き。保存 SVG が回転前バイトのままだったので、描画どおり下向き path に直した。
+- 2026-12-25 W7/W10: 同じ吹き出しを Figma 見本の `left: 73px` で固定した。英語ピル幅は `News` / `About us` / ページ slug で変わる。現行 Figma はピル中央に尻尾を置く。向きだけ直して中央を見ないと、Human が「overview に対して真ん中になってない」と再指摘する。slug や文言が変わっても `left: 50%` + `translateX(-50%)` でピル中央を保つ。
+- 2026-12-25 W7: 吹き出し SVG は三角形全体に `#E4FBC9` の内側 stroke があり、上辺も緑線になる。Figma の組み立てではピルが後ろから被さり、en 枠 39px に対してピル 26 + 尻尾 14 で 1px 重なる。実装は img がピルより前面なので、1px 重ねても上辺の緑線が残る。上辺 2px を白で隠し、`top: calc(100% - 1 * var(--to-rem-func))` で Figma と同じ 1px 重ねにする。
+- 2026-12-25: Human「指示優先でね」。松崎 FB と Figma が食い違う表の左寄せ・虫眼鏡 20px・SP ヒント中央は、Figma へ戻さず指示を正本にする。完了報告でこの差を未解決 CONFLICT として並べない。
+- 2026-12-25 W7: SP 固定 CTA の下に隙間が見えた。原因は `viewport-fit=cover` なのに、ホームバー分の `padding-bottom: env(safe-area-inset-bottom)` を背景なしの `.jwsnj_spCta` に置いていたこと。色は子リンク側なので、iPhone では色面の下に透明帯ができ、本文が見えた。local 375 では inset が 0 なので隙間 0 に見え、見逃した。対策は safe-area を塗っているリンクの padding と `min-height` の両方へ移すこと。padding だけ移して `min-height: 60px` のままにすると `border-box` でバーが縮む。確認は inset 0 と 34px 相当の両方で、バー下端と画面下端の差、リンク高さ、メニュー開閉を測る。実機 iPhone は未確認。証跡は `research/frontend-learning-evidence-jwsnj-sp-cta-safe-area-2026-12-25.yaml`。全案件ルールへはまだ上げない。
+- 2026-12-25: Human「footer に `.global_footer { padding-bottom: 60px }` でいいよシンプルに」。それまでの SP CTA 分の空きは、Footer 直後の隠し複製 `.jwsnj_spCta.is-space` だった。Human 指示で複製をやめ、CTA が出る幅だけ `.global_footer` に 60px を足す。1080px 以上はバーが消えるので下余白は 0。iPhone の safe-area ではバーが 94px になるので、60px だとフッター下端がバーに隠れる。実機は未確認。
+- 2026-12-25: Human「テスト多いし長い、やり方考えないとコンテキスト無駄に消費しちゃう」「他のプロジェクトも同様だよ？」。jwsnj の完了前確認で、スクリプト追加・撮り直し・スクショ/JSON の会話展開が context を消費した。Human が全案件適用を確定したので、正本は `docs/agent-human-fb-weak-spots.md` 完了前 16 と `AGENTS.md`。
 
 ## 2026-12-11 — 編集用パーツが編集画面に出ない
 
