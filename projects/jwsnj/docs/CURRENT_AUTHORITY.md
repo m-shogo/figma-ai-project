@@ -37,6 +37,8 @@
 | 固定ページ | `384:1046` page | `445:3245` page_sp | PC だけ SideNavigation `476:1741` あり |
 
 **固定ページ共通シェル（Human 2026-12-15）:** `page.php` が正本（MV → 本文 → パンくず）。`search.php` / `404.php` / `templates/template-form.php` も同じ。`page.php` を直したらこれらも同じ差分で合わせる。コース等のオリジナルテンプレートは別。旧 `template-oneColumn.php` / `template-oneColumnWide.php` は削除済み。
+
+**サイドバー付き固定ページ（Human 2026-12-25）:** サイドバーを出したい固定ページは `templates/template-sidebar.php`（表示名 `サイドバー付き固定ページ`）を使う。シェルは `page.php` と同じ MV → 本文 → パンくず。サイドバーは `sidebar.php` が、割り当て済みメニューから現在ページの親系統だけを動的に出す。通常の `page.php` と search / 404 / form にはサイドバーを出さない。
 | コース紹介（下層） | `534:1282` course | なし | まだ作らない（Human 2026-11-20） |
 | OGP | `294:1629` ogp | — | |
 
@@ -342,7 +344,7 @@ Human「画像一枚の時 画像横幅 いっぱい 2枚分の横幅で」「0�
 Human「幼児部（オリジナル）をコーステンプレートにして」「もともとの `template-course.php` に上書きで」「2つのテンプレートのみにして」。
 
 - 幼児部オリジナルの実装を `templates/template-course.php` へ上書きする。表示名は `コース紹介テンプレート`。
-- `templates/template-course-preschool.php` は削除する。カスタムテンプレートは `template-course.php` と `template-form.php` の2つだけ。
+- `templates/template-course-preschool.php` は削除する。カスタムテンプレートは `template-course.php` と `template-form.php` の2つだけ。Human 2026-12-25 で、サイドバー付き固定ページ用に `templates/template-sidebar.php` を追加する。
 - ACF `group_jwsnj_course_preschool` の表示条件は `templates/template-course.php`。
 - 旧 `template-course.php` のタイトル + ブロックエディタ本文シェルは本指示で置き換える。
 - CTA ボタンの正式遷移先は未承認。通常表示ではサンプルの `/contact/` や `/about/admission/` を付けない。
@@ -359,3 +361,47 @@ Human「ACFの 幼児部コース をコース内容に変更」「各ボタン�
 - 未入力のボタンは見本の文言を出さない。
 - 特長カード見出しが折り返しても、さくらアイコンは1行目に揃える。
 - Human 2026-12-24: PC のフッター上ボタンは `flex-wrap` + `justify-content: center`。ボタン `min-width` は 320px。1個・3個など奇数でも中央配置。SP は従来どおり1列。
+
+## 2026-12-24 Human指示 — TOP 学校紹介コピーの固定改行を外す
+
+Human「先頭が すべての生徒が、 のときだけ `jwsnj_topAbout_first` を付け、SP で display: block にして強制改行している」「なくして」。
+
+- コピー文 `top_about_lead` は ACF の入力どおり出す。先頭文言による `jwsnj_topAbout_first` の自動付与と、SP の強制改行はしない。
+- 改行はコピー文の改行を `nl2br` で出す。傍点は従来どおり `<span>…</span>` だけ。`<span>` は何箇所でも傍点になる。
+- Human 2026-12-24: コピー文に `<br class="_only-SP">` を入れられる。既存 CSS `_only-SP` により 768px 以上ではその改行を出さない。ほかの `<br>` は文字として出す。
+
+## 2026-12-25 Human指示 — サイドバー付き固定ページのテンプレート
+
+Human「サイドバーいれたい固定ページのテンプレートが欲しい、動的にサイドバー出力」。
+
+- サイドバーを出す固定ページは `templates/template-sidebar.php` を選ぶ。表示名は `サイドバー付き固定ページ`。
+- シェルは通常固定ページと同じ（MV → 本文 → パンくず）。
+- サイドバー項目はテンプレートへ直書きしない。`sidebar.php` が `sidebar-nav`、未割当なら `global-nav` から、現在ページの親系統だけを出す。
+- 通常の `page.php` と search / 404 / form はサイドバーなし。
+- どの固定ページへ割り当てるかは管理画面の作業。テーマファイルには入らない。
+
+## 2026-12-25 Human指示 — クライアント指示を Figma より優先
+
+Human「指示優先でね」。松崎 FB と現行 Figma が食い違う箇所は、転送された指示を正本にする。Figma の見た目へ戻さない。
+
+- #12 表セルの既定は左寄せ。Figma PC 表の中央揃えには戻さない。セルへ明示した center / right はそのまま。
+- #15 虫眼鏡は PC / SP とも右 20px・下 20px。Figma SP の 16px には戻さない。
+- #22 SP 表の「スクロールできます」は表の中央。Figma SP の上寄り配置には戻さない。
+- #21 SP 表のスライド表示は、指示どおりデザインのバー見た目に合わせる。
+
+## 2026-12-25 Human FB — SP 固定 CTA の下隙間
+
+松崎 #19「SP版はフローティングボタンを画面下に固定いただいていると思うのですが、少し隙間？が空いてしまっているようです。」Human「今後もあると思うからしっかり学んでね」。
+
+- SP の `.jwsnj_spCta` は画面下端まで色面を出す。ホームバー用の safe-area は、背景のない外側 padding に置かない。
+- safe-area は塗っている `.jwsnj_spCta-link` の下 padding と `min-height` に入れる。`min-height` を 60px のまま padding だけ足さない。
+- 確認は local の inset 0 だけでは足りない。`safe-area-inset-bottom` がある状態でも、バー下端と画面下端の隙間が 0 であること、メニュー開閉後も同じことを見る。
+- 実機 iPhone の最終確認は別。
+
+## 2026-12-25 Human — SP 固定 CTA 分の下余白
+
+Human「footer に `.global_footer { ... padding-bottom: 60px; }` でいいよシンプルに」。
+
+- SP の固定 CTA 分の空きは、隠し複製 `.jwsnj_spCta.is-space` ではなく `.global_footer` の `padding-bottom: 60px` で取る。
+- CTA は 1080px 以上で消えるので、その幅では footer の下余白を 0 にする。
+- 固定バー本体は Header 側の `.jwsnj_spCta` のまま。

@@ -63,14 +63,19 @@ if (isset($args['items']) && is_array($args['items'])) {
         <span class="jwsnj_topAbout_ja"><img src="<?php echo esc_url(get_theme_file_uri('images/common/ico_blossom.svg')); ?>" width="12" height="12" alt="">ニュージャージー補習授業校とは</span>
       </h2>
       <?php if ($about_lead === '' && !function_exists('get_field')) : ?>
-        <p class="jwsnj_topAbout_lead"><span class="jwsnj_topAbout_first">すべての生徒が、</span>自分らしく輝けるように</p>
+        <p class="jwsnj_topAbout_lead">すべての生徒が、自分らしく輝けるように</p>
       <?php elseif ($about_lead !== '') : ?>
         <p class="jwsnj_topAbout_lead"><?php
           $lead_parts = preg_split('~<span(?:\s+[^<>]*)?>([^<>]*)</span\s*>~i', $about_lead, -1, PREG_SPLIT_DELIM_CAPTURE);
           $lead_html = '';
           foreach ($lead_parts as $index => $part) {
             if ($index % 2 === 0) {
-              $lead_html .= esc_html($part);
+              $plain = esc_html($part);
+              $lead_html .= preg_replace(
+                '~&lt;br\s+class=(?:&quot;|&#0*39;)_only-SP(?:&quot;|&#0*39;)\s*/?&gt;~i',
+                '<br class="_only-SP">',
+                $plain
+              );
               continue;
             }
             $characters = preg_replace_callback('/\X/u', static function ($match) {
@@ -80,9 +85,6 @@ if (isset($args['items']) && is_array($args['items'])) {
                 : '<span class="jwsnj_topAbout_accentChar">' . $text . '</span>';
             }, html_entity_decode($part, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             $lead_html .= '<span class="jwsnj_topAbout_accent">' . ($characters ?? esc_html($part)) . '</span>';
-          }
-          if (str_starts_with($about_lead, 'すべての生徒が、')) {
-            $lead_html = preg_replace('/^すべての生徒が、/u', '<span class="jwsnj_topAbout_first">すべての生徒が、</span>', $lead_html, 1);
           }
           echo nl2br($lead_html, false);
         ?></p>

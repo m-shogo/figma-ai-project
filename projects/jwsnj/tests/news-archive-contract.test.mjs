@@ -31,6 +31,8 @@ test('Figma layout uses natural wrap and scoped responsive rows',()=>{
   assert.match(css,/:focus-visible/);
   assert.match(css,/body\.blog,\s*body\.category,\s*body\.tag,\s*body\.date,\s*body\.author \{/);
   assert.match(css,/\.has-image \{[\s\S]*\.jwsnj_newsArchive_heroTitle \.jwsnj_newsArchive_heroEnglish \.jwsnj_newsArchive_heroBubble/);
+  assert.match(css,/\.jwsnj_newsArchive_heroBubble \{[\s\S]*left:\s*50%;[\s\S]*top:\s*calc\(100% - 1 \* var\(--to-rem-func\)\);[\s\S]*transform:\s*translateX\(-50%\)/);
+  assert.doesNotMatch(css,/heroBubble \{[\s\S]*left:\s*calc\(73/);
   assert.doesNotMatch(css,/white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
   assert.ok(readFileSync(new URL('../theme/images/common/ico_blossom.svg',import.meta.url)).length>0);
 });

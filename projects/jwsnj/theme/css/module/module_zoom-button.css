@@ -14,8 +14,8 @@
   }
   &::after {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    right: calc(20 * var(--to-rem-func));
+    bottom: calc(20 * var(--to-rem-func));
     width: calc(44 * var(--to-rem-func));
     height: calc(44 * var(--to-rem-func));
     display: inline-flex;
@@ -44,12 +44,16 @@
   &[target='_blank'] {
     &::after {
       content: var(--icon-blank);
+      right: 0;
+      bottom: 0;
     }
   }
   /* pdf */
   &[href$='.pdf'] {
     &::after {
       content: var(--icon-pdf);
+      right: 0;
+      bottom: 0;
     }
   }
   /* MARK: hover */
@@ -76,14 +80,8 @@
       font-style: normal;
       letter-spacing: 0;
       text-box-trim: none;
-      right: calc(16 * var(--to-rem-func));
-      bottom: calc(16 * var(--to-rem-func));
-    }
-    @media (calc(768 * (1 / 16 * 1rem)) <= width) {
-      &::after {
-        right: calc(20 * var(--to-rem-func));
-        bottom: calc(20 * var(--to-rem-func));
-      }
+      right: calc(20 * var(--to-rem-func));
+      bottom: calc(20 * var(--to-rem-func));
     }
     @media (any-hover: hover) {
       &:hover::after {
@@ -112,7 +110,7 @@
       content: none;
     }
     > button.lightbox-trigger {
-      --_zoom-inset: calc(16 * var(--to-rem-func));
+      --_zoom-inset: calc(20 * var(--to-rem-func));
       position: relative;
       inset: auto !important;
       align-self: end;
@@ -131,9 +129,6 @@
       backdrop-filter: none;
       opacity: 1;
       transition: background-color var(--transition-duration), color var(--transition-duration);
-      @media (calc(768 * (1 / 16 * 1rem)) <= width) {
-        --_zoom-inset: calc(20 * var(--to-rem-func));
-      }
       @media (prefers-reduced-motion: reduce) {
         transition: none;
       }
@@ -162,6 +157,90 @@
         outline: calc(2 * var(--to-rem-func)) solid var(--color-accent);
         outline-offset: calc(3 * var(--to-rem-func));
       }
+    }
+  }
+}
+
+/* Non-gallery lightbox uses the same 20px inset as the gallery magnifier.
+   Keep the button on the image cell so captions do not pull it downward. */
+.block-editor_wrap .wp-lightbox-container:has(> button.lightbox-trigger):not(.wp-block-gallery .wp-lightbox-container),
+.editor-styles-wrapper .wp-lightbox-container:has(> button.lightbox-trigger):not(.wp-block-gallery .wp-lightbox-container) {
+  position: relative;
+  .lightbox_wrap::after {
+    content: none;
+  }
+  > button.lightbox-trigger {
+    --_zoom-inset: calc(20 * var(--to-rem-func));
+    position: absolute;
+    top: auto !important;
+    right: var(--_zoom-inset) !important;
+    bottom: var(--_zoom-inset) !important;
+    left: auto !important;
+    margin: 0;
+    box-sizing: border-box;
+    width: calc(44 * var(--to-rem-func));
+    height: calc(44 * var(--to-rem-func));
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
+    border-radius: 50%;
+    color: var(--color-secondary);
+    background-color: var(--color-primary);
+    backdrop-filter: none;
+    opacity: 1;
+    > svg {
+      display: none;
+    }
+    &::before {
+      content: var(--icon-zoom);
+      font-family: var(--font-awesome);
+      font-size: calc(20 * var(--to-rem-func));
+      font-weight: 400;
+      font-style: normal;
+      line-height: 1;
+      letter-spacing: 0;
+      text-box-trim: none;
+    }
+    @media (any-hover: hover) {
+      &:hover {
+        color: var(--color-primary);
+        background-color: var(--color-secondary);
+      }
+    }
+    &:focus-visible {
+      color: var(--color-primary);
+      background-color: var(--color-secondary);
+      outline: calc(2 * var(--to-rem-func)) solid var(--color-accent);
+      outline-offset: calc(3 * var(--to-rem-func));
+    }
+  }
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  > img,
+  > .lightbox_wrap,
+  > button.lightbox-trigger {
+    grid-area: 1 / 1;
+  }
+  > figcaption {
+    grid-column: 1;
+  }
+  > button.lightbox-trigger {
+    position: relative;
+    inset: auto !important;
+    align-self: end;
+    justify-self: end;
+    margin: 0 var(--_zoom-inset) var(--_zoom-inset) 0;
+  }
+  /* alignleft/center/right keep display:table in image CSS. Grid must
+     shrink to the image; a long caption must not widen the figure. */
+  &.alignleft,
+  &.aligncenter,
+  &.alignright {
+    width: max-content;
+    > figcaption {
+      width: 0;
+      min-width: 100%;
     }
   }
 }

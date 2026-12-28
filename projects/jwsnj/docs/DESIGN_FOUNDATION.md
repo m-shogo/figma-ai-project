@@ -438,7 +438,7 @@ TOP PC `114:28` / SP `279:2136` から、ベクターは SVG、写真は元画�
 |---|---|---|---|---|
 | `img_hero-figure.svg` | `390:803`。`384:1404` とバイト一致 | 20.0485×74.6642 | `f4e5143d510b892790a272a9f3ab16b700723806151d71839112f131e5c5f14c` | 記事・固定ページ hero。写真がある PC のみ |
 | `img_hero-figure-02.svg` | `390:832`。`384:1433` とバイト一致 | 21.6551×84 | `688163a2d7fb414cd64124daef4e236bbc11f35cb54b9dbfff42dcef8ed01741` | 同上。グループ右 |
-| `img_hero-bubble.svg` | `390:856`。`384:1457` とバイト一致 | 16×14 | `955a83c94397a152eefd77f3c5573d7c54e39c636b39d36221717db02fffb9c9` | 記事 hero の News ピルと、固定ページ hero の slug ピル。写真がある PC のみ |
+| `img_hero-bubble.svg` | `390:856`。`384:1457` と同じ描画。Figma の 180° 回転を path に焼き、下向きの吹き出しにする。ピル接合の上辺 stroke は白で隠す | 16×14 | `ce6edc391c85dca0df9bae60bf23e223c383fa3c39f4fa973b8988ef9953b3b2` | 記事 hero の News ピルと、固定ページ hero の slug ピル。写真がある PC のみ |
 | `img_flyout-shadow.svg` | `604:3024` | 222×212 | `9e72677dcc10cd7be9e91e8e4282d0ec1994d5d3c803d7568fef3827b2522361` | 保存のみ。現行 CSS フライアウトへは未接続 |
 | `img_flyout-union.svg` | `604:3025` | 216×206 | `fb3564fd71c1dd7eb47981b765a358234c5d43e7d1ce41fa855b9fc98ea9b2e8` | 保存のみ。同上 |
 

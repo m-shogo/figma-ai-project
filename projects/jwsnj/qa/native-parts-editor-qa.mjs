@@ -935,7 +935,8 @@ try {
           return { width: r.width, height: r.height, client: node.clientWidth, scroll: node.scrollWidth,
             display: s.display, overflow: s.overflowX, font: s.fontSize, weight: s.fontWeight,
             lineHeight: s.lineHeight, padding: [s.paddingBlockStart, s.paddingInlineStart],
-            border: s.borderTopWidth, background: s.backgroundColor, align: s.textAlign };
+            border: s.borderTopWidth, background: s.backgroundColor, align: s.textAlign,
+            explicitCenter: node.style.textAlign === 'center' || node.classList.contains('has-text-align-center') };
         };
         const t = el.querySelector('table');
         if (!t) return { viewport: win.innerWidth, table: null };
@@ -959,7 +960,7 @@ try {
       assert.ok(evidence.cells.length === 6);
       for (const [i, cell] of [...evidence.headers, ...evidence.cells].entries()) {
         assert.deepEqual([cell.font, cell.weight, cell.lineHeight, cell.border, cell.align],
-          ['15px', '400', '24px', '1px', 'center'], JSON.stringify(cell));
+          ['15px', '400', '24px', '1px', cell.explicitCenter ? 'center' : 'left'], JSON.stringify(cell));
         assert.deepEqual(cell.padding, index === 1 && i === 7 ? ['18px', '18px'] : expectedPadding, JSON.stringify(cell));
         assert.ok(cell.scroll <= cell.client + 1, JSON.stringify(cell));
       }

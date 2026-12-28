@@ -18,6 +18,7 @@ on:
       - 'schemas/frontend-learning-evidence.schema.json'
       - 'docs/frontend-learning-promotion-cadence.md'
       - 'docs/frontend-visual-repair-learning-loop.md'
+      - '.github/workflows/frontend-learning-promotion-review.yml'
 
 permissions:
   contents: read
@@ -45,5 +46,11 @@ jobs:
       - name: Verify reusable lessons are indexed
         run: python scripts/audit_frontend_learning_capture.py
 
+      - name: Report promotion review queue
+        run: python scripts/audit_frontend_learning_promotion_queue.py
+
+      # Due reviews are a scheduled/learning-work gate. A pre-existing due
+      # queue must not fail unrelated PRs or hold merge after related checks.
       - name: Fail when promotion review is due
+        if: github.event_name != 'pull_request'
         run: python scripts/audit_frontend_learning_promotion_queue.py --fail-on-due

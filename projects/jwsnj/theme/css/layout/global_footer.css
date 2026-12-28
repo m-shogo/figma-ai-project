@@ -6,6 +6,11 @@
   position: relative;
   background-color: var(--color-gray-background);
   color: var(--color-text);
+  /* SP fixed CTA is 60px. Desktop hides the bar, so the pad is phone-only. */
+  padding-bottom: 60px;
+  @media (calc(1080 * (1 / 16 * 1rem)) <= width) {
+    padding-bottom: 0;
+  }
   a {
     color: var(--color-text);
     text-decoration: none;

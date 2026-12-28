@@ -18,6 +18,9 @@ body:has(.jwsnj_fixedPageMain) { min-width: 0; }
     object-position: center;
   }
 }
+body.error404 .jwsnj_fixedPage_inner .block-editor_wrap > p {
+  text-align: center;
+}
 .jwsnj_fixedPage_inner {
   padding-block: calc(56 * var(--to-rem-func)) calc(64 * var(--to-rem-func));
   font-family: var(--font-jwsnj-ja);
@@ -58,12 +61,31 @@ body:has(.jwsnj_fixedPageMain) { min-width: 0; }
       line-height: 1.4;
       letter-spacing: 0.12em;
       color: var(--color-secondary);
+      text-decoration-line: none;
+      transition: opacity var(--transition-duration);
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+      /* Figma 476:1742 hover is opacity 0.7, without underline. */
+      &[href]:focus-visible {
+        text-decoration-line: none;
+      }
+      @media (any-hover: hover) {
+        &[href]:hover {
+          opacity: var(--opacity-hover);
+          text-decoration-line: none;
+        }
+      }
     }
     .lnl_wrapper-02 { margin-top: 0; }
     .lnl_list-02 { gap: 0; }
     .lnl_title-03 {
       background: var(--color-secondary);
       border-bottom: calc(1 * var(--to-rem-func)) solid var(--jwsnj-color-separator);
+      transition: background-color var(--transition-duration);
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
       &:has(a.lnl_link-03[href]:hover) {
         @media (any-hover: hover) {
           background: var(--jwsnj-color-base-lightgreen-02);
@@ -78,6 +100,29 @@ body:has(.jwsnj_fixedPageMain) { min-width: 0; }
       line-height: 1.4;
       letter-spacing: 0.05em;
       color: var(--color-text);
+      text-decoration-line: none;
+      /* Figma 476:1756 hover keeps the row fill and does not underline. */
+      &[href]:focus-visible {
+        text-decoration-line: none;
+      }
+      @media (any-hover: hover) {
+        &[href]:hover {
+          text-decoration-line: none;
+        }
+      }
+    }
+    .lnl_link-04,
+    .lnl_link-05,
+    .lnl_link-06 {
+      text-decoration-line: none;
+      &[href]:focus-visible {
+        text-decoration-line: none;
+      }
+      @media (any-hover: hover) {
+        &[href]:hover {
+          text-decoration-line: none;
+        }
+      }
     }
     .lnl_item-03._noChild > .lnl_title-03 > .lnl_link-03::after {
       content: '\f061' / '';

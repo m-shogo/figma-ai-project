@@ -74,4 +74,3 @@
     </p>
   </div>
 </footer>
-<?php get_template_part('template-parts/_sp-fixed-cta', null, ['space' => true]); ?>

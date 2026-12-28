@@ -398,7 +398,7 @@ window.addEventListener('resize', setVw);
   const syncFixedChromeInsets = function () {
     const root = document.documentElement;
     const header = document.getElementById('global_header');
-    const bar = document.querySelector('.jwsnj_spCta:not(.is-space)');
+    const bar = document.querySelector('.jwsnj_spCta');
     let settled = false;
     const measuredHeight = (node) => (
       node && typeof node.getClientRects === 'function' && node.getClientRects().length

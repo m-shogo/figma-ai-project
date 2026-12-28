@@ -14,7 +14,9 @@ test('table uses 15px Zen Kaku typography, pale header and visible cell borders'
   assert.match(css, /thead th\s*\{\s*background-color:\s*var\(--jwsnj-color-separator-light\)/);
   assert.match(css, /border:\s*calc\(1 \* var\(--to-rem-func\)\) solid var\(--jwsnj-color-separator\)/);
   assert.match(css, /font-weight:\s*400/);
-  assert.match(css, /text-align:\s*center/);
+  assert.match(css, /text-align:\s*left/);
+  assert.match(css, /has-text-align-center/);
+  assert.match(css, /--_stripe-color:\s*#f7fdf9/);
   assert.doesNotMatch(css, /background-color:\s*var\(--color-primary\)\s*!important/);
 });
 
@@ -24,6 +26,11 @@ test('table maintains 960px horizontal scroll on small viewports and wraps conte
   assert.match(css, /overflow-wrap:\s*anywhere/);
   assert.match(css, /word-break:\s*normal/);
   assert.match(css, /scrollbar-color:\s*var\(--jwsnj-color-sec\)/);
+  assert.match(css, /jwsnj-table-scroll/);
+  assert.match(css, /height:\s*calc\(8 \* var\(--to-rem-func\)\)/);
+  assert.match(css, /background:\s*var\(--jwsnj-color-sec\)/);
+  assert.match(css, /top:\s*calc\(50% - 45px\)/);
+  assert.match(readFileSync(new URL('../theme/js/table-scroll-hint.js', import.meta.url), 'utf8'), /jwsnj-table-scroll/);
   assert.doesNotMatch(css, /white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
 });
 

@@ -22,14 +22,14 @@ test('existing download, external, and hover variants remain',()=>{
  assert.match(css,/@media \(any-hover: hover\)/);
 });
 
-test('gallery zoom affordance is inset 16px SP / 20px PC and reverses colors on hover or focus',()=>{
+test('gallery zoom affordance is inset 20px and reverses colors on hover or focus',()=>{
  const gallery=css.slice(css.indexOf('/* Figma gallery PC 344:1079'));
  assert.ok(gallery.length>0);
  assert.match(gallery,/\.wp-block-image > a:not\(\[target='_blank'\]\):not\(\[href\$='\.pdf'\]\)/);
  assert.match(gallery,/\.wp-lightbox-container \.lightbox_wrap/);
  assert.match(gallery,/width:\s*100%/);
- assert.match(gallery,/right:\s*calc\(16 \* var\(--to-rem-func\)\);\s*bottom:\s*calc\(16 \* var\(--to-rem-func\)\)/);
- assert.match(gallery,/@media \(calc\(768 \* \(1 \/ 16 \* 1rem\)\) <= width\)\s*\{\s*&::after\s*\{\s*right:\s*calc\(20 \* var\(--to-rem-func\)\);\s*bottom:\s*calc\(20 \* var\(--to-rem-func\)\)/);
+ assert.match(gallery,/right:\s*calc\(20 \* var\(--to-rem-func\)\);\s*bottom:\s*calc\(20 \* var\(--to-rem-func\)\)/);
+ assert.match(css,/--_zoom-inset:\s*calc\(20 \* var\(--to-rem-func\)\)/);
  assert.match(gallery,/&:hover::after\s*\{\s*opacity:\s*1;\s*background-color:\s*var\(--color-secondary\);\s*color:\s*var\(--color-primary\)/);
  assert.match(gallery,/&:focus-visible::after/);
  assert.match(gallery,/\.wp-lightbox-container:focus-within \.lightbox_wrap::after/);
@@ -59,4 +59,14 @@ test('gallery native zoom button is visible and replaces its decorative duplicat
 test('gallery href-less presentation anchors do not show an actionable zoom glyph', () => {
   const gallery = css.slice(css.indexOf('/* Figma gallery PC 344:1079'));
   assert.match(gallery, /\.wp-block-image:has\(> a\) > a:not\(\[href\]\)::after\s*\{\s*content:\s*none;\s*\}/);
+});
+
+test('non-gallery lightbox keeps the 20px inset on the image, including aligned figures with captions', () => {
+  const block = css.slice(css.indexOf('/* Non-gallery lightbox'));
+  assert.match(block, /--_zoom-inset:\s*calc\(20 \* var\(--to-rem-func\)\)/);
+  assert.match(block, /display:\s*grid/);
+  assert.match(block, /grid-area:\s*1\s*\/\s*1/);
+  assert.match(block, /&\.alignleft,\s*&\.aligncenter,\s*&\.alignright\s*\{\s*width:\s*max-content/);
+  assert.match(block, /> figcaption\s*\{\s*width:\s*0;\s*min-width:\s*100%;/);
+  assert.doesNotMatch(block, /&:not\(\.alignleft\):not\(\.aligncenter\):not\(\.alignright\)/);
 });

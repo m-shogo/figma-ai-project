@@ -559,7 +559,7 @@ test('fixed chrome exposes measured scroll padding and a no-JS CTA fallback', ()
   assert.match(root, /scroll-padding-bottom:\s*var\(--jwsnj-fixed-cta-height, calc\(60 \* var\(--to-rem-func\) \+ env\(safe-area-inset-bottom, 0px\)\)\)/);
   assert.match(root, /scroll-padding-bottom:\s*var\(--jwsnj-fixed-cta-height, 0px\)/);
   assert.match(source, /new ResizeObserver\(apply\)/);
-  assert.match(source, /querySelector\('\.jwsnj_spCta:not\(\.is-space\)'\)/);
+  assert.match(source, /querySelector\('\.jwsnj_spCta'\)/);
   assert.match(source, /headerDesktop\.addEventListener\('change', apply\)/);
 });
 
@@ -571,7 +571,10 @@ test('SP fixed CTA keeps unresolved links non-interactive without changing linke
   assert.doesNotMatch(link, /&:hover\s*\{/);
   assert.match(link, /transition: opacity var\(--transition-duration\);/);
   assert.match(link, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition: none;/);
-  assert.match(fixed, /body\._open-menu &:not\(\.is-space\)\s*\{\s*display: none;/);
+  assert.match(fixed, /padding-bottom:\s*0;/);
+  assert.match(link, /min-height:\s*calc\(60 \* var\(--to-rem-func\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(link, /padding:\s*calc\(6 \* var\(--to-rem-func\)\) calc\(4 \* var\(--to-rem-func\)\) calc\(6 \* var\(--to-rem-func\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(fixed, /body\._open-menu &\s*\{\s*display: none;/);
   const template = readFileSync(new URL('../theme/template-parts/_sp-fixed-cta.php', import.meta.url), 'utf8');
   assert.doesNotMatch(template, /\b(?:href|tabindex|onclick)\s*=/);
 });

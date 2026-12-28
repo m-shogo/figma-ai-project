@@ -36,11 +36,17 @@
         border: calc(1 * var(--to-rem-func)) solid var(--jwsnj-color-separator) !important;
         padding-block: calc(15 * var(--to-rem-func));
         padding-inline: calc(30 * var(--to-rem-func));
-        text-align: center;
+        text-align: left;
         font-weight: 400;
         color: var(--color-text);
         overflow-wrap: anywhere;
         word-break: normal;
+        &.has-text-align-center {
+          text-align: center;
+        }
+        &.has-text-align-right {
+          text-align: right;
+        }
         @media (width < calc(768 * (1 / 16 * 1rem))) {
           padding-block: calc(12 * var(--to-rem-func));
           padding-inline: calc(20 * var(--to-rem-func));
@@ -59,6 +65,12 @@
         position: relative;
         min-width: 0;
         max-width: 100%;
+        padding-bottom: 0;
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+          display: none;
+          height: 0;
+        }
         &:focus-visible {
           outline: calc(2 * var(--to-rem-func)) solid var(--color-accent);
           outline-offset: calc(-2 * var(--to-rem-func));
@@ -66,7 +78,7 @@
         &[data-jwsnj-table-hint] > .scroll-hint-icon-wrap {
           display: block;
           .scroll-hint-icon {
-            top: calc(6 * var(--to-rem-func));
+            top: calc(50% - 45px);
           }
           @media (prefers-reduced-motion: reduce) {
             .scroll-hint-icon,
@@ -92,13 +104,33 @@
         display: none;
       }
     }
+    &.is-scroll-on-mobile + .jwsnj-table-scroll {
+      display: none;
+    }
+    @media (width < calc(768 * (1 / 16 * 1rem))) {
+      &.is-scroll-on-mobile[data-jwsnj-table-scroll] + .jwsnj-table-scroll {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: calc(8 * var(--to-rem-func));
+        margin-top: calc(20 * var(--to-rem-func));
+        background: var(--jwsnj-color-separator-light);
+        border-radius: calc(16 * var(--to-rem-func));
+        > span {
+          display: block;
+          height: 100%;
+          background: var(--jwsnj-color-sec);
+          border-radius: calc(16 * var(--to-rem-func));
+        }
+      }
+    }
     /* MARK: ストライプ スタイル */
     &.is-style-stripes {
-      --_stripe-color: var(--color-tertiary);
+      --_stripe-color: #f7fdf9;
       tr {
         &:nth-child(odd) {
           td {
-            background-color: var(--_stripe-color, var(--color-tertiary));
+            background-color: var(--_stripe-color, #f7fdf9);
           }
         }
       }
@@ -115,12 +147,12 @@
               &:has(> *:nth-child(odd):last-child) {
                 &:nth-child(odd) {
                   *:nth-child(odd) {
-                    background-color: var(--_stripe-color, var(--color-tertiary));
+                    background-color: var(--_stripe-color, #f7fdf9);
                   }
                 }
                 &:nth-child(even) {
                   *:nth-child(even) {
-                    background-color: var(--_stripe-color, var(--color-tertiary));
+                    background-color: var(--_stripe-color, #f7fdf9);
                   }
                 }
               }
@@ -128,7 +160,7 @@
               &:not(:has(> *:nth-child(odd):last-child)) {
                 & {
                   *:nth-child(odd) {
-                    background-color: var(--color-tertiary);
+                    background-color: var(--_stripe-color, #f7fdf9);
                   }
                 }
               }

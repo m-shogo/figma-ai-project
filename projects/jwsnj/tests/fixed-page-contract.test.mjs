@@ -5,20 +5,28 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const read = p => readFileSync(new URL('../theme/'+p,import.meta.url),'utf8');
 test('fixed page preserves CMS body, password gate and existing sidebar ownership',()=>{
-  const p=read('page.php'),s=read('sidebar.php'),v=read('template-parts/_fixed-page-visual.php');
+  const p=read('page.php'),side=read('templates/template-sidebar.php'),s=read('sidebar.php'),v=read('template-parts/_fixed-page-visual.php');
   assert.match(p,/post_password_required\(\)/);
   assert.ok(p.indexOf('post_password_required()') < p.indexOf('the_content()'));
-  assert.match(p,/get_sidebar\(\)/);
-  assert.match(p,/\$sidebar !== ''/);
+  assert.doesNotMatch(p,/get_sidebar\(\)/);
   assert.ok(p.indexOf('_breadCrumb')>p.indexOf('the_content()'));
-  assert.match(s,/'theme_location' => 'sidebar-nav'/);
+  assert.match(side,/Template Name: サイドバー付き固定ページ/);
+  assert.match(side,/Template Post Type: page/);
+  assert.match(side,/post_password_required\(\)/);
+  assert.ok(side.indexOf('post_password_required()') < side.indexOf('the_content()'));
+  assert.match(side,/get_sidebar\(\)/);
+  assert.match(side,/\$sidebar !== ''/);
+  assert.ok(side.indexOf('_breadCrumb')>side.indexOf('the_content()'));
+  assert.match(s,/has_nav_menu\('sidebar-nav'\) \? 'sidebar-nav' : 'global-nav'/);
+  assert.match(s,/'theme_location' => \$jwsnj_sidebar_location/);
   assert.match(s,/new Custom_Sidebar_Walker_Nav_Menu/);
+  assert.doesNotMatch(s,/'menu' => 'sidebar-nav'/);
   assert.match(s,/'fallback_cb' => false/);
   assert.match(v,/get_field\('page_img', get_the_ID\(\)\)/);
   assert.match(v,/img_hero-dummy-logo\.svg/);
   assert.doesNotMatch(v,/noimage\.webp|figma\.com\/api\/mcp\/asset/);
-  for(const file of ['page.php','sidebar.php','template-parts/_fixed-page-visual.php','template-parts/_breadCrumb.php']){
-    execFileSync('php',['-l',new URL('../theme/'+file,import.meta.url).pathname]);
+  for(const file of ['page.php','templates/template-sidebar.php','sidebar.php','template-parts/_fixed-page-visual.php','template-parts/_breadCrumb.php']){
+    execFileSync('php',['-l',fileURLToPath(new URL('../theme/'+file,import.meta.url))]);
   }
 });
 test('fixed page visual uses the page slug and the ACF visual image',()=>{
@@ -30,11 +38,14 @@ test('fixed page visual uses the page slug and the ACF visual image',()=>{
   assert.match(notFound,/page_img-other/);
   assert.match(notFound,/_fixed-page-visual/);
   assert.doesNotMatch(notFound,/_visual'/);
+  assert.doesNotMatch(notFound,/module_search-01|検索ボックス|お手数をおかけします/);
+  assert.match(notFound,/いつも当サイトをご覧頂きありがとうございます。/);
+  assert.match(read('css/project/fixed_page.css'), /body\.error404[\s\S]*text-align:\s*center/);
   assert.match(search,/page_img-other/);
   assert.match(search,/_fixed-page-visual/);
   assert.doesNotMatch(search,/_visual'/);
   // form / search / 404 share page.php shell: MV → content → breadcrumb.
-  for (const file of ['page.php', 'search.php', '404.php', 'templates/template-form.php']) {
+  for (const file of ['page.php', 'search.php', '404.php', 'templates/template-form.php', 'templates/template-sidebar.php']) {
     const page = read(file);
     assert.match(page, /jwsnj_fixedPageMain/);
     assert.match(page, /jwsnj_fixedPage/);
@@ -66,11 +77,19 @@ test('fixed page visual uses the page slug and the ACF visual image',()=>{
 });
 test('empty sidebar emits no landmark and actual menu is reused',()=>{
   const s=read('sidebar.php');
-  for(const menu of ['', '<div><ul></ul></div>', '<ul><li>Actual menu</li></ul>']){
-    const stub='class Custom_Sidebar_Walker_Nav_Menu {} function wp_nav_menu($args){return '+JSON.stringify(menu)+';} ?>';
+  const childMenu='<ul><li class="lnl_item-02"><ul><li class="lnl_item-03">Actual menu</li></ul></li></ul>';
+  for(const menu of ['', '<div><ul></ul></div>', '<ul><li class="lnl_item-02">Title only</li></ul>', childMenu]){
+    const stub='class Custom_Sidebar_Walker_Nav_Menu {} function has_nav_menu($location){return $location==="sidebar-nav";} function wp_nav_menu($args){return '+JSON.stringify(menu)+';} ?>';
     const html=execFileSync('php',['-r',stub+s],{encoding:'utf8'}).trim();
-    assert.equal(html.includes('<nav'),menu.includes('<li>'));
+    assert.equal(html.includes('<nav'),menu.includes('lnl_item-03'));
   }
+});
+test('sidebar falls back to the assigned global menu when sidebar-nav is empty',()=>{
+  const s=read('sidebar.php');
+  const stub='class Custom_Sidebar_Walker_Nav_Menu {} function has_nav_menu($location){return $location==="global-nav";} function wp_nav_menu($args){$args=(array)$args; if(($args["theme_location"]??"")!=="global-nav") return ""; return "<ul><li class=\\"lnl_item-03\\">学校概要</li></ul>";} ?>';
+  const html=execFileSync('php',['-r',stub+s],{encoding:'utf8'}).trim();
+  assert.match(html,/<nav class="local_navigation"/);
+  assert.match(html,/学校概要/);
 });
 test('fixed page layout has bounded columns and no fixed text heights',()=>{
   const css=read('css/project/fixed_page.css');
@@ -78,6 +97,10 @@ test('fixed page layout has bounded columns and no fixed text heights',()=>{
   assert.match(css,/\.gc_sub\s*\{\s*display:\s*none/);
   assert.match(css,/1024 \*/);
   assert.match(css,/object-position: center bottom/);
+  assert.match(css,/transition:\s*opacity var\(--transition-duration\)/);
+  assert.match(css,/transition:\s*background-color var\(--transition-duration\)/);
+  assert.match(css,/opacity:\s*var\(--opacity-hover\)/);
+  assert.match(css,/text-decoration-line:\s*none/);
   assert.doesNotMatch(css,/white-space:\s*nowrap|(?<!min-)height:\s*calc/);
   assert.match(read('css/style.css'),/fixed_page\.css/);
 });
@@ -92,7 +115,7 @@ test('course template is the preschool original page with password gate and no b
   assert.match(p,/preschool-acf\.php/);
   assert.doesNotMatch(p,/get_sidebar|the_content\(|update_post_meta|wp_insert_post|figma\.com|jwsnj_coursePage_title/);
   assert.equal(existsSync(new URL('../theme/templates/template-course-preschool.php', import.meta.url)), false);
-  assert.deepEqual(readdirSync(new URL('../theme/templates/', import.meta.url)).sort(), ['template-course.php', 'template-form.php']);
+  assert.deepEqual(readdirSync(new URL('../theme/templates/', import.meta.url)).sort(), ['template-course.php', 'template-form.php', 'template-sidebar.php']);
 });
 test('course shell scopes full-width first intro, bounded content, and reuses breadcrumb rules',()=>{
   const css=read('css/project/course_page.css');

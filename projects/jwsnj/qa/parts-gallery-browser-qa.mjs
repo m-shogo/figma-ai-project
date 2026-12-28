@@ -93,7 +93,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           return { width: b.width, height: b.height, right: img.right - b.right, bottom: img.bottom - b.bottom };
         });
         assert.ok(near(buttonGeometry.width, 44) && near(buttonGeometry.height, 44) &&
-          near(buttonGeometry.right, width >= 768 ? 20 : 16) && near(buttonGeometry.bottom, width >= 768 ? 20 : 16), JSON.stringify(buttonGeometry));
+          near(buttonGeometry.right, 20) && near(buttonGeometry.bottom, 20), JSON.stringify(buttonGeometry));
         assert.ok(await button.evaluate(el => {
           const box = el.getBoundingClientRect();
           const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);

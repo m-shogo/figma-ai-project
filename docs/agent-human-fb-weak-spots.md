@@ -38,6 +38,8 @@ UI / layout / hover / overlay / 開閉を触ったら、Human が「確認して
 
 15. **共通ページシェル兄弟（Human 2026-12-15）:** `page.php` を直したら `search.php` / `404.php` / form テンプレなどオリジナル以外も同じ骨格へ合わせる。パンくず位置の取りこぼしが多い。薄い oneColumn 複製で逃がさない。W8（family）+ W9。正本 `docs/wordpress-page-shell-siblings.md`。
 
+16. **完了前チェックで会話 context を使い切らない（Human 2026-12-25、全案件）:** 上の確認は残す。ただしテストを増やし、失敗のたびにスクリプトを足し、スクショと JSON を会話へ展開して context を消費しない。変更した面だけを既存 QA か1本の runtime 操作で見る。セレクタは表示中の要素に限る。件数 0/1 は既存の live 差で足りるなら CMS を書き換えない。証跡はファイルへ置き、Human への報告は指定項目と残件だけにする。
+
 ## 弱点
 
 ### W1 閉じ / rest だけ見て終わる

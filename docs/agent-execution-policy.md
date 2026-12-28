@@ -243,6 +243,10 @@ Frontendのfinal Visual/runtime gateがSP/PCを含む場合、Project exception�
 
 - Human が commit / push / merge を指示したら、同じ会話で branch、commit、push、PR、関連 CI の1回確認、merge、branch cleanup まで進める。
 - 今回の変更に関係する check が緑で、PR が mergeable なら merge する。変更と無関係な長い job の完了を会話内で待ち続けない。
+- 関連 check が既に SUCCESS なら、会話再開後も再実行・再 poll せずその場で merge する。
+- `mergeStateStatus=UNSTABLE` だけで待たない。branch protection が無く、関連 check が緑なら merge する。
+- `learning-promotion-review` の due 失敗は、今回の evidence 検証が通っていれば merge 待ち理由にしない。due の hard gate は schedule / workflow_dispatch に限る。
+- base が radar 更新だけで進んでいて PR が mergeable なら、長い runtime CI をやり直す rebase 待ちをしない。
 - CI 全文ログを会話へ取り込まない。失敗時は失敗 step 名と短い error だけを1回見る。
 - 同じ check 状態を何度も poll しない。確認は開始時と、merge 直前の1回を基本にする。
 - `gh run watch` や同等の途中経過監視は使わない。watch の更新ログ、全文ログ、同じ状態の再読込を会話へ取り込まない。
@@ -316,6 +320,8 @@ HumanがMaster Authorityを与えたら、その判断をactive contractへ反�
 「自分でrepoを読めば解決する質問」をHumanへ丸投げしない。
 
 UI / hover / overlay では、現行 Figma に既にある open / hover / disabled を Human が URL 貼るまで待たない。完了前に `docs/agent-human-fb-weak-spots.md` を自分で回す。
+
+**Human確定 2026-12-25（全案件）:** 完了前チェックのためにテストと証跡を会話へ積み上げない。変更面だけを短く操作し、報告は指定項目と残件だけにする。詳細は `docs/agent-human-fb-weak-spots.md` 完了前 16。
 
 ## 12. Local CLI fast path
 
