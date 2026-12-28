@@ -17,15 +17,15 @@ test('zoom control preserves native link/lightbox wrapper and 3:2 image',()=>{
  assert.doesNotMatch(css,/white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
 });
 test('existing download, external, and hover variants remain',()=>{
- assert.match(css,/\&\[target='_blank'\]/);
- assert.match(css,/\&\[href\$='\.pdf'\]/);
+ assert.match(css,/\&\[target=['"]_blank['"]\]\s*\{\s*&::after\s*\{\s*content: var\(--icon-blank\);\s*right: 20px;\s*bottom: 20px;/);
+ assert.match(css,/\&\[href\$=['"]\.pdf['"]\]\s*\{\s*&::after\s*\{\s*content: var\(--icon-pdf\);\s*right: 20px;\s*bottom: 20px;/);
  assert.match(css,/@media \(any-hover: hover\)/);
 });
 
 test('gallery zoom affordance is inset 20px and reverses colors on hover or focus',()=>{
  const gallery=css.slice(css.indexOf('/* Figma gallery PC 344:1079'));
  assert.ok(gallery.length>0);
- assert.match(gallery,/\.wp-block-image > a:not\(\[target='_blank'\]\):not\(\[href\$='\.pdf'\]\)/);
+ assert.match(gallery,/\.wp-block-image > a:not\(\[target=['"]_blank['"]\]\):not\(\[href\$=['"]\.pdf['"]\]\)/);
  assert.match(gallery,/\.wp-lightbox-container \.lightbox_wrap/);
  assert.match(gallery,/width:\s*100%/);
  assert.match(gallery,/right:\s*calc\(20 \* var\(--to-rem-func\)\);\s*bottom:\s*calc\(20 \* var\(--to-rem-func\)\)/);
@@ -33,7 +33,7 @@ test('gallery zoom affordance is inset 20px and reverses colors on hover or focu
  assert.match(gallery,/&:hover::after\s*\{\s*opacity:\s*1;\s*background-color:\s*var\(--color-secondary\);\s*color:\s*var\(--color-primary\)/);
  assert.match(gallery,/&:focus-visible::after/);
  assert.match(gallery,/\.wp-lightbox-container:focus-within \.lightbox_wrap::after/);
- assert.match(css,/transition:\s*opacity var\(--transition-duration\), background-color var\(--transition-duration\), color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none/);
+ assert.match(css,/transition:\s*opacity var\(--transition-duration\),\s*background-color var\(--transition-duration\),\s*color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition:\s*none/);
  assert.doesNotMatch(gallery,/pointer-events:\s*auto|figma\.com\/api\/mcp\/asset/);
 });
 
@@ -66,6 +66,7 @@ test('non-gallery lightbox keeps the 20px inset on the image, including aligned 
   assert.match(block, /--_zoom-inset:\s*calc\(20 \* var\(--to-rem-func\)\)/);
   assert.match(block, /display:\s*grid/);
   assert.match(block, /grid-area:\s*1\s*\/\s*1/);
+  assert.match(block, /transition:\s*0\.3s;/);
   assert.match(block, /&\.alignleft,\s*&\.aligncenter,\s*&\.alignright\s*\{\s*width:\s*max-content/);
   assert.match(block, /> figcaption\s*\{\s*width:\s*0;\s*min-width:\s*100%;/);
   assert.doesNotMatch(block, /&:not\(\.alignleft\):not\(\.aligncenter\):not\(\.alignright\)/);

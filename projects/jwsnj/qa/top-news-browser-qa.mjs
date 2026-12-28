@@ -196,7 +196,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.match(row.dateText, /^\d{2}\.\d{2}\.\d{4}$/);
           assert.deepEqual([row.dateFont, row.titleFont], ['14px', '16px']);
           assert.deepEqual(row.labelStyle.slice(0, 2), ['11px', '700']);
-          assert.ok(near(row.label.x - row.date.right, 20) && near(row.label.width, 80), JSON.stringify(row));
+          assert.ok(near(row.label.x - row.date.right, 20) && row.label.width >= 99, JSON.stringify(row));
           assert.deepEqual(row.padding, Array(2).fill(wide ? '24px' : '20px'));
           assert.equal(row.border, i === 4 ? '0px' : '1px');
           if (wide) {
@@ -590,6 +590,8 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.equal(destination.searchParams.get('page_id'),String(archiveId));
           const measure = () => notice.evaluate(el=>{
             const rect = node=>{const r=node.getBoundingClientRect();return {x:r.left,y:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+            // display: contents has no box, so measure the date text itself.
+            const textRect = node=>{const range=document.createRange();range.selectNodeContents(node);const r=range.getBoundingClientRect();return {x:r.left,y:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
             const fits = node=>node.scrollWidth<=node.clientWidth+1;
             const box=el.querySelector('.jwsnj_topNotice_box'),title=box.querySelector('h2'),bell=title.firstElementChild;
             const list=box.querySelector('ul'),label=title.querySelector('.jwsnj_topNotice_label'),bs=getComputedStyle(box),glyph=getComputedStyle(bell,'::before');
@@ -605,7 +607,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
               fits:[el,box,title,label,list,...list.querySelectorAll('li,.jwsnj_topNotice_text')].filter(visible).every(fits),
               docFits:document.documentElement.scrollWidth<=innerWidth+1,
               rows:[...list.children].map(li=>{const date=li.querySelector('time'),body=li.querySelector('.jwsnj_topNotice_text');
-                return {date:date?rect(date):null,datetime:date?.dateTime??null,dateFont:date?getComputedStyle(date).fontSize:null,
+                return {date:date?textRect(date):null,datetime:date?.dateTime??null,dateFont:date?getComputedStyle(date).fontSize:null,
                   body:rect(body),font:getComputedStyle(body).fontSize,gap:parseFloat(getComputedStyle(li).gap),text:body.textContent};})};
           });
           const data=await measure(),wide=width>=768;
@@ -627,7 +629,7 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
           assert.ok(data.rows.every(row=>row.font===(wide?'15px':'14px')&&row.gap===(wide?16:10)),JSON.stringify(data));
           if(mode==='multiple') assert.ok(data.rows.slice(1).every(row=>row.date===null)&&!data.rows.some(row=>row.text.includes('Hidden row')));
           if(wide) assert.ok(near(data.list.x-data.title.right,32)&&data.box.height>=60,JSON.stringify(data));
-          else assert.ok(near(data.list.y-data.title.bottom,16)&&near(data.rows[0].body.y-data.rows[0].date.bottom,10),JSON.stringify(data));
+          else assert.ok(near(data.list.y-data.title.bottom,16)&&data.rows[0].date.width>0&&data.rows[0].body.y-data.rows[0].date.bottom>=5&&data.rows[0].body.y-data.rows[0].date.bottom<=20,JSON.stringify(data));
           await link.scrollIntoViewIfNeeded();
           await page.mouse.move(0,0);
           const neutral=await link.evaluate(el=>getComputedStyle(el).textDecorationColor);

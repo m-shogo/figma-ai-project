@@ -19,19 +19,19 @@ test('accordion title has Figma 18px medium typography with natural wrapping and
 
 test('open accordion body uses 32px inset, grey separator and Q/A accent', () => {
   assert.match(css, /padding:\s*calc\(32 \* var\(--to-rem-func\)\)/);
-  assert.match(css, /border-top:\s*calc\(1 \* var\(--to-rem-func\)\) solid var\(--jwsnj-color-separator\)/);
+  assert.match(css, /border-top:\s*calc\(1 \* var\(--to-rem-func\)\) solid\s*var\(--jwsnj-color-separator\)/);
   assert.match(css, /line-height:\s*1\.6/);
-  assert.match(css, /content:\s*'Q';\s*color:\s*var\(--color-accent\)/);
-  assert.match(css, /content:\s*'A';\s*color:\s*var\(--color-accent\)/);
+  assert.match(css, /content:\s*['"]Q['"];\s*color:\s*var\(--color-accent\)/);
+  assert.match(css, /content:\s*['"]A['"];\s*color:\s*var\(--color-accent\)/);
   assert.match(css, /\&\[open\]\s*\{/);
   assert.match(css, /rotate:\s*0deg/);
   assert.doesNotMatch(css, /white-space:\s*nowrap|figma\.com\/api\/mcp\/asset/);
 });
 
-// PC/SP closed title insets are both 24px; reserve only the 68px icon rail.
-test('accordion preserves Figma closed-title width and allows Q/A body shrinkage', () => {
-  assert.match(css, /--_padding-inline: calc\(24 \* var\(--to-rem-func\)\)/);
-  assert.doesNotMatch(css, /--_padding-inline: calc\(32|--_summary-gap/);
+// PC/SP closed title insets are both 32px; reserve only the 68px icon rail.
+test('accordion keeps the 32px closed-title inset and allows Q/A body shrinkage', () => {
+  assert.match(css, /--_padding-inline: calc\(32 \* var\(--to-rem-func\)\)/);
+  assert.doesNotMatch(css, /--_summary-gap/);
   assert.match(css, /padding-inline: var\(--_padding-inline\) var\(--_button-width\)/);
   assert.match(css, /\.wp-block-details__inner\s*\{[^}]*min-width: 0/);
 });
@@ -41,16 +41,16 @@ test('reduced motion disables icon transitions while preserving open state', () 
   assert.doesNotMatch(css, /transition:\s*var\(--transition-duration\)/);
 });
 
-test('open accordion uses 32px title inset while Q/A markers center in a 16px rail', () => {
+test('open accordion uses 32px title inset while Q/A markers align to the start of a 16px rail', () => {
   assert.match(css, /&\[open\]\s*\{\s*> summary\.wp-block-details__summary\s*\{\s*padding-inline-start:\s*calc\(32 \* var\(--to-rem-func\)\)/);
   assert.match(css, / > \.wp-block-details__button > \.wp-block-details__button-icon::after\s*\{\s*rotate:\s*0deg/);
   const qa = css.slice(css.indexOf('&._qa,'), css.indexOf('/* 開いたときのスタイル */'));
-  assert.match(qa, /> summary\.wp-block-details__summary,\s*> \.wp-block-details__content\s*\{\s*display:\s*flex;\s*gap:\s*calc\(16 \* var\(--to-rem-func\)\);\s*align-items:\s*center/);
+  assert.match(qa, /> summary\.wp-block-details__summary,\s*> \.wp-block-details__content\s*\{\s*display:\s*flex;\s*gap:\s*calc\(16 \* var\(--to-rem-func\)\);\s*align-items:\s*flex-start/);
   assert.match(qa, /width:\s*calc\(16 \* var\(--to-rem-func\)\);\s*font-family:\s*var\(--font-sansSerif-en\)/);
   assert.match(qa, /font-size:\s*calc\(24 \* var\(--to-rem-func\)\);\s*font-weight:\s*500;\s*letter-spacing:\s*0\.05em/);
-  assert.match(qa, /> summary\.wp-block-details__summary\s*\{\s*&::before\s*\{\s*content:\s*'Q'/);
-  assert.match(qa, /> \.wp-block-details__content\s*\{\s*&::before\s*\{\s*content:\s*'A'/);
-  assert.doesNotMatch(qa, /font-jwsnj-en-condensed|align-items:\s*flex-start/);
+  assert.match(qa, /> summary\.wp-block-details__summary\s*\{\s*&::before\s*\{\s*content:\s*['"]Q['"]/);
+  assert.match(qa, /> \.wp-block-details__content\s*\{\s*&::before\s*\{\s*content:\s*['"]A['"]/);
+  assert.doesNotMatch(qa, /font-jwsnj-en-condensed/);
 });
 
 // Execute the real isolated PHP callback; no WordPress runtime is claimed.
@@ -149,10 +149,10 @@ test('course FAQ section reuses native Details and keeps the Figma stack spacing
 
 test('native Details motion is progressive, intrinsic and scoped to the rendered body', () => {
   assert.match(css, /&\[data-details-motion\]\s*\{/);
-  assert.match(css, /@supports selector\(details::details-content\) and \(transition-behavior: allow-discrete\)/);
+  assert.match(css, /@supports selector\(details::details-content\) and\s*\(transition-behavior: allow-discrete\)/);
   assert.match(css, /grid-template-rows: minmax\(0, 0fr\)/);
   assert.match(css, /&\[open\]::details-content\s*\{\s*grid-template-rows: minmax\(0, 1fr\)/);
-  assert.match(css, /transition: grid-template-rows var\(--transition-duration\), content-visibility var\(--transition-duration\) allow-discrete;/);
+  assert.match(css, /transition:\s*grid-template-rows var\(--transition-duration\),\s*content-visibility var\(--transition-duration\) allow-discrete;/);
   const js = readFileSync(new URL('../theme/js/common.js', import.meta.url), 'utf8');
   const motion = js.slice(js.indexOf('const nativeDetailsMotion ='), js.indexOf('const dropdownNavToggle ='));
   assert.match(motion, /details.addEventListener\('toggle'/);

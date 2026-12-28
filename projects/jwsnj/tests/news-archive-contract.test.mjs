@@ -189,11 +189,10 @@ test('TOP news uses standard posts and a real assigned posts-page link',()=>{
   assert.match(read('front-page.php'), /_top-news/);
   const css=read('css/project/top_news.css');
   assert.match(css, /max-width: calc\(560/);
-  // TOP News now uses the accepted intrinsic date column and 80px category.
-  // Archive layout retains its separate 170px contract above.
+  // TOP News uses the intrinsic date column and a category label of at least 100px.
   assert.match(css, /\.module_newsList-01 \.mnl-01_article \{[\s\S]*?grid-template-columns: max-content minmax\(0, 1fr\)/);
   assert.match(css, /\.category \{[\s\S]*?width: auto/);
-  assert.match(css, /width: calc\(80 \* var\(--to-rem-func\)\)/);
+  assert.match(css, /\.label \{[^}]*width: auto;\s*min-width: 100px;\s*max-width: 100%;\s*padding:/);
   assert.match(css, /min-width: 0;/);
   assert.match(css, /focus-visible/);
   assert.doesNotMatch(css, /white-space:\s*nowrap/);

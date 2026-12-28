@@ -25,7 +25,10 @@
     border: calc(1 * var(--to-rem-func)) solid var(--color-primary);
     color: var(--color-secondary);
     font-size: calc(20 * var(--to-rem-func));
-    transition: opacity var(--transition-duration), background-color var(--transition-duration), color var(--transition-duration);
+    transition:
+      opacity var(--transition-duration),
+      background-color var(--transition-duration),
+      color var(--transition-duration);
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
@@ -41,19 +44,19 @@
     outline-offset: calc(3 * var(--to-rem-func));
   }
   /* blank */
-  &[target='_blank'] {
+  &[target="_blank"] {
     &::after {
       content: var(--icon-blank);
-      right: 0;
-      bottom: 0;
+      right: 20px;
+      bottom: 20px;
     }
   }
   /* pdf */
-  &[href$='.pdf'] {
+  &[href$=".pdf"] {
     &::after {
       content: var(--icon-pdf);
-      right: 0;
-      bottom: 0;
+      right: 20px;
+      bottom: 20px;
     }
   }
   /* MARK: hover */
@@ -70,7 +73,7 @@
    Scope to existing gallery zoom affordances; do not change external/file link variants
    or replace WordPress's native lightbox control. */
 .wp-block-gallery {
-  .wp-block-image > a:not([target='_blank']):not([href$='.pdf']),
+  .wp-block-image > a:not([target="_blank"]):not([href$=".pdf"]),
   .wp-lightbox-container .lightbox_wrap {
     width: 100%;
     &::after {
@@ -128,7 +131,9 @@
       background-color: var(--color-primary);
       backdrop-filter: none;
       opacity: 1;
-      transition: background-color var(--transition-duration), color var(--transition-duration);
+      transition:
+        background-color var(--transition-duration),
+        color var(--transition-duration);
       @media (prefers-reduced-motion: reduce) {
         transition: none;
       }
@@ -163,8 +168,14 @@
 
 /* Non-gallery lightbox uses the same 20px inset as the gallery magnifier.
    Keep the button on the image cell so captions do not pull it downward. */
-.block-editor_wrap .wp-lightbox-container:has(> button.lightbox-trigger):not(.wp-block-gallery .wp-lightbox-container),
-.editor-styles-wrapper .wp-lightbox-container:has(> button.lightbox-trigger):not(.wp-block-gallery .wp-lightbox-container) {
+.block-editor_wrap
+  .wp-lightbox-container:has(> button.lightbox-trigger):not(
+    .wp-block-gallery .wp-lightbox-container
+  ),
+.editor-styles-wrapper
+  .wp-lightbox-container:has(> button.lightbox-trigger):not(
+    .wp-block-gallery .wp-lightbox-container
+  ) {
   position: relative;
   .lightbox_wrap::after {
     content: none;
@@ -231,6 +242,7 @@
     align-self: end;
     justify-self: end;
     margin: 0 var(--_zoom-inset) var(--_zoom-inset) 0;
+    transition: 0.3s;
   }
   /* alignleft/center/right keep display:table in image CSS. Grid must
      shrink to the image; a long caption must not widen the figure. */

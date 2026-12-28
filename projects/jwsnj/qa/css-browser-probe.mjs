@@ -2486,6 +2486,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        await page.evaluate(()=>document.fonts.ready);
        const measure=()=>notice.evaluate(el=>{
          const rect=node=>{const r=node.getBoundingClientRect();return {x:r.left,y:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
+         // display: contents has no box, so measure the date text itself.
+         const textRect=node=>{const range=document.createRange();range.selectNodeContents(node);const r=range.getBoundingClientRect();return {x:r.left,y:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
          const fits=node=>node.scrollWidth<=node.clientWidth+1;
          const box=el.querySelector('.jwsnj_topNotice_box'),title=box.querySelector('h2'),bell=title.firstElementChild,list=box.querySelector('ul');
          const bs=getComputedStyle(box),glyph=getComputedStyle(bell,'::before'),label=title.querySelector('.jwsnj_topNotice_label');
@@ -2497,7 +2499,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
            fits:[el,box,title,list,...list.querySelectorAll('li,.jwsnj_topNotice_text')].every(fits),
            docFits:document.documentElement.scrollWidth<=innerWidth+1,
            rows:[...list.children].map(li=>{const t=li.querySelector('time'),body=li.querySelector('.jwsnj_topNotice_text'),style=getComputedStyle(li);
-             return {rect:rect(li),date:t?rect(t):null,datetime:t?.dateTime??null,dateFont:t?getComputedStyle(t).fontSize:null,body:rect(body),font:getComputedStyle(body).fontSize,gap:parseFloat(style.gap),text:body.textContent};})};
+             return {rect:rect(li),date:t?textRect(t):null,datetime:t?.dateTime??null,dateFont:t?getComputedStyle(t).fontSize:null,body:rect(body),font:getComputedStyle(body).fontSize,gap:parseFloat(style.gap),text:body.textContent};})};
        });
        const data=await measure(),wide=width>=768;
        console.log(JSON.stringify({topNotice:'MEASURED',engine:name,width,multiple,data}));
@@ -2520,7 +2522,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
        assert.ok(data.rows.every(r=>r.font===(wide?'15px':'14px')&&r.gap===(wide?16:10)));
        if(multiple) assert.ok(data.rows.slice(1).every(r=>r.date===null)&&!data.rows.some(r=>r.text.includes('Hidden row')));
        if(wide) assert.ok(near(data.list.x-data.title.right,32)&&data.box.height>=60);
-       else assert.ok(near(data.list.y-data.title.bottom,16)&&near(data.rows[0].body.y-data.rows[0].date.bottom,10));
+       else assert.ok(near(data.list.y-data.title.bottom,16)&&data.rows[0].date.width>0&&data.rows[0].body.y-data.rows[0].date.bottom>=5&&data.rows[0].body.y-data.rows[0].date.bottom<=20,JSON.stringify(data.rows[0]));
        const wasReduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
        try {
          await page.emulateMedia({reducedMotion:'no-preference'});

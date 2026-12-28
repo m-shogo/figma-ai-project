@@ -407,10 +407,10 @@ function custom_allowed_block_types_all($allowed_block_types, $block_editor_cont
     // 'core/site-title',         // サイトタイトル
     // 'core/site-tagline',       // キャッチフレーズ
     // 'core/template-part',      // テンプレートパート
-    'core/tabs',                  // タブ全体の親コンテナ
-    'core/tab-list',              // タブの「切り替えボタン」
-    'core/tab-panels',            // タブの中身の親コンテナ
-    'core/tab-panel',             // タブの中身の子コンテナ
+    // 'core/tabs',                  // タブ全体の親コンテナ
+    // 'core/tab-list',              // タブの「切り替えボタン」
+    // 'core/tab-panels',            // タブの中身の親コンテナ
+    // 'core/tab-panel',             // タブの中身の子コンテナ
 
     // ---------- ウィジェット ----------
     'core/html',                  // カスタムHTML
