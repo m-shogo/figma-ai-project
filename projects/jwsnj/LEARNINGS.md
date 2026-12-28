@@ -73,6 +73,8 @@ Human 正本を Git へ記録した。短い routing は `AGENTS.md`、詳細は
 | 赤 CI のまま merge しない | 今回の変更に関係する check が緑なら merge する。無関係な長い job の完了待ちで会話を止めない。force / `--no-verify` しない |
 | この repo の push は `m-shogo` | `matsuzaki-codia` active だと 403。`gh auth switch --user m-shogo` |
 | コース変更で `wp-form` 全体を待つとマージが遅れる | 幼児部 WP QA は `wp-preschool` 独立ジョブ。フォーム・ナビ等の長い直列検査はコース専用変更では起動しない |
+| `wp-form` 1本に実WP検査を直列すると約15分かかる | form / nav / parts / blocks / editor / news を独立 job にする。検査は残し、待ち時間は最長 job に揃える |
+| 1ファイル変更でも kitchen-sink path で全 suite が走る | `scripts/jwsnj-ci-scope.mjs` が変更面の job だけ起動する。共有 CSS / JS は範囲を広げる。2回目 push は今回差分だけ。全件は必要なときだけ手動実行。毎日 schedule は置かない |
 
 ### 固定ページ I/O（runtime 共通）
 

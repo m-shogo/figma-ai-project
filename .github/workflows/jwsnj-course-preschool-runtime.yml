@@ -21,15 +21,42 @@ on:
       - 'projects/jwsnj/qa/course-preschool-preview/**'
       - 'projects/jwsnj/qa/seed-course-preschool-qa.php'
       - '.github/workflows/jwsnj-course-preschool-runtime.yml'
+      - '.github/actions/jwsnj-runtime-qa-setup/**'
+      - '.github/actions/jwsnj-ci-scope/**'
+      - 'scripts/jwsnj-ci-scope.mjs'
+      - 'scripts/jwsnj-ci-scope.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: jwsnj-preschool-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 env:
   PROJECT: jwsnj
   COMPOSE_PROJECT_NAME: jwsnj-preschool-qa
   WP_PORT: '28002'
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      preschool: ${{ steps.scope.outputs.preschool }}
+      preschool_mode: ${{ steps.scope.outputs.preschool_mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test CI scope mapping
+        run: node --test scripts/jwsnj-ci-scope.test.mjs
+      - uses: ./.github/actions/jwsnj-ci-scope
+        id: scope
+
   wp-preschool:
+    needs: detect
+    if: needs.detect.outputs.preschool == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -37,29 +64,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install isolated browsers
-        run: |
-          npm install --prefix "$RUNNER_TEMP/css-qa" --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.1
-          "$RUNNER_TEMP/css-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-      - name: Create disposable WordPress
+      - uses: ./.github/actions/jwsnj-runtime-qa-setup
         id: wp_setup
-        run: |
-          cd runtime/wordpress
-          source scripts/runtime-env.sh
-          docker compose up -d db wordpress
-          for i in $(seq 1 90); do
-            if docker compose exec -T wordpress test -f /var/www/html/wp-includes/version.php; then break; fi
-            sleep 1
-          done
-          docker compose run --rm cli core install --url="$WP_URL" --title="CSS QA" --admin_user="fixture-admin" --admin_password="fixture-admin-change-me" --admin_email="fixture@example.invalid" --skip-email
-          docker compose run --rm cli plugin install advanced-custom-fields --activate
-          docker compose run --rm cli theme activate "$THEME_SLUG"
-          docker compose run --rm cli core version
-          docker compose run --rm cli plugin list
       - name: Actual preschool fixed page template and native disclosure
         if: ${{ !cancelled() && steps.wp_setup.outcome == 'success' }}
         env:
           CSS_QA_MODULE_ROOT: ${{ runner.temp }}/css-qa
+          PRESCHOOL_QA_SCOPE: ${{ needs.detect.outputs.preschool_mode }}
         run: |
           cd runtime/wordpress
           source scripts/runtime-env.sh

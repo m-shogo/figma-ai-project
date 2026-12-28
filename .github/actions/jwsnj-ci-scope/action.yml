@@ -1,0 +1,47 @@
+name: JWSNJ CI scope
+description: Decide which expensive jwsnj jobs must run for this event.
+outputs:
+  full:
+    value: ${{ steps.scope.outputs.full }}
+  incremental:
+    value: ${{ steps.scope.outputs.incremental }}
+  form:
+    value: ${{ steps.scope.outputs.form }}
+  nav:
+    value: ${{ steps.scope.outputs.nav }}
+  gallery:
+    value: ${{ steps.scope.outputs.gallery }}
+  boxes:
+    value: ${{ steps.scope.outputs.boxes }}
+  tables:
+    value: ${{ steps.scope.outputs.tables }}
+  heading:
+    value: ${{ steps.scope.outputs.heading }}
+  parts:
+    value: ${{ steps.scope.outputs.parts }}
+  blocks:
+    value: ${{ steps.scope.outputs.blocks }}
+  editor:
+    value: ${{ steps.scope.outputs.editor }}
+  news:
+    value: ${{ steps.scope.outputs.news }}
+  fiscal:
+    value: ${{ steps.scope.outputs.fiscal }}
+  preschool:
+    value: ${{ steps.scope.outputs.preschool }}
+  preschool_mode:
+    value: ${{ steps.scope.outputs.preschool_mode }}
+  css_static:
+    value: ${{ steps.scope.outputs.css_static }}
+  css_probe:
+    value: ${{ steps.scope.outputs.css_probe }}
+  css_scopes:
+    value: ${{ steps.scope.outputs.css_scopes }}
+  button_probe:
+    value: ${{ steps.scope.outputs.button_probe }}
+runs:
+  using: composite
+  steps:
+    - id: scope
+      shell: bash
+      run: node scripts/jwsnj-ci-scope.mjs

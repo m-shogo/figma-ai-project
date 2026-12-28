@@ -8,6 +8,8 @@ import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const require=createRequire(process.env.CSS_QA_MODULE_ROOT+'/package.json');
 const {chromium,firefox,webkit}=require('playwright');
+const cssScopes=new Set((process.env.CSS_QA_SCOPES||'all').split(/[,\s]+/).filter(Boolean));
+const wantCss=(...names)=>cssScopes.has('all')||names.some(name=>cssScopes.has(name));
 const root=resolve('projects/jwsnj/theme');
 const out=resolve('css-qa-results');mkdirSync(out,{recursive:true});
 const html='<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/all.min.css"><link rel="stylesheet" href="/css/style.css"><body class="home"><main class="global_contents"><section><div class="global_inner"><a id="link" href="#end">リンク</a><button id="button">ボタン</button><input id="text" type="text" aria-label="入力"><textarea id="area" aria-label="本文">長い本文</textarea><details><summary id="summary">詳細</summary>本文</details><div id="rem" style="width:calc(100 * var(--to-rem-func));height:1px"></div><div class="module_search-01"><form class="ms_from"><input class="ms_input" type="search" aria-label="検索"><button class="ms_button" type="button"><span>検索</span></button></form></div><div id="end">終わり</div></div></section></main></body></html>';
@@ -89,6 +91,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  const browser=await engine.launch();
  try{const page=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
  await page.goto(url);await page.evaluate(()=>document.fonts.ready);
+ if(wantCss('mv')){
  // The visit badge stays clear of the following content while the photos keep moving.
  const mvPage=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
  try {
@@ -215,6 +218,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    assert.ok(stress.fits&&stress.toggle===null&&stress.after.y>=stress.badge.bottom-1,JSON.stringify(stress));
    console.log(JSON.stringify({mvCtaControlStress:'PASS',engine:name,width:320,stress}));
  } finally {await mvPage.close();}
+ }
+ if(wantCss('cta')){
  // Figma SP510:2300. Real checked-in PHP/CSS in a browser, not actual WP or a physical phone.
  const ctaHost=await page.evaluateHandle(markup=>{
    const el=document.createElement('div');el.id='sp-fixed-cta-qa';el.innerHTML=markup;
@@ -339,6 +344,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
  } finally {
    await page.evaluate(()=>{document.body.classList.remove('_open-menu');document.documentElement.style.removeProperty('font-size');});
    await ctaHost.evaluate(el=>el.remove());await ctaHost.dispose();
+ }
  }
  const features=await page.evaluate(()=>({nesting:CSS.supports('selector(&)'),has:CSS.supports('selector(:has(*))'),trig:CSS.supports('width:calc(tan(atan2(1px,16px))*1rem)'),fieldSizing:CSS.supports('field-sizing:content'),container:CSS.supports('container-type:inline-size')}));
  for(const width of [320,375,767,768,1079,1080,1380]){
@@ -1470,6 +1476,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
    assert.equal(fileStyles[1].labelBefore, '"選択されていません"', name + ' legacy label');
    report.push({name, width, fileStyles});
  }
+ if(wantCss('footer')){
  // Footer owner locality: actual CSS, preserve the artwork switch and details geometry.
  for (const width of [375, 768, 1079, 1080, 1380]) {
    await page.setViewportSize({width, height: 900});
@@ -1888,6 +1895,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
   } finally {
     await fontPage.close();
   }
+ }
 
   // Figma PC344:917/SP442:2775 — use actual Theme opt-in Group/Columns rules.
   // The isolated fixture does not load Core Columns CSS; only measure Theme
@@ -2153,6 +2161,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      await fixture.dispose();
    }
  }
+ if(wantCss('about','notice','top')){
  // Full fixed TOP sections from production PHP: heading, badge, photo/shadow,
  // responsive catch artwork and actual accessible names, not handwritten clones.
  for (const width of [320, 375, 768, 1079, 1080, 1380]) {
@@ -2566,6 +2575,8 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      }
    }
  }
+ }
+ if(wantCss('banner')){
  // The existing Human-approved stand-in must match the PC/SP crop, not
  // just decode. Use the real saved image and PHP, without CMS or a new workflow.
  const bannerPage=await browser.newPage({viewport:{width:375,height:900},reducedMotion:'reduce'});
@@ -2718,6 +2729,7 @@ for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
      }
    }
  }
+ }
  const mechanism=await page.evaluate(()=>{
    const root=document.documentElement;
    root.style.fontSize='20px';
@@ -2752,4 +2764,4 @@ assert.deepEqual(noticeFailures, [], 'all TOP Notice cases must pass');
 }finally{writeFileSync(out+'/browser.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await new Promise(r=>server.close(r));}
 
 // Run the new course's isolated full-page probe under the same existing CI job.
-await import('./course-preschool-browser-probe.mjs');
+if (wantCss('course')) await import('./course-preschool-browser-probe.mjs');

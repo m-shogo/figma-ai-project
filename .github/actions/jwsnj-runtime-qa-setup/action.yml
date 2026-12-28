@@ -1,0 +1,37 @@
+name: JWSNJ runtime QA setup
+description: Install pinned Playwright browsers and start a disposable WordPress for one isolated job.
+inputs:
+  plugins:
+    description: Space-separated wp-cli plugin install arguments after "plugin install"
+    required: false
+    default: advanced-custom-fields
+runs:
+  using: composite
+  steps:
+    - name: Cache Playwright browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: jwsnj-playwright-1.65.1-${{ runner.os }}
+    - name: Install isolated browsers
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm install --prefix "$RUNNER_TEMP/css-qa" --ignore-scripts --no-audit --no-fund --no-package-lock playwright@1.65.1
+        "$RUNNER_TEMP/css-qa/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+    - name: Create disposable WordPress
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd runtime/wordpress
+        source scripts/runtime-env.sh
+        docker compose up -d db wordpress
+        for i in $(seq 1 90); do
+          if docker compose exec -T wordpress test -f /var/www/html/wp-includes/version.php; then break; fi
+          sleep 1
+        done
+        docker compose run --rm cli core install --url="$WP_URL" --title="CSS QA" --admin_user="fixture-admin" --admin_password="fixture-admin-change-me" --admin_email="fixture@example.invalid" --skip-email
+        docker compose run --rm cli plugin install ${{ inputs.plugins }} --activate
+        docker compose run --rm cli theme activate "$THEME_SLUG"
+        docker compose run --rm cli core version
+        docker compose run --rm cli plugin list

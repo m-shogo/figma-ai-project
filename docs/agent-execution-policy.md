@@ -252,6 +252,7 @@ Frontendのfinal Visual/runtime gateがSP/PCを含む場合、Project exception�
 - `gh run watch` や同等の途中経過監視は使わない。watch の更新ログ、全文ログ、同じ状態の再読込を会話へ取り込まない。
 - merge 後に遅れて届く CI 完了通知では、再調査・再報告・追加の会話を始めない。
 - 変更 path と無関係な長い workflow を起動する path filter は、その変更の merge 待ち理由にしない。必要な検査は独立 job にする。
+- jwsnj の PR は `scripts/jwsnj-ci-scope.mjs` で変更面の job だけ起動する。共有 owner は範囲を広げる。2回目以降の push は今回の差分だけ見る。全件の実 WP / CSS probe は必要なときだけ workflow_dispatch で回す。毎日の全件 schedule は置かない。
 - 今回の変更に関係する check が赤なら merge しない。force / `--no-verify` は使わない。
 
 ## 9. Stuck rule

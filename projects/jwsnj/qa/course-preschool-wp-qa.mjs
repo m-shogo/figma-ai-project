@@ -13,6 +13,7 @@ assert.equal(urls[0].origin, urls[1].origin);
 assert.ok(process.env.CSS_QA_MODULE_ROOT);
 const require = createRequire(process.env.CSS_QA_MODULE_ROOT + '/package.json');
 const {chromium, firefox, webkit} = require('playwright');
+const chromeOnly = process.env.PRESCHOOL_QA_SCOPE === 'chrome';
 const out = 'form-qa-results';
 mkdirSync(out, {recursive:true});
 const report = [], failures = [];
@@ -25,6 +26,22 @@ for (const [engine, type] of Object.entries({chromium, firefox, webkit})) {
         await page.route('**/*', route => new URL(route.request().url()).origin === urls[0].origin ? route.continue() : route.abort());
         assert.equal((await page.goto(urls[0].href,{waitUntil:'load'})).status(),200);
         await page.evaluate(() => document.fonts.ready);
+        if (chromeOnly) {
+          assert.equal(await page.locator('#global_header').count(),1);
+          assert.equal(await page.locator('#global_footer').count(),1);
+          assert.equal(await page.locator('main.jwsnj_coursePreschool').count(),1);
+          const chrome = await page.evaluate(() => ({
+            scroll: document.documentElement.scrollWidth,
+            client: document.documentElement.clientWidth,
+            header: document.querySelector('#global_header')?.getBoundingClientRect().height || 0,
+            footer: document.querySelector('#global_footer')?.getBoundingClientRect().height || 0,
+          }));
+          assert.ok(chrome.header > 0 && chrome.footer > 0, JSON.stringify(chrome));
+          assert.ok(chrome.scroll <= chrome.client + 1, JSON.stringify(chrome));
+          report.push({engine, width, chrome});
+          console.log(JSON.stringify({preschoolChrome:'PASS', engine, width, chrome}));
+          continue;
+        }
         const root = page.locator('main.jwsnj_coursePreschool');
         assert.equal(await root.count(),1);
         assert.equal(await root.locator('h1').count(),1);

@@ -75,7 +75,7 @@ Canonical: `docs/agent-recurring-work-preflight.md`
 - repoを読めば解決するroutine implementation decisionはHumanへ丸投げしない。
 - Human がよく指摘する欠落（閉じ状態だけ、hover/open 未操作、暗幕の穴、family の取りこぼし）は **言われる前に** `docs/agent-human-fb-weak-spots.md` を自分で回す。静止画1枚で完了と言わない。
 - **Human確定 2026-12-25（全案件）:** 完了前チェックは残す。テストを増やし、失敗のたびにスクリプトを足し、スクショと JSON を会話へ展開して context を消費しない。変更面だけを短く操作し、報告は指定項目と残件だけにする。詳細は `docs/agent-human-fb-weak-spots.md` 完了前 16。
-- **Human確定 2026-12-22 / 2026-12-28:** commit / push / merge を指示されたら、同じ会話で完了まで進める。長い CI の完了待ち・全文ログ取得・同じ状態の繰り返し poll で会話 context を消費しない。`gh run watch` は使わない。merge 後の遅延した CI 完了通知では再調査しない。今回の変更に関係する check が緑なら merge する。関連 check が既に SUCCESS なら再 poll しない。`UNSTABLE` や `learning-promotion-review` の due 失敗、radar だけの base 進行は merge 待ち理由にしない。詳細は `docs/agent-execution-policy.md` §8.1。
+- **Human確定 2026-12-22 / 2026-12-28:** commit / push / merge を指示されたら、同じ会話で完了まで進める。長い CI の完了待ち・全文ログ取得・同じ状態の繰り返し poll で会話 context を消費しない。`gh run watch` は使わない。merge 後の遅延した CI 完了通知では再調査しない。今回の変更に関係する check が緑なら merge する。関連 check が既に SUCCESS なら再 poll しない。`UNSTABLE` や `learning-promotion-review` の due 失敗、radar だけの base 進行は merge 待ち理由にしない。jwsnj の長い runtime は変更面の job だけ起動する。毎日の全件 schedule は置かない。詳細は `docs/agent-execution-policy.md` §8.1。
 
 Canonical: `docs/agent-execution-policy.md` / `docs/agent-human-fb-weak-spots.md`
 
