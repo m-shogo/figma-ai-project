@@ -119,11 +119,13 @@ Report the current queue without failing:
 python scripts/audit_frontend_learning_promotion_queue.py
 ```
 
-Make due reviews a hard gate:
+Make due reviews a hard gate on the scheduled / manual workflow:
 
 ```bash
 python scripts/audit_frontend_learning_promotion_queue.py --fail-on-due
 ```
+
+Pull requests still validate evidence and capture. A pre-existing due queue must not fail the PR check or hold an otherwise mergeable PR.
 
 Deterministic date for tests/debugging:
 
