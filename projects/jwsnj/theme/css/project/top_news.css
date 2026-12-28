@@ -160,9 +160,9 @@
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: calc(80 * var(--to-rem-func));
+          width: auto;
+          min-width: 100px;
           max-width: 100%;
-          min-width: 0;
           padding: calc(3 * var(--to-rem-func)) calc(8 * var(--to-rem-func));
           border-radius: 999px;
           font-size: calc(11 * var(--to-rem-func));

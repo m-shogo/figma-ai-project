@@ -192,7 +192,7 @@ test('Formidable choice controls preserve native checked state and real labels',
  assert.match(scope,/&:has\(input:checked\)/);
  assert.match(scope,/min-height: calc\(50 \* var\(--to-rem-func\)\)/);
  assert.doesNotMatch(scope,/text-indent: -1000px|font-size: 0;|height: 0;|content: attr\(value\)/);
- assert.match(css,/input\[type='file'\]:not\(\.frm_transparent\)/);
+ assert.match(css,/input\[type=['"]file['"]\]:not\(\.frm_transparent\)/);
 });
 
 test('inherited menu modules have no empty sample selector or empty desktop bucket',()=>{
@@ -242,10 +242,10 @@ test('adjacent heading spacing has no identical desktop redeclaration', () => {
 
 test('legacy CF7 decorative choices do not hide ordinary native controls', () => {
   const form = read('css/wordpress/form.css');
-  assert.match(form, /^input:is\(\[type='checkbox'\], \[type='radio'\]\)\s*\{\s*appearance: auto;\s*accent-color: var\(--color-primary\)/m);
+  assert.match(form, /^input:is\(\[type=['"]checkbox['"]\], \[type=['"]radio['"]\]\)\s*\{\s*appearance: auto;\s*accent-color: var\(--color-primary\)/m);
   assert.match(form, /^:where\(\.wpcf7\) input\s*\{/m);
   assert.doesNotMatch(form, /^input\s*\{\s*\/\* \/\/ 共通 \*\//m);
-  assert.match(form, /transition: border-color var\(--transition-duration\), background-color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition: none/);
+  assert.match(form, /transition:\s*border-color var\(--transition-duration\),\s*background-color var\(--transition-duration\);\s*@media \(prefers-reduced-motion: reduce\)\s*\{\s*transition: none/);
 });
 
 test('legacy CF7 file labels and wrappers do not style unrelated files', () => {

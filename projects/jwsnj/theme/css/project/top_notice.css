@@ -18,7 +18,8 @@
       align-items: center;
       gap: calc(32 * var(--to-rem-func));
       min-height: calc(60 * var(--to-rem-func));
-      padding: calc(12 * var(--to-rem-func)) calc(31 * var(--to-rem-func)) calc(12 * var(--to-rem-func)) calc(23 * var(--to-rem-func));
+      padding: calc(12 * var(--to-rem-func)) calc(31 * var(--to-rem-func))
+        calc(12 * var(--to-rem-func)) calc(23 * var(--to-rem-func));
     }
   }
   .jwsnj_topNotice_title {
@@ -51,7 +52,7 @@
     border: calc(1 * var(--to-rem-func)) solid currentColor;
     border-radius: 50%;
     &::before {
-      content: '\f0f3';
+      content: "\f0f3";
       font: 900 calc(10 * var(--to-rem-func))/1 var(--font-awesome);
       letter-spacing: 0;
       text-box-trim: none;
@@ -73,7 +74,9 @@
     align-self: flex-end;
     align-items: center;
     gap: calc(8 * var(--to-rem-func));
-    &[hidden] { display: none; }
+    &[hidden] {
+      display: none;
+    }
     button {
       display: grid;
       place-items: center;
@@ -85,9 +88,11 @@
       color: var(--color-secondary);
       background: var(--color-accent);
       cursor: pointer;
-      transition: color var(--transition-duration), background-color var(--transition-duration);
+      transition:
+        color var(--transition-duration),
+        background-color var(--transition-duration);
       &::before {
-        content: '\f061' / '';
+        content: "\f061" / "";
         font: 400 calc(12 * var(--to-rem-func))/1 var(--font-awesome);
       }
       &:focus-visible {
@@ -98,14 +103,14 @@
         outline-offset: calc(2 * var(--to-rem-func));
       }
       @media (any-hover: hover) {
-        &:hover:not(:disabled, [aria-disabled='true']) {
+        &:hover:not(:disabled, [aria-disabled="true"]) {
           color: var(--color-accent);
           background: var(--color-secondary);
           border-color: var(--color-accent);
         }
       }
       &:disabled,
-      &[aria-disabled='true'] {
+      &[aria-disabled="true"] {
         cursor: default;
       }
       @media (prefers-reduced-motion: reduce) {
@@ -116,7 +121,9 @@
       align-self: center;
     }
   }
-  .jwsnj_topNotice_prev::before { transform: rotate(180deg); }
+  .jwsnj_topNotice_prev::before {
+    transform: rotate(180deg);
+  }
   .jwsnj_topNotice_list {
     min-width: 0;
     display: grid;
@@ -151,8 +158,9 @@
       font-family: var(--font-jwsnj-en-condensed);
       font-size: calc(13 * var(--to-rem-func));
       font-weight: 400;
-      line-height: 1.4;
+      line-height: 1em;
       letter-spacing: 0.05em;
+      display: contents;
       @media (calc(768 * (1 / 16 * 1rem)) <= width) {
         font-size: calc(14 * var(--to-rem-func));
         flex: none;
