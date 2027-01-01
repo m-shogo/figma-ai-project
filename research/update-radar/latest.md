@@ -1,18 +1,34 @@
 # Update Radar — Latest Official Source Scan
 
-Generated: `2026-12-31T11:02:35+00:00`
+Generated: `2027-01-01T11:11:38+00:00`
 
 Active lanes: ACCESSIBILITY, CLAUDE_CODE, CODEX, CURSOR, DESIGN_SYSTEMS, FIGMA, FRONTEND_TOOLING, MCP, WEB_PLATFORM, WORDPRESS_ACF
 
 ## Summary
 
 - Sources checked: 37
-- Changed since previous snapshot: 1
+- Changed since previous snapshot: 3
 - First observations: 0
 - Fetch errors: 1
-- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, FIGMA_LAYOUT_GENERATION, SCROLL
+- RETEST candidates: ACCESSIBILITY, AGENT_CONTEXT, ASSET_FIDELITY, COLOR_GRADIENT, CSS_RESET, CSS_TOOLING, FIGMA_LAYOUT_GENERATION, FIGMA_MCP, LAYOUT, PARALLEL_EXECUTION, SCROLL, VARIABLE_MODE_RUNTIME, VISUAL_QA_TOOLING
 
 ## Changed sources
+
+### mcp-spec-latest
+
+- Lane: `MCP`
+- Latest title: Specification - Model Context Protocol
+- Impacts: MCP, CLIENT_SERVER_COMPAT, TOOL_SEMANTICS
+- RETEST: ASSET_FIDELITY, COLOR_GRADIENT, ACCESSIBILITY, FIGMA_MCP, VISUAL_QA_TOOLING, CSS_TOOLING, AGENT_CONTEXT
+- Source: https://modelcontextprotocol.io/specification/latest
+
+### openai-codex-changelog
+
+- Lane: `CODEX`
+- Latest title: ChatGPT & Codex changelog | ChatGPT Learn
+- Impacts: AGENT_CAPABILITY, GIT_WORKFLOW, CONTEXT_HANDLING
+- RETEST: LAYOUT, ASSET_FIDELITY, VARIABLE_MODE_RUNTIME, ACCESSIBILITY, FIGMA_MCP, AGENT_CONTEXT, PARALLEL_EXECUTION
+- Source: https://help.openai.com/en/articles/11428266-codex-changelog/
 
 ### mdn-browser-compat-data-releases
 
