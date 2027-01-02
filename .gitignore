@@ -2,3 +2,6 @@ node_modules/
 __pycache__/
 *.pyc
 /tmp-*
+
+# 拡張の手元設定（エージェントが🔄で反映させる。チャットURLや本文を含むので公開しない）
+experiments/chatgpt-browser-automation/modern/chrome/local-setup.json
